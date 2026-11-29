@@ -196,13 +196,12 @@ function regCard(ev,t){
   const inPlan=r=>t.rows.some(x=>x.k==='G'&&(sameT(x.t,r.name)||sameT(x.t,r.orig)));
   const inf=t.regInfo||{add:[],del:[]};
   const list=as.map(r=>`<li>${esc(r.name)} <span class="muted small">· ${esc(chantPos(r))}</span> ${inPlan(r)?'<span class="pill ok">im Plan</span>':(ro?'<span class="pill warn">nicht im Plan</span>':`<button class="btn sm" data-add="${esc(r.key)}">+ in Plan</button>`)}</li>`).join('');
-  const names=REG().filter(r=>!r.hide&&/^Schola/.test(r.art)).map(r=>r.name);
   return `<div class="card"><h3>Gesänge für «${esc(ev.c)}»</h3>
    <p class="small muted" style="margin:4px 0 8px">Im Register diesem Fest zugeordnete Gesänge werden bei neuen Plänen (Vorschlag, Vorlage laden) automatisch eingesetzt.</p>
    ${inf.add.length||inf.del.length?`<p class="note small" style="margin:0 0 8px">Aus dem Register angepasst: ${inf.add.length?'eingesetzt: '+esc(inf.add.join(', ')):''}${inf.add.length&&inf.del.length?' · ':''}${inf.del.length?'entfernt: '+esc(inf.del.join(', ')):''}</p>`:''}
    ${list?`<ul class="small" style="margin:0 0 8px;padding-left:18px">${list}</ul>`:'<p class="small muted">Noch keine Gesänge fest zugeordnet.</p>'}
    ${dr.length?`<p class="small muted">Bewusst nicht mehr zugeordnet: ${esc(dr.map(r=>r.name).join(', '))}</p>`:''}
-   ${ro?'':`<div class="fields" style="align-items:end"><label style="grid-column:span 2"><span>Gesang diesem Fest zuordnen</span><input type="text" id="rcn" list="rcl" placeholder="Incipit wählen oder tippen"><datalist id="rcl">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label><label><span>Position</span><select id="rcp">${POSS.map(x=>`<option ${x==='Communio'?'selected':''}>${x}</option>`).join('')}</select></label></div><button class="btn sm" id="rca" style="margin-top:6px">Zuordnen + in Plan einsetzen</button>`}
+   ${ro?'':`<div class="fields" style="align-items:end"><label style="grid-column:span 2"><span>Gesang diesem Fest zuordnen</span><input type="text" id="rcn" autocomplete="off" placeholder="Incipit tippen (auch ohne Akzente)"></label><label><span>Position</span><select id="rcp">${POSS.map(x=>`<option ${x==='Communio'?'selected':''}>${x}</option>`).join('')}</select></label></div><div class="sgl" id="rcs" hidden></div><button class="btn sm" id="rca" style="margin-top:6px">Zuordnen + in Plan einsetzen</button>`}
   </div>`}
 function previewHTML(ev,t){
   const sch=S.prev==='schola'&&canSchola();
@@ -313,6 +312,12 @@ function bindTermin(){
     regc.onclick=e=>{const b=e.target.closest('[data-add]');if(!b)return;const r=REG().find(x=>x.key===b.dataset.add);if(!r)return;
       insertChant(t.rows,r);if(t.status==='offen'||t.status==='Vorschlag')t.status='Entwurf';commit();drawRows(ev,t);pv();drawRegc()};
     regc.onchange=e=>{};
+    /* Vorschläge zur Eingabe: eigene Liste statt <datalist> (Handy-Browser zeigen sie oft nicht; Akzente wie «levávi» verhindern Treffer) */
+    regc.addEventListener('input',e=>{if(e.target.id!=='rcn')return;const q=norm(e.target.value),box=$('#rcs');if(!box)return;
+      const hits=q?REG().filter(r=>!r.hide&&/^Schola/.test(r.art)&&(norm(r.name).includes(q)||norm(r.orig).includes(q))).slice(0,8):[];
+      box.innerHTML=hits.map(r=>`<button type="button" data-pick="${esc(r.key)}">${esc(r.name)} <span class="muted small">· ${esc(chantPos(r))}</span></button>`).join('');box.hidden=!hits.length});
+    regc.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const r=REG().find(x=>x.key===b.dataset.pick);if(!r)return;
+      $('#rcn').value=r.name;const po=$('#rcp');if(po&&r.po&&[...po.options].some(o=>o.value===chantPos(r)||o.text===chantPos(r)))po.value=chantPos(r);const box=$('#rcs');box.hidden=true;box.innerHTML=''});
     regc.addEventListener('click',e=>{if(e.target.id!=='rca')return;const nm=$('#rcn').value.trim(),po=$('#rcp').value;if(!nm){toast('Gesang wählen');return}
       const r=REG().find(x=>!x.hide&&(x.name===nm||x.orig===nm));if(!r){toast('Nicht im Register – zuerst im Reiter «Gesänge» anlegen');return}
       const o=S.reg[r.key]=S.reg[r.key]||{};const fe=(Array.isArray(o.fe)?o.fe:r.fe0).slice();if(!fe.includes(ev.c))fe.push(ev.c);o.fe=fe;if(po!==chantPos(r)||!r.po)o.po=po;
