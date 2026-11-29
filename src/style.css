@@ -53,6 +53,7 @@ tr.row-ev:hover td{background:var(--accent-soft)}
 tr.row-ev td:first-child{box-shadow:inset 5px 0 0 var(--lc,var(--line))}
 tr.sun td{font-weight:600}
 tr.month td{background:var(--surface2);font:600 13px var(--f-head);color:var(--muted);letter-spacing:.04em;padding:5px 10px}
+.sgl{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;margin-top:6px;max-height:240px;overflow:auto;background:var(--surface)}.sgl[hidden]{display:none}.sgl button{font:inherit;text-align:left;padding:10px 12px;background:none;color:var(--ink);border:0;border-bottom:1px solid var(--line);cursor:pointer}.sgl button:last-child{border-bottom:0}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--surface2);color:var(--muted);white-space:nowrap}
 .pill.ok{background:var(--ok-bg);color:var(--ok)}
 .pill.warn{background:var(--warn-bg);color:var(--warn)}
