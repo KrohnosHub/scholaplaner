@@ -168,5 +168,12 @@ test('Offertorium: nach Credo/Predigt, vor «Zur Opferung» (nicht hinter Ite mi
   const n=run(ctx,`(()=>{const rows=[{p:'Credo',k:'L',t:'Credo II'},{p:'Zur Opferung',k:'L',t:'Lied'},{p:'Sanctus',k:'L',t:'x'},{p:'Auszug',k:'L',t:'y'}];insertChant(rows,{po:'Offertorium',name:'Ad te Domine levavi',orig:'Ad te Domine levavi',key:'k'});return rows.map(x=>x.p).join('|')})()`);
   assert.equal(n,'Credo|Offertorium|Zur Opferung|Sanctus|Auszug');
 });
+test('Links: eigene Bezeichnungen («Choral mit Akkorden») bleiben, nur reine «Orgel»/«Choral» entfallen',()=>{
+  const r=run(ctx,`(()=>{const a='https://drive.google.com/file/d/1un-bOHXjLzFtAAAAAAAAAA/view',b='https://drive.google.com/file/d/1sWH9kMqGGkoZINCXhiuDgNNjAn1Txa-3/view';
+    const n=normLinks({nt:'',cn:'',on:'Orgel|'+a+' ; Choral mit Akkorden|'+b});
+    const m=normLinks({nt:'',cn:'',on:a+' ; Orgel mit Pedal|'+b});
+    return JSON.stringify([parseLinks(n.on).map(x=>x.l),parseLinks(m.on).map(x=>x.l),lnkHtml(m.on,'Orgel').replace(/<[^>]+>/g,'|')])})()`);
+  assert.equal(r,JSON.stringify([['','Choral mit Akkorden'],['','Orgel mit Pedal'],'|Orgel||Orgel mit Pedal|']));
+});
 console.log(`\n${ok} bestanden, ${fail} fehlgeschlagen`);
 process.exit(fail?1:0);

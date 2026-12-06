@@ -35,7 +35,7 @@ const cleanLab=l=>{let s=String(l||'').trim();
   s=s.replace(/^.*_(Kyrie|Gloria|Sanctus|Agnus Dei|Ite missa est)$/i,'$1');
   s=s.replace(/\s*[–-]?\s*Notator-Datei.*$/i,'').replace(/\s*\(\.notator\)\s*$/i,'');
   s=s.replace(/\s*\((?:Choral|Orgel)[^)]*\)\s*$/i,'').replace(/\s*[–-]\s*(?:Choral|Orgel)\s*$/i,'');
-  if(/^(Choral|Orgel|Choralnoten|Organistennoten)(\b.*)?$/i.test(s)) s='';
+  if(/^(Choral|Orgel|Choralnoten|Organistennoten)(\s*\d+)?$/i.test(s)) s='';
   return s.trim()};
 const dedupL=a=>{const seen=new Set();return a.filter(x=>{const k=ntMid(x.u)||x.u;if(seen.has(k))return false;seen.add(k);return true})};
 function normLinks(x){
@@ -52,7 +52,9 @@ function persistNorm(){let n=0;
   REG().forEach(r=>{const w=r.raw;if(!w||(w.cn===r.cn&&w.on===r.on&&w.nt===r.nt))return;
     const ob=S.reg[r.key]=S.reg[r.key]||{};ob.cn=r.cn||(w.cn?'-':'');ob.on=r.on||(w.on?'-':'');ob.nt=r.nt||'';save();regPut(r.key);n++});
   return n}
-const lnkHtml=(s,lab)=>parseLinks(s).map((x,i,a)=>`<a class="l1" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.l||(a.length>1?lab+' '+(i+1):lab))}</a>`).join('');
+/* Anzeigename: eigene Bezeichnung, sonst «Orgel»; nur mehrere unbenannte Links werden nummeriert */
+const lnkName=(a,i,lab)=>{const x=a[i];if(x.l)return x.l;const u=a.filter(y=>!y.l);return u.length>1?lab+' '+(u.indexOf(x)+1):lab};
+const lnkHtml=(s,lab)=>parseLinks(s).map((x,i,a)=>`<a class="l1" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(lnkName(a,i,lab))}</a>`).join('');
 const ntTitle=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\(.*?\)/g,' ').replace(/\b(Männerschola|Maennerschola|Frauenschola|Männerchor|Chörli|Chor|Schola)\b/gi,' ').replace(/\bSR\s*\d+/gi,' ').replace(/[….:;*]+/g,' ').replace(/\s+/g,' ').trim().split(/\s+/).slice(0,6).join(' ');
 const ntLink=(n,x)=>'https://krohnoshub.github.io/notator/#drive='+ntMid(x.u)+'&song='+encodeURIComponent(ntTitle(n));
 const ntUrl=(n,c,pos)=>{const t=encodeURIComponent(ntTitle(n));
