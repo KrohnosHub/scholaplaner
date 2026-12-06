@@ -174,11 +174,13 @@ function drawRows(ev,t){
      <td class="c-t"><input type="text" data-f="t" value="${esc(r.t)}" ${r.k==='O'?'':'autocomplete="off" placeholder="Tippen zum Suchen im Katalog oder frei eintippen"'} ${d}></td>
      <td class="c-k"><select data-f="k" ${d}><option value="L" ${r.k==='L'?'selected':''}>Lied</option><option value="G" ${r.k==='G'?'selected':''}>Schola</option><option value="O" ${r.k==='O'?'selected':''}>Orgel/Stille</option></select></td>
      ${canOrgan()?`<td class="c-o${ho&&!sh?' mhid':''}"><input type="text" data-f="o" value="${esc(r.o)}" placeholder="Hinweis" ${d}></td>`:''}
-     ${sh?'':`<td class="c-x">${ro?'':`<span class="act-full"><button class="btn sm" data-a="up" title="nach oben">↑</button> <button class="btn sm" data-a="dn" title="nach unten">↓</button> <button class="btn sm" data-a="del" title="Zeile löschen">✕</button></span><details class="rmenu"><summary class="btn sm" aria-label="Zeilenmenü">⋯</summary><div class="rmp">${canOrgan()&&ho?'<button class="btn sm" data-a="sho">+ Hinweis</button>':''}${hnr?'<button class="btn sm" data-a="shnr">+ Nr.</button>':''}<button class="btn sm" data-a="up" title="nach oben">↑</button><button class="btn sm" data-a="dn" title="nach unten">↓</button><button class="btn sm" data-a="del" title="Zeile löschen">✕</button></div></details>`}</td>`}</tr>`;
+     ${sh?'':`<td class="c-x">${ro?'':`<span class="act-full"><button class="btn sm" data-a="up" title="nach oben">↑</button> <button class="btn sm" data-a="dn" title="nach unten">↓</button> <button class="btn sm" data-a="del" title="Zeile löschen">✕</button></span><details class="rmenu"><summary class="btn sm" aria-label="Zeilenmenü">⋯</summary><div class="rmp"><button class="btn sm" data-ins="${i}">＋ darüber</button><button class="btn sm" data-ins="${i+1}">＋ darunter</button>${canOrgan()&&ho?'<button class="btn sm" data-a="sho">+ Hinweis</button>':''}${hnr?'<button class="btn sm" data-a="shnr">+ Nr.</button>':''}<button class="btn sm" data-a="up" title="nach oben">↑</button><button class="btn sm" data-a="dn" title="nach unten">↓</button><button class="btn sm" data-a="del" title="Zeile löschen">✕</button></div></details>`}</td>`}</tr>`;
   };
   window._trHtml=trHtml;
-  $('#edb').innerHTML=t.rows.map((r,i)=>trHtml(r,i,false)).join('')||`<tr><td colspan="8" class="muted" style="padding:10px">Keine Zeilen. Vorlage laden oder Zeile hinzufügen.</td></tr>`;
-  const el=$('#edl');if(el)el.innerHTML=t.rows.map((r,i)=>{const nr=rowNr(r);return `<button type="button" class="rl${r.k==='G'?' g':''}" data-i="${i}"><span class="rlp">${esc(r.p)||'–'}${r.k==='G'?' · Schola':r.k==='O'?' · Orgel/Stille':''}</span><span class="rlt">${nr?`<b class="rln">${esc(nr)}</b>`:''}${esc(r.t||'')||'<i class="muted">(leer)</i>'}</span>${r.o?`<span class="rlo">Orgel: ${esc(r.o)}</span>`:''}</button>`}).join('')||'<p class="muted" style="margin:8px 0">Keine Zeilen. Vorlage laden oder Zeile hinzufügen.</p>';
+  const insTr=i=>ro?'':`<tr class="ins"><td colspan="9"><button type="button" class="insb" data-ins="${i}" aria-label="Zeile einfügen" title="Hier einfügen">＋</button></td></tr>`;
+  $('#edb').innerHTML=(t.rows.length?t.rows.map((r,i)=>insTr(i)+trHtml(r,i,false)).join('')+insTr(t.rows.length):'')||`<tr><td colspan="8" class="muted" style="padding:10px">Keine Zeilen. Vorlage laden oder Zeile hinzufügen.</td></tr>`;
+  const el=$('#edl');const lIns=i=>ro?'':`<button type="button" class="rli" data-ins="${i}" aria-label="Zeile einfügen">＋</button>`;
+  if(el)el.innerHTML=(t.rows.length?t.rows.map((r,i)=>{const nr=rowNr(r);return lIns(i)+`<div class="rlr"><button type="button" class="rl${r.k==='G'?' g':''}" data-i="${i}"><span class="rlp">${esc(r.p)||'–'}${r.k==='G'?' · Schola':r.k==='O'?' · Orgel/Stille':''}</span><span class="rlt">${nr?`<b class="rln">${esc(nr)}</b>`:''}${esc(r.t||'')||'<i class="muted">(leer)</i>'}</span>${r.o?`<span class="rlo">Orgel: ${esc(r.o)}</span>`:''}</button>${ro?'':`<button type="button" class="rlm" data-rm="${i}" aria-label="Zeilenmenü">⋯</button>`}</div>`}).join('')+lIns(t.rows.length):'')||'<p class="muted" style="margin:8px 0">Keine Zeilen. Vorlage laden oder Zeile hinzufügen.</p>';
   if(window._rsI!=null)drawSheet(ev,t);
   let dl=document.getElementById('catdl'); if(!dl){dl=document.createElement('div');dl.id='catdl';document.body.appendChild(dl)}
   dl.innerHTML=`<datalist id="catG">${catOpts('G')}</datalist><datalist id="catL">${catOpts('L')}</datalist>`;
@@ -256,7 +258,7 @@ function bindTermin(){
   const rvNow=()=>LS.get('sp.rv',innerWidth<=900?'list':'table');
   const rvApply=()=>{const tv=$('.tv');if(tv)tv.dataset.rv=rvNow();const b=$('#rvt');if(b)b.textContent=rvNow()==='list'?'Tabelle':'Liste'};
   rvApply();$('#rvt').onclick=()=>{LS.set('sp.rv',rvNow()==='list'?'table':'list');rvApply()};
-  $('#edl').onclick=e=>{const b=e.target.closest('.rl');if(!b)return;window._rsI=+b.dataset.i;drawSheet(ev,t,true)};
+  $('#edl').onclick=e=>{const ib=e.target.closest('[data-ins]');if(ib&&window._insAt){window._insAt(ib,+ib.dataset.ins);return}const mb=e.target.closest('[data-rm]');if(mb&&window._rowMenu){window._rowMenu(mb,+mb.dataset.rm);return}const b=e.target.closest('.rl');if(!b)return;window._rsI=+b.dataset.i;drawSheet(ev,t,true)};
   $('#back').onclick=()=>{S.tab='kj';render()};
   document.querySelectorAll('[data-tsub]').forEach(b=>b.onclick=()=>{S.tsub=b.dataset.tsub;const tv=$('.tv');if(tv)tv.dataset.tsub=S.tsub;document.querySelectorAll('[data-tsub]').forEach(x=>{if(x.tagName==='BUTTON')x.setAttribute('aria-pressed',x.dataset.tsub===S.tsub)})});
   const kd=$('#kopfd'); if(kd) kd.ontoggle=()=>{if(innerWidth<=560)S.kopf=kd.open};
@@ -287,6 +289,18 @@ function bindTermin(){
       t._ok=false;applyTemplate(ev,t,v);commit();render();toast('Vorlage geladen');
     };
     const tn=$('#tnote'); if(tn) tn.oninput=e=>{t.note=e.target.value;commit()};
+    const insMenu=(anchor,items)=>{const o=document.getElementById('insmenu');if(o)o.remove();const m=document.createElement('div');m.id='insmenu';m.className='insmenu';
+      items.forEach(([l,fn])=>{const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=l;b.onclick=()=>{m.remove();fn()};m.appendChild(b)});
+      document.body.appendChild(m);const r=anchor.getBoundingClientRect();
+      m.style.top=Math.max(8,Math.min(r.bottom+4,innerHeight-m.offsetHeight-8))+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';
+      const h=e=>{if(m.contains(e.target))return;m.remove();document.removeEventListener('click',h,true)};setTimeout(()=>document.addEventListener('click',h,true),0)};
+    const touched=()=>{if(t.status==='offen'||t.status==='Vorschlag')t.status='Entwurf'};
+    const insertRow=(at,kind,src)=>{const prev=t.rows[at-1],g=kind==='G';
+      t.rows.splice(at,0,src?Object.assign({},src):{p:prev?prev.p:(g?'Communio':''),b:g?'':'SR',n:'',v:'',t:'',k:g?'G':'L',o:''});
+      touched();commit();drawRows(ev,t);pv();
+      if(rvNow()==='list'){window._rsI=at;drawSheet(ev,t,true)}else{const f=document.querySelector('#edb tr[data-i="'+at+'"] .c-t input');if(f)f.focus()}};
+    window._insAt=(anchor,at)=>insMenu(anchor,[['Zeile',()=>insertRow(at,'L')],['Schola-Gesang',()=>insertRow(at,'G')]]);
+    window._rowMenu=(anchor,i)=>insMenu(anchor,[['＋ Zeile darüber',()=>insertRow(i,'L')],['＋ Zeile darunter',()=>insertRow(i+1,'L')],['＋ Schola-Gesang darüber',()=>insertRow(i,'G')],['＋ Schola-Gesang darunter',()=>insertRow(i+1,'G')],['Duplizieren',()=>insertRow(i+1,t.rows[i].k,t.rows[i])],['Löschen',()=>{t.rows.splice(i,1);touched();commit();drawRows(ev,t);pv()}]]);
     if($('#addrow'))$('#addrow').onclick=()=>{t.rows.push({p:'',b:'SR',n:'',v:'',t:'',k:'L',o:''});if(t.status==='offen'||t.status==='Vorschlag')t.status='Entwurf';commit();drawRows(ev,t);pv();if(rvNow()==='list'){window._rsI=t.rows.length-1;drawSheet(ev,t,true)}};
     if($('#addg'))$('#addg').onclick=()=>{t.rows.push({p:'Communio',b:'',n:'',v:'',t:'',k:'G',o:''});if(t.status==='offen'||t.status==='Vorschlag')t.status='Entwurf';commit();drawRows(ev,t);pv();if(rvNow()==='list'){window._rsI=t.rows.length-1;drawSheet(ev,t,true)}};
     $('#edb').oninput=e=>{const tr=e.target.closest('tr');if(!tr||!e.target.dataset.f)return;const r=t.rows[+tr.dataset.i];r[e.target.dataset.f]=e.target.value;if(t.status==='offen'||t.status==='Vorschlag')t.status='Entwurf';commit();pv()};
@@ -295,7 +309,7 @@ function bindTermin(){
         else if(n&&r.k!=='G'){const c=titleForNr(r.b,n);if(c.length===1){if(r.t!==c[0]){r.t=c[0];r.v=r.v||'';commit();drawRows(ev,t);pv();toast('Titel aus Liederverzeichnis: '+c[0])}}else if(c.length>1)toast('Nr. '+n+' ist mehrdeutig – Titel bitte wählen')}
         return}
       if(e.target.dataset.f==='t'){const tr=e.target.closest('tr');const r=t.rows[+tr.dataset.i];const x=(CAT[r.k]||new Map()).get(e.target.value);if(x){r.t=x.t;if(r.k!=='G'){r.b=x.b;r.n=x.n;r.v=''}else if(x.n){r.b='SR';r.n=x.n;r.v='';toast('Nr. SR '+x.n+' übernommen')}else if(r.n&&r.b==='SR'&&chantForNr(r.n).some(z=>z!==x.t)){r.n='';r.v=''}commit();drawRows(ev,t);pv()}return}if(e.target.dataset.f==='k'||e.target.dataset.f==='b'){const tr=e.target.closest('tr');const r=t.rows[+tr.dataset.i];r[e.target.dataset.f]=e.target.value;if(r.k==='G'&&(!r.b||r.b==='SR')&&String(r.n||'').trim()){const c=chantForNr(r.n);if(c.length===1)r.t=c[0]}commit();drawRows(ev,t);pv()}};
-    $('#edb').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.closest('tr').dataset.i;
+    $('#edb').onclick=e=>{const ib=e.target.closest('[data-ins]');if(ib){const dt=ib.closest('details');if(dt)dt.open=false;window._insAt(ib,+ib.dataset.ins);return}const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.closest('tr').dataset.i;
       if(b.dataset.a==='sho'||b.dataset.a==='shnr'){const tr=b.closest('tr');tr.querySelectorAll(b.dataset.a==='sho'?'.c-o':'.c-book,.c-nr,.c-v').forEach(x=>x.classList.remove('mhid'));b.closest('details').open=false;const f=tr.querySelector(b.dataset.a==='sho'?'.c-o input':'.c-nr input');if(f)f.focus();return}
       if(b.dataset.a==='del')t.rows.splice(i,1);
       if(b.dataset.a==='up'&&i>0)[t.rows[i-1],t.rows[i]]=[t.rows[i],t.rows[i-1]];
