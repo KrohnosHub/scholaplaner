@@ -407,7 +407,7 @@ async function makePdf(ev,t,intern){
     const lines=doc.setFont('times','normal').setFontSize(12).splitTextToSize(title,W-M-M-62);
     const c=intern&&isChant(r)?lookupChant(r,reg):null;
     const extra=[];
-    if(intern&&isChant(r)){ if(c&&c.cn)linksFor(c.cn,r.p).forEach((x,i,a)=>extra.push([x.l||(a.length>1?'Choral '+(i+1):'Choral'),x.u]));if(c&&showNt())extra.push(['Notator',ntUrl(c.name,c,r.p)]); if(c&&c.yt)parseLinks(c.yt).forEach(x=>extra.push([x.l||'YouTube',x.u])); if(S.organ&&canOrgan()&&c&&c.on)linksFor(c.on,r.p).forEach((x,i,a)=>extra.push([x.l||'Orgel',x.u]));}
+    if(intern&&isChant(r)){ if(c&&c.cn)linksFor(c.cn,r.p).forEach((x,i,a)=>extra.push([lnkName(a,i,'Choral'),x.u]));if(c&&showNt())extra.push(['Notator',ntUrl(c.name,c,r.p)]); if(c&&c.yt)parseLinks(c.yt).forEach(x=>extra.push([x.l||'YouTube',x.u])); if(S.organ&&canOrgan()&&c&&c.on)linksFor(c.on,r.p).forEach((x,i,a)=>extra.push([x.l||'Orgel',x.u]));}
     const orgn=intern&&S.organ&&canOrgan()&&r.o;
     pageBreak(lines.length*5.5+extra.length*0+(orgn?5:0)+6);
     doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(100);doc.text(lat(r.p).toUpperCase().slice(0,22),M,y);
