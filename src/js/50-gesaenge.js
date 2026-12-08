@@ -22,16 +22,26 @@ document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList
 function drawGesHead(){const cs=gcols();$('#rh').innerHTML=tblHead(cs,S.gst,S.gfl,'g',tblVals(REG().filter(r=>S.rhid||!r.hide),gget,cs));fitStk()}
 const fileOk=r=>{const f=S.rfile;if(!f)return true;const k=f.slice(0,2),has=k==='nt'?ntParse(r.nt).length>0:parseLinks(r[k]).length>0;return f[2]==='1'?has:!has};
 const ART_CHOR='Chor-Gesang';
-const artOpts=cur=>{const a=[...new Set(REG0().map(r=>r.art).concat([ART_CHOR,cur]))].filter(Boolean).sort((x,y)=>x.localeCompare(y,'de'));return a.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')};
-/* Art eines eigenen Eintrags ändern: Schlüssel (Art|Nr|Name) wechselt, Links/Feste/Namen ziehen mit um */
+const artOpts=cur=>{const a=[...new Set(D.chants.map(c=>c[0]).concat(S.custom.map(c=>c.art),[ART_CHOR,cur]))].filter(Boolean).sort((x,y)=>x.localeCompare(y,'de'));return a.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')};
+/* Art ändern: nur Überschreibung im Register-Eintrag (Schlüssel bleibt, keine Kopie); gilt für alle Einträge */
 function changeArt(k,art){
-  const c=S.custom.find(x=>regKey(x.art,x.nr||'',x.name)===k);if(!c||!art||art===c.art)return;
-  const nk=regKey(art,c.nr||'',c.name);
-  if(S.custom.some(x=>x!==c&&regKey(x.art,x.nr||'',x.name)===nk)){toast('Gibt es schon mit dieser Art');drawGes();return}
-  const old=c.art;c.art=art;
-  if(S.reg[k]){S.reg[nk]=S.reg[k];delete S.reg[k];regPut(nk)}
-  save();dbPut('eigene',nk,{art:c.art,nr:c.nr||'',name:c.name});
-  toast('Art geändert: '+art,()=>changeArt(nk,old));buildCat();drawGes()}
+  const r=REG0().find(x=>x.key===k);if(!r||!art||art===r.art)return;
+  const o=S.reg[k]=S.reg[k]||{},prev=o.art||'';
+  if(art===r.art0)delete o.art;else o.art=art;
+  save();regPut(k);
+  toast('Art geändert: '+art,()=>{const q=S.reg[k]||(S.reg[k]={});if(prev)q.art=prev;else delete q.art;save();regPut(k);buildCat();drawGes()});buildCat();drawGes()}
+/* Einmalig: Kopie aus Build 71 (Eintrag mit geänderter Art als neuer eigener Eintrag) zurückführen */
+function chorTwinFix(){
+  let n=0;
+  S.custom.filter(c=>c.art===ART_CHOR).forEach(c=>{
+    const t=S.custom.find(x=>x!==c&&x.name===c.name&&(x.nr||'')===(c.nr||'')&&x.art!==ART_CHOR);if(!t)return;
+    const kc=regKey(c.art,c.nr||'',c.name),kt=regKey(t.art,t.nr||'',t.name),oc=S.reg[kc]||{};
+    if(oc.hide&&!Object.keys(oc).some(f=>['cn','yt','on','nt','fe','po','nm'].includes(f)&&oc[f]))return;
+    const ot=S.reg[kt]=S.reg[kt]||{};
+    ['cn','yt','on','nt','po','nm','nr'].forEach(f=>{if(oc[f]&&!ot[f])ot[f]=oc[f]});if(Array.isArray(oc.fe)&&!Array.isArray(ot.fe))ot.fe=oc.fe;
+    ot.art=ART_CHOR;regPut(kt);
+    S.reg[kc]={hide:true};regPut(kc);n++});
+  if(n)save();return n}
 function drawGes(){
   const q=norm(S.rq); let all=REG();
   const nk=r=>norm(r.name).replace(/ (maennerschola|schola|frauenschola)$/,'').slice(0,14);
@@ -45,7 +55,7 @@ function drawGes(){
     const LAB={cn:'Choral',yt:'YouTube',on:'Orgel'};
     const f=(k)=>ro?(r[k]?lnkHtml(r[k],'Link'):'<span class="muted">–</span>'):`<div class="lkv small">${lnkHtml(r[k],LAB[k])}</div><button class="btn sm" data-lk="${esc(r.key)}" data-f="${k}" title="Links bearbeiten">${r[k]?'✎ bearbeiten':'＋ Link'}</button>`;
     const chg=r.name!==r.orig||r.nr!==r.onr;
-    const artCell=()=>(ro||r.base)?esc(r.art):`<select class="cell-in" data-k="${esc(r.key)}" data-f="art" title="Art dieses eigenen Eintrags ändern">${artOpts(r.art)}</select>`;
+    const artCell=()=>ro?esc(r.art):`<select class="cell-in" data-k="${esc(r.key)}" data-f="art" title="Art dieses eigenen Eintrags ändern">${artOpts(r.art)}</select>`;
     const ed=(k,v,w)=>ro?esc(v):`<input class="cell-in" style="min-width:${w}px" type="text" data-k="${esc(r.key)}" data-f="${k}" value="${esc(v)}">`;
     const info=`${ntBlock(r)}${ro?'':` <button class="btn sm" data-nt="${esc(r.key)}" title="Notator-Datei aus Google Drive manuell verknüpfen">🔗 Datei</button>`} · ${chg?'urspr.: '+esc(stripCnt(r.orig))+(r.nr!==r.onr?' ('+esc(r.onr||'ohne Nr.')+')':'')+' · ':''}${esc(r.po)}${r.fe.length||r.fx?' · <span title="Feste, an denen der Gesang vorgesehen ist">Feste:</span> '+(r.fe.length?r.fe.map(x=>'<span class="pill">'+esc(x)+'</span>').join(' '):'<span class="muted">keine</span>')+(r.fx?' <span class="pill ok" title="manuell festgelegt – fliesst in neue Pläne ein">angepasst</span>':''):''}${ro?'':` <button class="btn sm" data-fe="${esc(r.key)}" title="Position und Feste bearbeiten">✎ Feste</button>`}`, dele=`${isDup(r)?'<span class="pill warn">ähnlich</span> ':''}<label class="chk"><input type="checkbox" data-k="${esc(r.key)}" data-f="hide" ${r.hide?'checked':''}> ${r.hide?'gelöscht – wiederherstellen':'löschen'}</label>`;
     const cls=(r.hide?'hid':'')+(isDup(r)?' dup':'');
@@ -269,7 +279,7 @@ function bindGes(){
   $('#rdup').onchange=e=>{S.rdup=e.target.checked;drawGes()};
   $('#rhid').onchange=e=>{S.rhid=e.target.checked;drawGes()};
   tblBind($('#rh'),S.gst,S.gfl,drawGes,drawGesHead);
-  const hI=$('#rl').oninput=e=>{const k=e.target.dataset.k;if(!k||e.target.dataset.f==='hide')return;S.reg[k]=S.reg[k]||{};const f=e.target.dataset.f;S.reg[k][f]=e.target.value.trim();if(f==='nr')S.reg[k].nrs=true;const lv=e.target.parentNode.querySelector('.lkv');if(lv)lv.innerHTML=lnkHtml(e.target.value,lv.dataset.lab);save();regPut(k)};
+  const hI=$('#rl').oninput=e=>{const k=e.target.dataset.k;if(!k||e.target.dataset.f==='hide'||e.target.dataset.f==='art')return;S.reg[k]=S.reg[k]||{};const f=e.target.dataset.f;S.reg[k][f]=e.target.value.trim();if(f==='nr')S.reg[k].nrs=true;const lv=e.target.parentNode.querySelector('.lkv');if(lv)lv.innerHTML=lnkHtml(e.target.value,lv.dataset.lab);save();regPut(k)};
   const hK=$('#rl').onclick=e=>{const b=e.target.closest('[data-fe]');if(b)editFeste(b.dataset.fe);const n=e.target.closest('[data-nt]');if(n)linkNt(n.dataset.nt);const lk=e.target.closest('[data-lk]');if(lk&&!e.target.closest('a'))editLinks(lk.dataset.lk,lk.dataset.f)};
   const hC=$('#rl').onchange=e=>{const k=e.target.dataset.k;if(!k)return;if(e.target.dataset.f==='hide'){S.reg[k]=S.reg[k]||{};const on=e.target.checked;S.reg[k].hide=on;save();regPut(k);drawGes();if(on)toast('Eintrag gelöscht',()=>{S.reg[k].hide=false;save();regPut(k);drawGes()})}else if(e.target.dataset.f==='art')changeArt(k,e.target.value);else if(e.target.dataset.f==='nm'||e.target.dataset.f==='nr')drawGes()};
   const gvNow=()=>LS.get('sp.gv',innerWidth<=700?'cards':'table');

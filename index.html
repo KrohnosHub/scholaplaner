@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-BjfXvuMcpyf/imW+piNysqk6mjPwYk3RmgjSYDaYhOU=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-EDdP2Tr5OG1Ha2xlyYdaI304jDMXP9bysJR1X6ye4Nk=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 71 -->
+<!-- Build 72 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -273,7 +273,7 @@ body[data-gv="cards"] #rcards+.tw{display:none}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 71</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 72</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -559,7 +559,7 @@ async function initDb(){
   initDb.auto=autoLogin;
   document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(GD.cached()){pull().then(flush)}else autoLogin()});
   setInterval(()=>{if(!document.hidden&&!busy()&&GD.cached())pull().then(flush)},120000);
-  initDb.go=async()=>{setSync('verbinde …');await checkRole();await pull();window._pulled=true;if(!READONLY){try{const b0=JSON.stringify(S.reg)+S.custom.length;regFixes();folderLinks(()=>{});const pf=posFixes();if(pf||b0!==JSON.stringify(S.reg)+S.custom.length)render()}catch(e){console.warn('regFixes',e)}}await flush();checkBasis();autoBackup();autoTrashCheck()};
+  initDb.go=async()=>{setSync('verbinde …');await checkRole();await pull();window._pulled=true;if(!READONLY){try{const b0=JSON.stringify(S.reg)+S.custom.length;regFixes();chorTwinFix();folderLinks(()=>{});const pf=posFixes();if(pf||b0!==JSON.stringify(S.reg)+S.custom.length)render()}catch(e){console.warn('regFixes',e)}}await flush();checkBasis();autoBackup();autoTrashCheck()};
   if(GD.cached()) initDb.go(); else{setSync('Nicht angemeldet',true,true);autoLogin()}
 }
 function toast(t,undo){const e=$('#toast');e.textContent=t;if(undo){const b=document.createElement('button');b.className='btn sm';b.style.marginLeft='12px';b.textContent='Rückgängig';b.onclick=()=>{undo();e.hidden=true};e.appendChild(b)}e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,undo?9000:3200)}
@@ -804,7 +804,7 @@ const REG=()=>regStrip(REG0());
 const REG0=()=>{
   const base=D.chants.map(c=>({art:c[0],nr:c[1],name:c[2],use:c[3],cnt:c[4],last:c[5],hint:c[6],yt:c[7]||'',cn:c[8]||'',on:c[9]||'',fe0:c[10]||[],po0:c[11]!=null?c[11]:(c[3]||''),key:regKey(c[0],c[1],c[2]),base:true}));
   const cu=S.custom.map(c=>({art:c.art,nr:c.nr||'',name:c.name,use:'',cnt:'',last:'',hint:'',yt:'',fe0:[],po0:'',key:regKey(c.art,c.nr||'',c.name),base:false}));
-  return base.concat(cu).map(r=>{const o=S.reg[r.key]||{};const x={...r,orig:r.name,onr:r.nr,hide:!!o.hide};
+  return base.concat(cu).map(r=>{const o=S.reg[r.key]||{};const x={...r,orig:r.name,onr:r.nr,hide:!!o.hide,art0:r.art};if(o.art)x.art=o.art;
     ['cn','yt','on'].forEach(k=>{if(o[k]==='-')x[k]='';else if(o[k])x[k]=o[k]});if(o.nt)x.nt=o.nt;x.fx=Array.isArray(o.fe);x.fe=x.fx?o.fe:x.fe0;x.po=o.po!=null&&o.po!==''?o.po:x.po0;if(o.nm)x.name=o.nm;if(o.nrs)x.nr=o.nr||'';x.raw={cn:x.cn||'',on:x.on||'',nt:x.nt||''};const nl=normLinks(x);x.cn=nl.cn;x.on=nl.on;x.nt=nl.nt;return x});
 };
 /* Links: «Bezeichnung|URL ; Bezeichnung|URL» oder nur URLs */
@@ -1422,16 +1422,26 @@ document.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList
 function drawGesHead(){const cs=gcols();$('#rh').innerHTML=tblHead(cs,S.gst,S.gfl,'g',tblVals(REG().filter(r=>S.rhid||!r.hide),gget,cs));fitStk()}
 const fileOk=r=>{const f=S.rfile;if(!f)return true;const k=f.slice(0,2),has=k==='nt'?ntParse(r.nt).length>0:parseLinks(r[k]).length>0;return f[2]==='1'?has:!has};
 const ART_CHOR='Chor-Gesang';
-const artOpts=cur=>{const a=[...new Set(REG0().map(r=>r.art).concat([ART_CHOR,cur]))].filter(Boolean).sort((x,y)=>x.localeCompare(y,'de'));return a.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')};
-/* Art eines eigenen Eintrags ändern: Schlüssel (Art|Nr|Name) wechselt, Links/Feste/Namen ziehen mit um */
+const artOpts=cur=>{const a=[...new Set(D.chants.map(c=>c[0]).concat(S.custom.map(c=>c.art),[ART_CHOR,cur]))].filter(Boolean).sort((x,y)=>x.localeCompare(y,'de'));return a.map(x=>`<option ${x===cur?'selected':''}>${esc(x)}</option>`).join('')};
+/* Art ändern: nur Überschreibung im Register-Eintrag (Schlüssel bleibt, keine Kopie); gilt für alle Einträge */
 function changeArt(k,art){
-  const c=S.custom.find(x=>regKey(x.art,x.nr||'',x.name)===k);if(!c||!art||art===c.art)return;
-  const nk=regKey(art,c.nr||'',c.name);
-  if(S.custom.some(x=>x!==c&&regKey(x.art,x.nr||'',x.name)===nk)){toast('Gibt es schon mit dieser Art');drawGes();return}
-  const old=c.art;c.art=art;
-  if(S.reg[k]){S.reg[nk]=S.reg[k];delete S.reg[k];regPut(nk)}
-  save();dbPut('eigene',nk,{art:c.art,nr:c.nr||'',name:c.name});
-  toast('Art geändert: '+art,()=>changeArt(nk,old));buildCat();drawGes()}
+  const r=REG0().find(x=>x.key===k);if(!r||!art||art===r.art)return;
+  const o=S.reg[k]=S.reg[k]||{},prev=o.art||'';
+  if(art===r.art0)delete o.art;else o.art=art;
+  save();regPut(k);
+  toast('Art geändert: '+art,()=>{const q=S.reg[k]||(S.reg[k]={});if(prev)q.art=prev;else delete q.art;save();regPut(k);buildCat();drawGes()});buildCat();drawGes()}
+/* Einmalig: Kopie aus Build 71 (Eintrag mit geänderter Art als neuer eigener Eintrag) zurückführen */
+function chorTwinFix(){
+  let n=0;
+  S.custom.filter(c=>c.art===ART_CHOR).forEach(c=>{
+    const t=S.custom.find(x=>x!==c&&x.name===c.name&&(x.nr||'')===(c.nr||'')&&x.art!==ART_CHOR);if(!t)return;
+    const kc=regKey(c.art,c.nr||'',c.name),kt=regKey(t.art,t.nr||'',t.name),oc=S.reg[kc]||{};
+    if(oc.hide&&!Object.keys(oc).some(f=>['cn','yt','on','nt','fe','po','nm'].includes(f)&&oc[f]))return;
+    const ot=S.reg[kt]=S.reg[kt]||{};
+    ['cn','yt','on','nt','po','nm','nr'].forEach(f=>{if(oc[f]&&!ot[f])ot[f]=oc[f]});if(Array.isArray(oc.fe)&&!Array.isArray(ot.fe))ot.fe=oc.fe;
+    ot.art=ART_CHOR;regPut(kt);
+    S.reg[kc]={hide:true};regPut(kc);n++});
+  if(n)save();return n}
 function drawGes(){
   const q=norm(S.rq); let all=REG();
   const nk=r=>norm(r.name).replace(/ (maennerschola|schola|frauenschola)$/,'').slice(0,14);
@@ -1445,7 +1455,7 @@ function drawGes(){
     const LAB={cn:'Choral',yt:'YouTube',on:'Orgel'};
     const f=(k)=>ro?(r[k]?lnkHtml(r[k],'Link'):'<span class="muted">–</span>'):`<div class="lkv small">${lnkHtml(r[k],LAB[k])}</div><button class="btn sm" data-lk="${esc(r.key)}" data-f="${k}" title="Links bearbeiten">${r[k]?'✎ bearbeiten':'＋ Link'}</button>`;
     const chg=r.name!==r.orig||r.nr!==r.onr;
-    const artCell=()=>(ro||r.base)?esc(r.art):`<select class="cell-in" data-k="${esc(r.key)}" data-f="art" title="Art dieses eigenen Eintrags ändern">${artOpts(r.art)}</select>`;
+    const artCell=()=>ro?esc(r.art):`<select class="cell-in" data-k="${esc(r.key)}" data-f="art" title="Art dieses eigenen Eintrags ändern">${artOpts(r.art)}</select>`;
     const ed=(k,v,w)=>ro?esc(v):`<input class="cell-in" style="min-width:${w}px" type="text" data-k="${esc(r.key)}" data-f="${k}" value="${esc(v)}">`;
     const info=`${ntBlock(r)}${ro?'':` <button class="btn sm" data-nt="${esc(r.key)}" title="Notator-Datei aus Google Drive manuell verknüpfen">🔗 Datei</button>`} · ${chg?'urspr.: '+esc(stripCnt(r.orig))+(r.nr!==r.onr?' ('+esc(r.onr||'ohne Nr.')+')':'')+' · ':''}${esc(r.po)}${r.fe.length||r.fx?' · <span title="Feste, an denen der Gesang vorgesehen ist">Feste:</span> '+(r.fe.length?r.fe.map(x=>'<span class="pill">'+esc(x)+'</span>').join(' '):'<span class="muted">keine</span>')+(r.fx?' <span class="pill ok" title="manuell festgelegt – fliesst in neue Pläne ein">angepasst</span>':''):''}${ro?'':` <button class="btn sm" data-fe="${esc(r.key)}" title="Position und Feste bearbeiten">✎ Feste</button>`}`, dele=`${isDup(r)?'<span class="pill warn">ähnlich</span> ':''}<label class="chk"><input type="checkbox" data-k="${esc(r.key)}" data-f="hide" ${r.hide?'checked':''}> ${r.hide?'gelöscht – wiederherstellen':'löschen'}</label>`;
     const cls=(r.hide?'hid':'')+(isDup(r)?' dup':'');
@@ -1669,7 +1679,7 @@ function bindGes(){
   $('#rdup').onchange=e=>{S.rdup=e.target.checked;drawGes()};
   $('#rhid').onchange=e=>{S.rhid=e.target.checked;drawGes()};
   tblBind($('#rh'),S.gst,S.gfl,drawGes,drawGesHead);
-  const hI=$('#rl').oninput=e=>{const k=e.target.dataset.k;if(!k||e.target.dataset.f==='hide')return;S.reg[k]=S.reg[k]||{};const f=e.target.dataset.f;S.reg[k][f]=e.target.value.trim();if(f==='nr')S.reg[k].nrs=true;const lv=e.target.parentNode.querySelector('.lkv');if(lv)lv.innerHTML=lnkHtml(e.target.value,lv.dataset.lab);save();regPut(k)};
+  const hI=$('#rl').oninput=e=>{const k=e.target.dataset.k;if(!k||e.target.dataset.f==='hide'||e.target.dataset.f==='art')return;S.reg[k]=S.reg[k]||{};const f=e.target.dataset.f;S.reg[k][f]=e.target.value.trim();if(f==='nr')S.reg[k].nrs=true;const lv=e.target.parentNode.querySelector('.lkv');if(lv)lv.innerHTML=lnkHtml(e.target.value,lv.dataset.lab);save();regPut(k)};
   const hK=$('#rl').onclick=e=>{const b=e.target.closest('[data-fe]');if(b)editFeste(b.dataset.fe);const n=e.target.closest('[data-nt]');if(n)linkNt(n.dataset.nt);const lk=e.target.closest('[data-lk]');if(lk&&!e.target.closest('a'))editLinks(lk.dataset.lk,lk.dataset.f)};
   const hC=$('#rl').onchange=e=>{const k=e.target.dataset.k;if(!k)return;if(e.target.dataset.f==='hide'){S.reg[k]=S.reg[k]||{};const on=e.target.checked;S.reg[k].hide=on;save();regPut(k);drawGes();if(on)toast('Eintrag gelöscht',()=>{S.reg[k].hide=false;save();regPut(k);drawGes()})}else if(e.target.dataset.f==='art')changeArt(k,e.target.value);else if(e.target.dataset.f==='nm'||e.target.dataset.f==='nr')drawGes()};
   const gvNow=()=>LS.get('sp.gv',innerWidth<=700?'cards':'table');
