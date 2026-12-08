@@ -15,8 +15,12 @@ Web-App (GitHub Pages: https://krohnoshub.github.io/scholaplaner/) für Liederpl
 2. Nummer in `VERSION` erhöhen (höher als auf `origin/main`, nie doppelt).
 3. `python3 build.py`, dann `node tests/run.js` (ohne Abhängigkeiten).
 4. `python3 tools/check-version.py` prüft die Build-Nummer gegen `origin/main`.
-5. Commit-Titel: `Build NN: Kurzbeschreibung`. Updates über Pull Requests.
-Die GitHub Action «Tests» prüft bei jedem PR: Build aktuell, Tests grün, Build-Nummer höher als auf dem Ziel-Branch.
+5. Commit-Titel: `Build NN: Kurzbeschreibung`.
+6. **Direkt nach `main` pushen** (Entscheid Matthias 08.12.2026, analog Notator) – kein Pull Request nötig. Vorher Schritte 3 und 4
+   lokal ausführen, denn `main` ist sofort live (GitHub Pages). Kurz vor dem Push nochmals gegen den neuesten `main` prüfen; bei
+   Kollision Nummer neu vergeben. Nie Force-Push.
+Die GitHub Action «Tests» prüft bei PRs: Build aktuell, Tests grün, Build-Nummer höher als auf dem Ziel-Branch. Schlägt sie nach
+einem Push fehl: sofort korrigieren.
 
 ## Sicherheit
 - Content-Security-Policy in `src/shell.html`: Inline-Skripte nur per Hash (trägt `build.py` ein). **Keine Inline-Event-Handler** (`onclick="…"` in HTML-Strings) – sie werden blockiert; `addEventListener` verwenden (Test prüft das).
