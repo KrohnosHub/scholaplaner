@@ -10,10 +10,11 @@ async function netCheck(){
   if(typeof navigator!=='undefined'&&navigator.onLine===false)ok=false;
   else{try{const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
       await fetch('https://www.googleapis.com/drive/v3/about?fields=kind&_='+Date.now(),{mode:'no-cors',cache:'no-store',signal:c.signal});clearTimeout(t);ok=true}catch(e){ok=false}}
-  if(ok!==NET.ok||!NET.shown){NET.ok=ok;NET.shown=true;netShow();if(ok&&typeof flush==='function'&&dirty.size){try{flush()}catch(e){}}}
+  if(ok!==NET.ok||!NET.shown){NET.ok=ok;NET.shown=true;netShow();if(ok&&typeof flush==='function'&&dirty.size){try{flush()}catch(e){}}
+    if(ok&&typeof offlineAuto==='function')setTimeout(()=>offlineAuto(),8000);}
   return ok}
 function netInit(){
   netShow();netCheck();
   window.addEventListener('online',netCheck);window.addEventListener('offline',()=>{NET.ok=false;netShow()});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)netCheck()});
-  setInterval(()=>{if(!document.hidden)netCheck()},15000)}
+  setInterval(()=>{if(!document.hidden){netCheck();if(typeof offlineAuto==='function')offlineAuto()}},15000)}

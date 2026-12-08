@@ -185,5 +185,9 @@ test('Links: eigene Bezeichnungen («Choral mit Akkorden») bleiben, nur reine �
     return JSON.stringify([parseLinks(n.on).map(x=>x.l),parseLinks(m.on).map(x=>x.l),lnkHtml(m.on,'Orgel').replace(/<[^>]+>/g,'|')])})()`);
   assert.equal(r,JSON.stringify([['','Choral mit Akkorden'],['','Orgel mit Pedal'],'|Orgel||Orgel mit Pedal|']));
 });
+test('Offline: offlineWant liefert PDF- und Notator-Listen (Messen + nächste 4 Wochen)',()=>{
+  const r=run(ctx,`(()=>{S.reg['Schola|1|Messe XVII']={cn:'Kyrie|https://drive.google.com/file/d/1ZO7Ydl4LZLDimJjz-ooi1oIgYmJ_NDkC/view',nt:'Kyrie|https://drive.google.com/file/d/1oUOQeBkEE2uDvuFm88PAPGPYAjG1ljwe/view'};S.custom.push({art:'Schola',nr:'1',name:'Messe XVII'});const w=offlineWant();return JSON.stringify([w.pdf.has('1ZO7Ydl4LZLDimJjz-ooi1oIgYmJ_NDkC'),w.nt.has('1oUOQeBkEE2uDvuFm88PAPGPYAjG1ljwe')])})()`);
+  assert.equal(r,'[true,true]');
+});
 console.log(`\n${ok} bestanden, ${fail} fehlgeschlagen`);
 process.exit(fail?1:0);

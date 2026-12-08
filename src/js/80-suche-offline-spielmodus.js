@@ -31,35 +31,59 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- Offline-Paket: Orgel-/Choral-PDFs der nächsten Termine lokal speichern (IndexedDB), im Spielmodus ohne Netz öffnen ---------- */
 const driveId=u=>{const m=/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]+)/.exec(u||'');return m?m[1]:null};
-function offlineIds(n){
-  const today=new Date().toISOString().slice(0,10),reg=REG(),ids=new Map();
-  EV.filter(e=>e.d>=today).sort((a,b)=>a.d.localeCompare(b.d)).slice(0,n).forEach(e=>{
+/* Was lokal vorhanden sein soll: Noten-PDFs und Notator-Dateien der Termine der nächsten 4 Wochen plus aller Messen (Messe, Credo) */
+const OFF_DAYS=28;
+function offlineWant(){
+  const today=new Date().toISOString().slice(0,10),lim=new Date(Date.now()+OFF_DAYS*864e5).toISOString().slice(0,10),reg=REG(),pdf=new Map(),nt=new Map();
+  const addPdf=(lst,pos,nm)=>parseLinks(lnkStr(pos==null?parseLinks(lst):linksFor(lst,pos))).forEach(x=>{const id=driveId(x.u);if(id&&!pdf.has(id))pdf.set(id,(x.l||nm))});
+  const addNt=(c,nm)=>ntParse(c.nt).forEach(x=>{const id=ntMid(x.u);if(id&&!nt.has(id))nt.set(id,(x.l||nm))});
+  EV.filter(e=>e.d>=today&&e.d<=lim).forEach(e=>{
     getTermin(e).rows.filter(r=>isChant(r)).forEach(r=>{const c=lookupChant(r,reg);if(!c)return;
-      [c.on,c.cn].filter(Boolean).forEach(f=>parseLinks(lnkStr(linksFor(f,r.p))).forEach(x=>{const id=driveId(x.u);if(id&&!ids.has(id))ids.set(id,(x.l||c.name))}))})});
-  return ids}
-async function offlinePack(n,log){
-  const ids=offlineIds(n);let ok=0,skip=0,fail=0,bytes=0,i=0;
+      [c.on,c.cn].filter(Boolean).forEach(f=>addPdf(f,r.p,c.name));addNt(c,c.name)})});
+  reg.filter(r=>!r.hide&&/^(Messe|Credo|Missa)\b/i.test(r.name)).forEach(c=>{[c.on,c.cn].filter(Boolean).forEach(f=>addPdf(f,null,c.name));addNt(c,c.name)});
+  return {pdf,nt}}
+let _offBusy=false;
+async function offlinePack(log,quiet){
+  if(_offBusy)return null;_offBusy=true;
+  try{
+  const w=offlineWant(),ids=w.pdf;let ok=0,skip=0,fail=0,bytes=0,i=0;
+  /* Liste der Notator-Dateien für Notator (gleiche Origin, gleicher localStorage) */
+  LS.set('sp.needNt',[...w.nt].map(([id,t])=>({id,t})));
   const have=new Set(LS.get('sp.off',[]));
   for(const [id,nm] of ids){i++;log(`Lade ${i}/${ids.size}: ${nm} …`);
     try{if(have.has(id)&&await idbGet('pdf:'+id)){skip++;continue}
       const r=await GD.fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{},false);const b=await r.blob();
       await idbSet('pdf:'+id,b);have.add(id);bytes+=b.size;ok++}catch(e){fail++;console.warn('offline',id,e)}}
-  LS.set('sp.off',[...have]);LS.set('sp.offms',Date.now());
-  return {n:ids.size,ok,skip,fail,mb:(bytes/1048576).toFixed(1)}}
+  let del=0;if(ids.size)for(const id of [...have]){if(!ids.has(id)){await idbSet('pdf:'+id,null);have.delete(id);del++}}
+  let mb=0;for(const id of have){const b=await idbGet('pdf:'+id);if(b&&b.size)mb+=b.size}
+  LS.set('sp.off',[...have]);LS.set('sp.offms',Date.now());LS.set('sp.offmb',+(mb/1048576).toFixed(1));
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  return {n:ids.size,nt:w.nt.size,ok,skip,fail,del,mb:(bytes/1048576).toFixed(1)}
+  }finally{_offBusy=false}}
+/* automatisch im Hintergrund: höchstens alle 6 Stunden, nur mit Netz und Anmeldung, ohne Rückfragen */
+async function offlineAuto(force){
+  try{if(!force&&LS.get('sp.offauto',true)===false)return;
+    if(!GD.cached()||!window._pulled||(typeof NET!=='undefined'&&!NET.ok))return;
+    if(!force&&Date.now()-LS.get('sp.offms',0)<6*3600*1000)return;
+    const r=await offlinePack(()=>{},true);if(r&&$('#offst'))offlineStatus()}catch(e){console.warn('offlineAuto',e)}}
 async function offlineClear(){const h=LS.get('sp.off',[]);for(const id of h)await idbSet('pdf:'+id,null);LS.set('sp.off',[])}
 /* Links im Spielmodus auf lokale Kopie umbiegen, wo vorhanden */
 async function offlineLinks(root){
   const have=new Set(LS.get('sp.off',[]));if(!have.size)return;
   for(const a of root.querySelectorAll('a[href]')){const id=driveId(a.getAttribute('href'));if(!id||!have.has(id))continue;
     const b=await idbGet('pdf:'+id);if(b&&b.size){a.href=URL.createObjectURL(b.type?b:new Blob([b],{type:'application/pdf'}));a.dataset.off='1';a.textContent+=' ✓'}}}
-function offlineCard(){const n=LS.get('sp.off',[]).length,ms=LS.get('sp.offms',0);
-  return `<div class="card"><h2>Offline-Paket (Orgel-Tablet)</h2><p class="small">Lädt die Orgel- und Choralnoten (PDF aus Drive) der nächsten Termine auf dieses Gerät. Im <i>Spielmodus</i> öffnen sich diese Noten danach ohne Netz (mit ✓). Nur Drive-Dateien; andere Links brauchen Netz.</p>
-  <p class="small muted">${n?n+' Dateien gespeichert'+(ms?' (Stand '+fmtDT(ms)+')':''):'Noch nichts gespeichert.'}</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="small">Nächste <select id="offn"><option>4</option><option selected>8</option><option>12</option><option>20</option></select> Termine</label><button class="btn pri" id="offgo">Herunterladen</button>${n?'<button class="btn" id="offdel">Löschen</button>':''}</div><div class="small" id="offres" style="margin-top:8px"></div></div>`}
+function offlineStatusText(){const n=LS.get('sp.off',[]).length,ms=LS.get('sp.offms',0),mb=LS.get('sp.offmb',0),nt=LS.get('sp.needNt',[]).length;
+  return n||nt?`${n} Noten-PDFs (${mb} MB) und ${nt} Notator-Dateien eingeplant · Stand ${ms?fmtDT(ms):'–'}`:'Noch nichts gespeichert.'}
+function offlineStatus(){const e=$('#offst');if(e)e.textContent=offlineStatusText()}
+function offlineCard(){
+  return `<div class="card"><h2>Offline-Noten (Orgel-Tablet)</h2><p class="small">Hält die Noten-PDFs (Orgel und Choral aus Drive) der Termine der <b>nächsten 4 Wochen</b> und <b>aller Messen</b> auf diesem Gerät bereit; die zugehörigen Notator-Dateien holt Notator ab. Im <i>Spielmodus</i> öffnen sich diese Noten danach ohne Netz (mit ✓). Nur Drive-Dateien; andere Links brauchen Netz.</p>
+  <p class="small muted" id="offst">${esc(offlineStatusText())}</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="small"><input type="checkbox" id="offauto" ${LS.get('sp.offauto',true)===false?'':'checked'}> automatisch aktualisieren (bei Netz, alle 6 Stunden)</label><button class="btn pri" id="offgo">Jetzt aktualisieren</button>${LS.get('sp.off',[]).length?'<button class="btn" id="offdel">Löschen</button>':''}</div><div class="small" id="offres" style="margin-top:8px"></div></div>`}
 function bindOffline(){
+  const au=$('#offauto');if(au)au.onchange=()=>{LS.set('sp.offauto',au.checked)};
   const g=$('#offgo');if(g)g.onclick=async()=>{const r=$('#offres');g.disabled=true;
-    try{if(!GD.cached())throw new Error('Nicht bei Google angemeldet');const x=await offlinePack(+$('#offn').value,t=>{r.textContent=t});
-      r.innerHTML=`Fertig: ${x.n} Dateien im Paket, ${x.ok} neu geladen (${x.mb} MB), ${x.skip} schon vorhanden${x.fail?', <b style="color:#a8322d">'+x.fail+' fehlgeschlagen</b>':''}.`}
+    try{if(!GD.cached())throw new Error('Nicht bei Google angemeldet');const x=await offlinePack(t=>{r.textContent=t});
+      if(!x)r.textContent='Läuft bereits …';else{r.innerHTML=`Fertig: ${x.n} PDFs im Paket, ${x.ok} neu geladen (${x.mb} MB), ${x.skip} schon vorhanden${x.del?', '+x.del+' nicht mehr benötigte entfernt':''}${x.fail?', <b style="color:#a8322d">'+x.fail+' fehlgeschlagen</b>':''}. ${x.nt} Notator-Dateien für Notator vorgemerkt.`;offlineStatus()}}
     catch(e){r.innerHTML='<b style="color:#a8322d">Fehler: '+esc(e&&e.message||e)+'</b>'}g.disabled=false};
   const d=$('#offdel');if(d)d.onclick=async()=>{if(!confirm('Lokal gespeicherte Noten-Dateien löschen? (In Drive bleibt alles.)'))return;await offlineClear();toast('Gelöscht');render()}}
 
