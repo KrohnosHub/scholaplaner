@@ -5,3 +5,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(
 render();
 shadowAll();
 initDb();
+netInit();
