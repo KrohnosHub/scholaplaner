@@ -63,6 +63,7 @@ test('2028/29: Eckdaten',()=>{
 test('Keine doppelten Termine (Datum+Name)',()=>{const g=gen(events,2028).events,k=g.map(e=>e.d+'|'+e.n);assert.equal(new Set(k).size,k.length)});
 
 console.log('Register-Hilfsfunktionen');
+test('Chor-Zeile: Titel mit (Chor), nicht als Choral',()=>{assert.equal(run(ctx,"rowTitle({k:'C',t:'Mater amabilis'})"),'Mater amabilis (Chor)');assert.equal(run(ctx,"isChant({k:'C',t:'X',b:'',n:''})"),false)});
 test('norm: Akzente/Grossschreibung',()=>{assert.equal(run(ctx,"norm('Ecce vírgo Concípiet')"),run(ctx,"norm('ecce virgo concipiet')"))});
 test('parseLinks/lnkStr: Rundlauf',()=>{const s='Choral|https://drive.google.com/file/d/AAA/view ; https://x.y/z';const o=run(ctx,`JSON.stringify(parseLinks(${JSON.stringify(s)}))`);const a=JSON.parse(o);assert.equal(a.length,2);assert.equal(a[0].l,'Choral');assert.equal(a[1].u,'https://x.y/z')});
 test('posClass',()=>{assert.equal(run(ctx,"posClass('Introitus')"),'int');assert.equal(run(ctx,"posClass('Graduale/Alleluia')"),'gra');assert.equal(run(ctx,"posClass('Offertorium')"),'off');assert.equal(run(ctx,"posClass('Communio')"),'com')});

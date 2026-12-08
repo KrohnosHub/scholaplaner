@@ -43,6 +43,7 @@ function rowNr(r){
 function rowTitle(r){
   if(r.k==='O') return r.t||'Orgel';
   if(r.k==='G') return (r.t||'')+(r.t?' (Schola)':'');
+  if(r.k==='C') return (r.t||'')+(r.t?' (Chor)':'');
   return r.t||'';
 }
 function planText(ev,t){
