@@ -163,6 +163,11 @@ function simScore(a,b){ /* a,b: normalisierte Wortlisten -> 0..1 */
   const shared=a.filter(x=>b.includes(x)).length; const cont=shared/Math.min(a.length,b.length), jac=shared/new Set([...a,...b]).size;
   const sub=(a.every(x=>b.includes(x))||b.every(x=>a.includes(x)))?0.9:0;
   return Math.max(dice,sub,(cont+jac)/2*0.95)}
+const PART_LAB={kyrie:'Kyrie',gloria:'Gloria',sanctus:'Sanctus',agnus:'Agnus Dei',ite:'Ite missa est'};
+const ntPartLabel=t=>PART_LAB[partOf(t)]||'';
+/* «Nie verknüpfen» (Build 67): Datei-IDs je Register-Eintrag in S.reg[key].nv – wird mit dem Eintrag in Drive gesichert */
+const neverIds=r=>{const o=S.reg[r.key];return o&&Array.isArray(o.nv)?o.nv:[]};
+const isNever=(r,id)=>neverIds(r).includes(id);
 function matchDriveFiles(files){
   const reg=REG().filter(r=>!r.hide);
   return files.map(f=>{
@@ -171,15 +176,22 @@ function matchDriveFiles(files){
     let kind='', c=reg.filter(r=>wordsOf(r.name).join(' ')===ft||wordsOf(r.orig).join(' ')===ft); if(c.length) kind='exakt';
     if(!c.length&&f.part){const bw=wordsOf(pm[1]).join(' ');c=reg.filter(r=>wordsOf(r.name).join(' ')===bw||wordsOf(r.orig).join(' ')===bw);const o=c.filter(r=>/^Ordinarium/.test(r.art));if(o.length)c=o;if(c.length) kind='exakt (Teil)'}
     if(!c.length&&sr){c=reg.filter(r=>r.nr==='SR '+sr[1]);if(c.length) kind='SR-Nr.'}
-    c=c.slice(0,8);
+    c=c.filter(r=>!isNever(r,f.id)).slice(0,8);
     let sim=[];
-    if(!c.length&&fw.length){sim=reg.map(r=>({r,s:Math.max(simScore(fw,wordsOf(r.name)),simScore(fw,wordsOf(r.orig)))})).filter(x=>x.s>=0.5).sort((a,b)=>b.s-a.s).slice(0,8)}
+    if(!c.length&&fw.length){sim=reg.map(r=>({r,s:Math.max(simScore(fw,wordsOf(r.name)),simScore(fw,wordsOf(r.orig)))})).filter(x=>x.s>=0.5&&!isNever(x.r,f.id)).sort((a,b)=>b.s-a.s).slice(0,8)}
     const linked=reg.find(r=>[r.nt,r.cn,r.on].some(v=>v&&String(v).includes(f.id)));
     return {f,c,kind,sim,linked}});
 }
 function applyDriveLink(r,c){const ob=S.reg[c.key]=S.reg[c.key]||{};const T=r.f.type;
   const cur=REG().find(x=>x.key===c.key), pt=r.f.part||'';
-  if(T==='nt'){if(pt){const l=ntParse(cur.nt).filter(x=>x.l);if(!l.some(x=>ntMid(x.u)===r.f.id))l.push({l:pt,u:fileUrl(r.f.id)});ob.nt=ntStr(sortParts(l))}else ob.nt=fileUrl(r.f.id)}
+  if(T==='nt'){
+    /* Build 67: bestehende Links nie verwerfen. Vorher fiel beim Anhängen eines Teils («Messe XII – Ite missa est») jeder Link ohne
+       Bezeichnung weg (z. B. das von Hand verknüpfte «Kyrie XII») – der nächste Abgleich schlug es wieder vor, dann umgekehrt. */
+    const l=ntParse(cur.nt);
+    if(!l.some(x=>ntMid(x.u)===r.f.id)){
+      const lab=pt||(l.length||/^Ordinarium/.test(cur.art||'')?ntPartLabel(r.f.base):'');
+      if(!lab&&!l.length) ob.nt=fileUrl(r.f.id);
+      else{l.push({l:lab||String(r.f.base||'').replace(/[;|]/g,' '),u:fileUrl(r.f.id)});ob.nt=ntStr(sortParts(l))}}}
   else{const l=parseLinks(cur[T]||'');if(!l.some(x=>x.u.includes(r.f.id))){l.push({l:pt,u:fileUrl(r.f.id)});ob[T]=lnkStr(sortParts(l))}}
   save();regPut(c.key);for(const k in AUTO)delete AUTO[k]}
 async function driveSync(){
@@ -214,12 +226,25 @@ async function driveSync(){
    <div id="dsl" style="overflow:auto;flex:1;border:1px solid #8883;border-radius:6px;padding:6px"></div><div id="dsl2" style="overflow:auto;flex:1;border:1px solid #8883;border-radius:6px;padding:6px;display:none"></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="dsok">Ausgewählte verknüpfen</button><button class="btn" id="dsx">Schliessen</button></div>`;
   o.appendChild(b);document.body.appendChild(o);
-  const rowH=(r,i,g,opts)=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #8882;flex-wrap:wrap"><input type="checkbox" data-g="${g}" data-i="${i}" ${opts.pre?'checked':''}><span style="flex:1;min-width:180px">${esc(r.f.title)}</span><select data-g="${g}" data-s="${i}" style="max-width:320px"><option value="">– nicht zuordnen –</option>${opts.items.map((c,j)=>`<option value="${j}" ${j===0?'selected':''}>${esc(c.name)}${c.nr?' ('+esc(c.nr)+')':''}${c.art?' · '+esc(String(c.art).replace(/ \(.*\)$/,'')):''}${c.pct?' · '+c.pct+' %':''}${c.nt?' · hat schon Link':''}</option>`).join('')}</select><span class="small muted">${esc(TYPE_LAB[r.f.type])} · ${esc(opts.tag)}</span></div>`;
+  const rowH=(r,i,g,opts)=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #8882;flex-wrap:wrap"><input type="checkbox" data-g="${g}" data-i="${i}" ${opts.pre?'checked':''}><span style="flex:1;min-width:180px">${esc(r.f.title)}</span><select data-g="${g}" data-s="${i}" style="max-width:320px"><option value="">– nicht zuordnen –</option>${opts.items.map((c,j)=>`<option value="${j}" ${j===0?'selected':''}>${esc(c.name)}${c.nr?' ('+esc(c.nr)+')':''}${c.art?' · '+esc(String(c.art).replace(/ \(.*\)$/,'')):''}${c.pct?' · '+c.pct+' %':''}${c.nt?' · hat schon Link':''}</option>`).join('')}</select><span class="small muted">${esc(TYPE_LAB[r.f.type])} · ${esc(opts.tag)}</span><button class="btn sm" data-nv-g="${g}" data-nv-i="${i}" title="Diese Datei nie mit dem gewählten Eintrag verknüpfen – kommt nicht mehr als Vorschlag">✕ nie</button></div>`;
   $('#dsl').innerHTML=exact.map((r,i)=>rowH(r,i,'e',{pre:r.c.length===1,items:r.c,tag:r.kind})).join('')||'<p class="muted">Keine genauen Treffer (mehr).</p>';
   $('#dsl2').innerHTML='<p class="small muted" style="margin:0 0 6px">Dateinamen mit leichten Abweichungen – nichts vorangekreuzt, bitte einzeln prüfen.</p>'+(simHit.map((r,i)=>rowH(r,i,'s',{pre:false,items:r.sim.map(x=>Object.assign({},x.r,{pct:Math.round(x.s*100)})),tag:'ähnlich'})).join('')||'<p class="muted">Keine ähnlichen Treffer.</p>')+(simNone.length?`<p class="small muted" style="margin-top:10px">Ohne Vorschlag (manuell verknüpfen: Notator über «🔗 Datei», PDF über «✎ bearbeiten» bei den Links): ${simNone.map(r=>esc(r.f.title)).join(', ')}</p>`:'');
   const tab=n=>{$('#dsl').style.display=n===1?'':'none';$('#dsl2').style.display=n===2?'':'none';$('#dst1').className='btn'+(n===1?' pri':'');$('#dst2').className='btn'+(n===2?' pri':'')};
   $('#dst1').onclick=()=>tab(1);$('#dst2').onclick=()=>tab(2);
   $('#dsx').onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
+  b.addEventListener('click',e=>{const nb=e.target.closest('[data-nv-g]');if(!nb)return;const g=nb.dataset.nvG,i=+nb.dataset.nvI;
+    const r=(g==='e'?exact:simHit)[i],sel=b.querySelector('select[data-g="'+g+'"][data-s="'+i+'"]');if(!r||!sel)return;
+    if(!sel.value){toast('Zuerst im Feld den Eintrag wählen, mit dem die Datei nie verknüpft werden soll');return}
+    const c=(g==='e'?r.c:r.sim.map(x=>x.r))[+sel.value];const ob=S.reg[c.key]=S.reg[c.key]||{};
+    ob.nv=[...new Set([...(Array.isArray(ob.nv)?ob.nv:[]),r.f.id])];save();regPut(c.key);
+    const opt=sel.querySelector('option[value="'+sel.value+'"]');if(opt)opt.remove();sel.value='';
+    const cb=b.querySelector('input[data-g="'+g+'"][data-i="'+i+'"]');if(cb)cb.checked=false;
+    if(sel.options.length<=1)nb.closest('div').style.opacity='.45';
+    toast('«'+r.f.title+'» wird nie mehr mit «'+c.name+'» vorgeschlagen')});
+  {const nNv=REG().reduce((a,r)=>a+neverIds(r).length,0);
+   if(nNv){const p=document.createElement('p');p.className='small muted';p.style.margin='8px 0 0';p.textContent=nNv+' Vorschl'+(nNv===1?'ag':'äge')+' als «nie verknüpfen» markiert. ';
+     const rb=document.createElement('button');rb.className='btn sm';rb.textContent='alle zurücksetzen';p.appendChild(rb);b.insertBefore(p,b.lastElementChild);
+     rb.onclick=()=>{REG().forEach(r=>{const o=S.reg[r.key];if(o&&o.nv&&o.nv.length){delete o.nv;regPut(r.key)}});save();o.remove();toast('«Nie verknüpfen» zurückgesetzt – Abgleich neu starten')}}}
   b.onchange=e=>{const s=e.target.dataset.s;if(s!=null){const cb=b.querySelector('input[data-g="'+e.target.dataset.g+'"][data-i="'+s+'"]');if(cb)cb.checked=!!e.target.value}};
   $('#dsok').onclick=()=>{let n=0;
     [['e',exact,r=>r.c],['s',simHit,r=>r.sim.map(x=>x.r)]].forEach(([g,list,get])=>list.forEach((r,i)=>{const cb=b.querySelector('input[data-g="'+g+'"][data-i="'+i+'"]'),sel=b.querySelector('select[data-g="'+g+'"][data-s="'+i+'"]');if(!cb||!cb.checked||!sel.value)return;

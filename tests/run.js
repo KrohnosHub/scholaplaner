@@ -120,6 +120,16 @@ test('lookupChant: «Ave Maria» (Offertorium) vs. «Ave María, grátia pléna�
   assert.equal(run(ctx,"lookupChant({k:'G',b:'SR',n:'483',t:'Ave Maria gratia plena'},REG()).nr"),'SR 483');
   assert.equal(run(ctx,"lookupChant({k:'G',b:'',n:'',t:'Ave Maria'},REG()).name"),'Ave Maria')});
 console.log('Google-Drive-Kern (gd-core)');
+test('Drive-Abgleich: Teil anhängen verwirft keine bestehenden Links (Kyrie bleibt)',()=>{
+  const r=run(ctx,`(()=>{const c=REG().find(x=>/^Ordinarium/.test(x.art))||REG()[0];const k=c.key;S.reg[k]=Object.assign({},S.reg[k]||{},{nt:''});
+    applyDriveLink({f:{id:'K'.repeat(28),type:'nt',base:'Kyrie XII',part:''}},c);
+    applyDriveLink({f:{id:'I'.repeat(28),type:'nt',base:'Messe XII – Ite missa est',part:'Ite missa est'}},c);
+    return JSON.stringify(ntParse(S.reg[k].nt))})()`);
+  const l=JSON.parse(r);assert.equal(l.length,2,r);assert.ok(l.some(x=>x.u.includes('K'.repeat(28))),'Kyrie-Link fehlt: '+r)});
+test('Drive-Abgleich: «nie verknüpfen» blendet den Vorschlag aus',()=>{
+  const n=run(ctx,`(()=>{const c=REG()[1];const id='N'.repeat(28);const f=()=>matchDriveFiles([{id,title:c.name+'.notator',base:c.name,type:'nt'}])[0];
+    const a=f().c.some(x=>x.key===c.key);S.reg[c.key]=Object.assign({},S.reg[c.key]||{},{nv:[id]});const b=f().c.some(x=>x.key===c.key)||f().sim.some(x=>x.r.key===c.key);return a+'/'+b})()`);
+  assert.equal(n,'true/false')});
 test('Syntax: gd-core.js + boot.js (wie im Build)',()=>{new vm.Script(fs.readFileSync(path.join(root,'src/gd-core.js'),'utf8')+fs.readFileSync(path.join(root,'src/boot.js'),'utf8'))});
 test('gd-core.js gleich wie Notator (shared/gd-core.js), falls ../notator vorhanden',()=>{
   const src=process.env.GD_CORE_SRC||path.join(root,'..','notator','shared','gd-core.js');
