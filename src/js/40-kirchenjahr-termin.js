@@ -120,7 +120,7 @@ function massSync(rows,r){
   return tgt.length;
 }
 /* Katalog-Auswahl für die Titel-Spalte: Vorschläge aus Register/Liederbuch, Freitext bleibt möglich */
-let CAT={G:new Map(),L:new Map()};
+let CAT={G:new Map(),L:new Map(),C:new Map()};
 function buildCat(){
   const G=new Map(),L=new Map();
   REG().filter(r=>!r.hide).forEach(r=>{
@@ -132,7 +132,8 @@ function buildCat(){
   D.hym.forEach(h=>{const num=h[0]==='SR'&&/^\d+/.test(h[1]);const v=num?'SR '+h[1]+' · '+h[2]:h[2];
     if(!L.has(v))L.set(v,num?{b:'SR',n:h[1],t:h[2],lab:h[3]||''}:{b:'',n:'',t:h[2],lab:h[0]!==h[2]?h[0]:''})});
   [G,L].forEach(m=>m.forEach((x,v)=>{if(!x.s)x.s=norm(v+' '+(x.lab||''))}));
-  CAT={G,L};
+  const C=new Map(L);REG().filter(r=>!r.hide&&/^Chor/.test(r.art)).forEach(r=>{if(!C.has(r.name))C.set(r.name,{b:'',n:'',t:r.name,lab:'Chor',s:norm(r.name+' '+r.orig)})});
+  CAT={G,L,C};
 }
 const catOpts=k=>[...CAT[k]].map(([v,x])=>`<option value="${esc(v)}">${esc(x.lab||'')}</option>`).join('');
 /* Detail-Ansicht einer Ablauf-Zeile (Blatt über der Liste) */
@@ -308,7 +309,7 @@ function bindTermin(){
         if(n&&r.k==='G'){if(!r.b||r.b==='SR'){const c=chantForNr(n);if(c.length===1){if(r.t!==c[0]){r.t=c[0];commit();drawRows(ev,t);pv();toast('Titel aus Choral-Register: '+c[0])}}else if(c.length>1)toast('Nr. '+n+' ist mehrdeutig – Titel bitte wählen')}}
         else if(n&&r.k!=='G'){const c=titleForNr(r.b,n);if(c.length===1){if(r.t!==c[0]){r.t=c[0];r.v=r.v||'';commit();drawRows(ev,t);pv();toast('Titel aus Liederverzeichnis: '+c[0])}}else if(c.length>1)toast('Nr. '+n+' ist mehrdeutig – Titel bitte wählen')}
         return}
-      if(e.target.dataset.f==='t'){const tr=e.target.closest('tr');const r=t.rows[+tr.dataset.i];const x=(CAT[r.k==='C'?'L':r.k]||new Map()).get(e.target.value);if(x){r.t=x.t;if(r.k!=='G'){r.b=x.b;r.n=x.n;r.v=''}else if(x.n){r.b='SR';r.n=x.n;r.v='';toast('Nr. SR '+x.n+' übernommen')}else if(r.n&&r.b==='SR'&&chantForNr(r.n).some(z=>z!==x.t)){r.n='';r.v=''}commit();drawRows(ev,t);pv()}return}if(e.target.dataset.f==='k'||e.target.dataset.f==='b'){const tr=e.target.closest('tr');const r=t.rows[+tr.dataset.i];r[e.target.dataset.f]=e.target.value;if(r.k==='G'&&(!r.b||r.b==='SR')&&String(r.n||'').trim()){const c=chantForNr(r.n);if(c.length===1)r.t=c[0]}commit();drawRows(ev,t);pv()}};
+      if(e.target.dataset.f==='t'){const tr=e.target.closest('tr');const r=t.rows[+tr.dataset.i];const x=(CAT[r.k]||new Map()).get(e.target.value);if(x){r.t=x.t;if(r.k!=='G'){r.b=x.b;r.n=x.n;r.v=''}else if(x.n){r.b='SR';r.n=x.n;r.v='';toast('Nr. SR '+x.n+' übernommen')}else if(r.n&&r.b==='SR'&&chantForNr(r.n).some(z=>z!==x.t)){r.n='';r.v=''}commit();drawRows(ev,t);pv()}return}if(e.target.dataset.f==='k'||e.target.dataset.f==='b'){const tr=e.target.closest('tr');const r=t.rows[+tr.dataset.i];r[e.target.dataset.f]=e.target.value;if(r.k==='G'&&(!r.b||r.b==='SR')&&String(r.n||'').trim()){const c=chantForNr(r.n);if(c.length===1)r.t=c[0]}commit();drawRows(ev,t);pv()}};
     $('#edb').onclick=e=>{const ib=e.target.closest('[data-ins]');if(ib){const dt=ib.closest('details');if(dt)dt.open=false;window._insAt(ib,+ib.dataset.ins);return}const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.closest('tr').dataset.i;
       if(b.dataset.a==='sho'||b.dataset.a==='shnr'){const tr=b.closest('tr');tr.querySelectorAll(b.dataset.a==='sho'?'.c-o':'.c-book,.c-nr,.c-v').forEach(x=>x.classList.remove('mhid'));b.closest('details').open=false;const f=tr.querySelector(b.dataset.a==='sho'?'.c-o input':'.c-nr input');if(f)f.focus();return}
       if(b.dataset.a==='del')t.rows.splice(i,1);

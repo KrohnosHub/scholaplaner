@@ -22,7 +22,7 @@ function acShow(inp){
   const tr=inp.closest('tr');if(!tr)return acHide();
   const ksel=tr.querySelector('[data-f="k"]'),kind=ksel?ksel.value:'L';
   if(kind==='O')return acHide();
-  const list=acMatches(kind==='G'?'G':'L',inp.value);
+  const list=acMatches(kind==='G'||kind==='C'?kind:'L',inp.value);
   if(!list.length)return acHide();
   if(!_acBox){_acBox=document.createElement('div');_acBox.className='acbox';document.body.appendChild(_acBox);
     _acBox.addEventListener('pointerdown',e=>{e.preventDefault()});
