@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-fVZGtCxu9W7LXQvEVaKgi+4Ph2lhjF5M4ebXBi8qR8A=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-89HkU4/C81rs1NAXVHWxydfax3qsarMrAY8jZFiaYjs=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 76 -->
+<!-- Build 77 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -273,7 +273,7 @@ body[data-gv="cards"] #rcards+.tw{display:none}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 76</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 77</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -1641,12 +1641,13 @@ async function driveSync(){
   }catch(e){
     toast('Drive-Abgleich fehlgeschlagen: '+(e&&e.message||e));return}
   /* Dateien im Papierkorb dieser Ordner: Links darauf entfernen (schnell, 1–2 Abfragen je Ordner) */
+  let removed=null;
   try{const bad=new Set();
     for(const folder of [NT_FOLDER,PDF_FOLDER]){let tok;
       for(let i=0;i<20;i++){const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"'"+folder+"' in parents and trashed=true",pageSize:'200',fields:'nextPageToken,files(id)',...(tok?{pageToken:tok}:{})});
         const p=await (await GD.fetch(u,{},true)).json();(p.files||[]).forEach(f=>bad.add(f.id));tok=p.nextPageToken;if(!tok)break}}
     const have=driveRefs();[...bad].forEach(id=>{if(!have.has(id))bad.delete(id)});
-    if(bad.size&&!READONLY){const tc=dropDriveLinks(bad);toast(tc.n+' Link'+(tc.n===1?'':'s')+' auf Dateien im Papierkorb entfernt ('+tc.e+' Einträge)');drawGes()}}
+    if(bad.size&&!READONLY){const tc=dropDriveLinks(bad);removed=tc;toast(tc.n+' Link'+(tc.n===1?'':'s')+' auf Dateien im Papierkorb entfernt ('+tc.e+' Einträge)');drawGes()}}
   catch(e){console.warn('Papierkorb im Abgleich',e)}
   let rows=matchDriveFiles(files);
   /* eindeutige exakte Treffer (genau 1 Kandidat) werden automatisch verknüpft */
@@ -1660,6 +1661,7 @@ async function driveSync(){
   const exact=todo.filter(r=>r.c.length), simil=todo.filter(r=>!r.c.length);
   const simHit=simil.filter(r=>r.sim.length), simNone=simil.filter(r=>!r.sim.length);
   b.innerHTML=`<h3 style="margin:0 0 4px">Dateien in Google Drive (Notator, Choral-PDF, Orgel-PDF)</h3><p class="small muted" style="margin:0 0 8px">${rows.length} Dateien gefunden${auto?', '+auto+' automatisch verknüpft':''}${done-auto>0?', '+(done-auto)+' bereits verknüpft':''}. Restliche Vorschläge prüfen und übernehmen.</p>
+   <p class="small" style="margin:0 0 8px;${removed&&removed.n?'color:#a8322d;font-weight:600':'color:var(--muted)'}">${removed&&removed.n?removed.n+' Link'+(removed.n===1?'':'s')+' auf Dateien im Papierkorb entfernt: '+esc(removed.names.slice(0,8).join(', '))+(removed.names.length>8?' …':''):'Keine Links auf Dateien im Papierkorb gefunden.'}</p>
    <div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn pri" id="dst1">Genaue Treffer (${exact.length})</button><button class="btn" id="dst2">Ähnliche Treffer (${simHit.length})</button></div>
    <div id="dsl" style="overflow:auto;flex:1;border:1px solid #8883;border-radius:6px;padding:6px"></div><div id="dsl2" style="overflow:auto;flex:1;border:1px solid #8883;border-radius:6px;padding:6px;display:none"></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="dsok">Ausgewählte verknüpfen</button><button class="btn" id="dsx">Schliessen</button></div>`;
@@ -2204,7 +2206,7 @@ function dropDriveLinks(bad){
   save();keys.forEach(k=>regPut(k));
   bad.forEach(id=>DEAD.add(id));LS.set('sp.dead',[...DEAD]);
   for(const a in AUTO)delete AUTO[a];
-  return {n,e:keys.size}}
+  return {n,e:keys.size,names:[...keys].map(k=>{const r=REG0().find(x=>x.key===k);return r?r.name:k})}}
 /* Wieder aufgetauchte Dateien (aus dem Papierkorb zurückgeholt) aus DEAD nehmen */
 function reviveDead(st){let ch=false;st.forEach((v,id)=>{if(v==='ok'&&DEAD.has(id)){DEAD.delete(id);ch=true}});if(ch)LS.set('sp.dead',[...DEAD])}
 /* Prüft alle verknüpften Drive-Dateien und entfernt Links auf Dateien im Papierkorb. force=true: ohne Zeitsperre (Abgleich). Gibt {n,e} oder null zurück. */

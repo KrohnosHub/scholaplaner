@@ -25,7 +25,7 @@ function dropDriveLinks(bad){
   save();keys.forEach(k=>regPut(k));
   bad.forEach(id=>DEAD.add(id));LS.set('sp.dead',[...DEAD]);
   for(const a in AUTO)delete AUTO[a];
-  return {n,e:keys.size}}
+  return {n,e:keys.size,names:[...keys].map(k=>{const r=REG0().find(x=>x.key===k);return r?r.name:k})}}
 /* Wieder aufgetauchte Dateien (aus dem Papierkorb zurückgeholt) aus DEAD nehmen */
 function reviveDead(st){let ch=false;st.forEach((v,id)=>{if(v==='ok'&&DEAD.has(id)){DEAD.delete(id);ch=true}});if(ch)LS.set('sp.dead',[...DEAD])}
 /* Prüft alle verknüpften Drive-Dateien und entfernt Links auf Dateien im Papierkorb. force=true: ohne Zeitsperre (Abgleich). Gibt {n,e} oder null zurück. */

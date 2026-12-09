@@ -233,12 +233,13 @@ async function driveSync(){
   }catch(e){
     toast('Drive-Abgleich fehlgeschlagen: '+(e&&e.message||e));return}
   /* Dateien im Papierkorb dieser Ordner: Links darauf entfernen (schnell, 1–2 Abfragen je Ordner) */
+  let removed=null;
   try{const bad=new Set();
     for(const folder of [NT_FOLDER,PDF_FOLDER]){let tok;
       for(let i=0;i<20;i++){const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"'"+folder+"' in parents and trashed=true",pageSize:'200',fields:'nextPageToken,files(id)',...(tok?{pageToken:tok}:{})});
         const p=await (await GD.fetch(u,{},true)).json();(p.files||[]).forEach(f=>bad.add(f.id));tok=p.nextPageToken;if(!tok)break}}
     const have=driveRefs();[...bad].forEach(id=>{if(!have.has(id))bad.delete(id)});
-    if(bad.size&&!READONLY){const tc=dropDriveLinks(bad);toast(tc.n+' Link'+(tc.n===1?'':'s')+' auf Dateien im Papierkorb entfernt ('+tc.e+' Einträge)');drawGes()}}
+    if(bad.size&&!READONLY){const tc=dropDriveLinks(bad);removed=tc;toast(tc.n+' Link'+(tc.n===1?'':'s')+' auf Dateien im Papierkorb entfernt ('+tc.e+' Einträge)');drawGes()}}
   catch(e){console.warn('Papierkorb im Abgleich',e)}
   let rows=matchDriveFiles(files);
   /* eindeutige exakte Treffer (genau 1 Kandidat) werden automatisch verknüpft */
@@ -252,6 +253,7 @@ async function driveSync(){
   const exact=todo.filter(r=>r.c.length), simil=todo.filter(r=>!r.c.length);
   const simHit=simil.filter(r=>r.sim.length), simNone=simil.filter(r=>!r.sim.length);
   b.innerHTML=`<h3 style="margin:0 0 4px">Dateien in Google Drive (Notator, Choral-PDF, Orgel-PDF)</h3><p class="small muted" style="margin:0 0 8px">${rows.length} Dateien gefunden${auto?', '+auto+' automatisch verknüpft':''}${done-auto>0?', '+(done-auto)+' bereits verknüpft':''}. Restliche Vorschläge prüfen und übernehmen.</p>
+   <p class="small" style="margin:0 0 8px;${removed&&removed.n?'color:#a8322d;font-weight:600':'color:var(--muted)'}">${removed&&removed.n?removed.n+' Link'+(removed.n===1?'':'s')+' auf Dateien im Papierkorb entfernt: '+esc(removed.names.slice(0,8).join(', '))+(removed.names.length>8?' …':''):'Keine Links auf Dateien im Papierkorb gefunden.'}</p>
    <div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn pri" id="dst1">Genaue Treffer (${exact.length})</button><button class="btn" id="dst2">Ähnliche Treffer (${simHit.length})</button></div>
    <div id="dsl" style="overflow:auto;flex:1;border:1px solid #8883;border-radius:6px;padding:6px"></div><div id="dsl2" style="overflow:auto;flex:1;border:1px solid #8883;border-radius:6px;padding:6px;display:none"></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="dsok">Ausgewählte verknüpfen</button><button class="btn" id="dsx">Schliessen</button></div>`;
