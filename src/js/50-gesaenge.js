@@ -218,6 +218,7 @@ function applyDriveLink(r,c){const ob=S.reg[c.key]=S.reg[c.key]||{};const T=r.f.
   save();regPut(c.key);for(const k in AUTO)delete AUTO[k]}
 async function driveSync(){
   if(!GD.cached()){toast('Bitte zuerst oben mit Google anmelden');return}
+  try{const tc=await trashClean(true);if(tc&&tc.n){toast(tc.n+' Link'+(tc.n===1?'':'s')+' auf Dateien im Papierkorb entfernt ('+tc.e+' Einträge)');drawGes()}}catch(e){console.warn('trashClean',e)}
   const nfix=persistNorm(); toast((nfix?nfix+' Einträge bereinigt – ':'')+'Lese Notator- und PDF-Ablage in Google Drive …');
   let files=[];
   try{

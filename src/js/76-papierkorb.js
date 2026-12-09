@@ -28,16 +28,20 @@ function dropDriveLinks(bad){
   return {n,e:keys.size}}
 /* Wieder aufgetauchte Dateien (aus dem Papierkorb zurückgeholt) aus DEAD nehmen */
 function reviveDead(st){let ch=false;st.forEach((v,id)=>{if(v==='ok'&&DEAD.has(id)){DEAD.delete(id);ch=true}});if(ch)LS.set('sp.dead',[...DEAD])}
+/* Prüft alle verknüpften Drive-Dateien und entfernt Links auf Dateien im Papierkorb. force=true: ohne Zeitsperre (Abgleich). Gibt {n,e} oder null zurück. */
+async function trashClean(force){
+  if(READONLY||!GD.cached())return null;
+  if(!force&&Date.now()-LS.get('sp.trk',0)<18e5)return null;
+  const refs=driveRefs(),st=await driveStatus([...refs.keys()]);
+  LS.set('sp.trk',Date.now());reviveDead(st);
+  const bad=new Set([...st].filter(([,v])=>v==='trashed').map(([id])=>id));
+  return bad.size?dropDriveLinks(bad):{n:0,e:0}}
 async function autoTrashCheck(){
-  try{if(READONLY||!GD.cached())return;
-    if(Date.now()-LS.get('sp.trk',0)<864e5)return;
-    const refs=driveRefs(),st=await driveStatus([...refs.keys()]);
-    LS.set('sp.trk',Date.now());reviveDead(st);
-    const bad=new Set([...st].filter(([,v])=>v==='trashed').map(([id])=>id));
-    if(bad.size){const r=dropDriveLinks(bad);toast(r.n+' Link'+(r.n===1?'':'s')+' auf Dateien im Papierkorb entfernt ('+r.e+' Einträge)');render()}}
+  try{const r=await trashClean(false);
+    if(r&&r.n){toast(r.n+' Link'+(r.n===1?'':'s')+' auf Dateien im Papierkorb entfernt ('+r.e+' Einträge)');render()}}
   catch(e){console.warn('autoTrashCheck',e)}}
 function trashCard(){
-  return `<div class="card"><h2>Dateien im Papierkorb</h2><p class="small">Prüft alle verknüpften Drive-Dateien (Choral, Orgel, YouTube-Links ausgenommen, Notator). Links auf Dateien im Papierkorb werden entfernt, automatisch höchstens einmal täglich beim Öffnen. Nicht mehr auffindbare Dateien (endgültig gelöscht oder ohne Zugriff) werden nur gemeldet.</p>
+  return `<div class="card"><h2>Dateien im Papierkorb</h2><p class="small">Prüft alle verknüpften Drive-Dateien (Choral, Orgel, YouTube-Links ausgenommen, Notator). Links auf Dateien im Papierkorb werden entfernt, automatisch beim Öffnen (höchstens alle 30 Minuten) und bei jedem «Abgleich» im Register. Nicht mehr auffindbare Dateien (endgültig gelöscht oder ohne Zugriff) werden nur gemeldet.</p>
   <button class="btn pri" id="trchk">Jetzt prüfen</button><div class="small" id="trres" style="margin-top:8px"></div></div>`}
 function bindTrash(){
   const b=$('#trchk');if(!b)return;
