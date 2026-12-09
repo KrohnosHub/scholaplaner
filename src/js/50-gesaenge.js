@@ -218,7 +218,6 @@ function applyDriveLink(r,c){const ob=S.reg[c.key]=S.reg[c.key]||{};const T=r.f.
   save();regPut(c.key);for(const k in AUTO)delete AUTO[k]}
 async function driveSync(){
   if(!GD.cached()){toast('Bitte zuerst oben mit Google anmelden');return}
-  try{const tc=await trashClean(true);if(tc&&tc.n){toast(tc.n+' Link'+(tc.n===1?'':'s')+' auf Dateien im Papierkorb entfernt ('+tc.e+' Einträge)');drawGes()}}catch(e){console.warn('trashClean',e)}
   const nfix=persistNorm(); toast((nfix?nfix+' Einträge bereinigt – ':'')+'Lese Notator- und PDF-Ablage in Google Drive …');
   let files=[];
   try{
@@ -233,6 +232,14 @@ async function driveSync(){
         tok=p.nextPageToken; if(!tok) break}}
   }catch(e){
     toast('Drive-Abgleich fehlgeschlagen: '+(e&&e.message||e));return}
+  /* Dateien im Papierkorb dieser Ordner: Links darauf entfernen (schnell, 1–2 Abfragen je Ordner) */
+  try{const bad=new Set();
+    for(const folder of [NT_FOLDER,PDF_FOLDER]){let tok;
+      for(let i=0;i<20;i++){const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"'"+folder+"' in parents and trashed=true",pageSize:'200',fields:'nextPageToken,files(id)',...(tok?{pageToken:tok}:{})});
+        const p=await (await GD.fetch(u,{},true)).json();(p.files||[]).forEach(f=>bad.add(f.id));tok=p.nextPageToken;if(!tok)break}}
+    const have=driveRefs();[...bad].forEach(id=>{if(!have.has(id))bad.delete(id)});
+    if(bad.size&&!READONLY){const tc=dropDriveLinks(bad);toast(tc.n+' Link'+(tc.n===1?'':'s')+' auf Dateien im Papierkorb entfernt ('+tc.e+' Einträge)');drawGes()}}
+  catch(e){console.warn('Papierkorb im Abgleich',e)}
   let rows=matchDriveFiles(files);
   /* eindeutige exakte Treffer (genau 1 Kandidat) werden automatisch verknüpft */
   let auto=0; rows.forEach(r=>{if(!r.linked&&r.c.length===1){applyDriveLink(r,r.c[0]);auto++}});
