@@ -30,7 +30,12 @@ function lookupChant(row,reg){
     if(row.b==='SR'&&row.n){const nx=reg.find(r=>!r.hide&&r.nr==='SR '+row.n)||reg.find(r=>r.nr==='SR '+row.n);if(nx&&(!t||hit(nx.name)||hit(nx.orig))) return nx}
     const x=byTitle();if(x)return x
   }
-  if(row.b==='SR'&&row.n){const x=reg.find(r=>!r.hide&&r.nr==='SR '+row.n)||reg.find(r=>r.nr==='SR '+row.n);if(x) return x}
+  /* Build 75: Die SR-Nr. gilt nur, wenn der Titel dazu passt; sonst hat ein Eintrag mit passendem Titel Vorrang
+     (SR 432 «Conditor alme siderum» zeigte sonst bei «Vox clara» ohne eigene Nr. die Noten von Conditor alme). */
+  if(row.b==='SR'&&row.n){const x=reg.find(r=>!r.hide&&r.nr==='SR '+row.n)||reg.find(r=>r.nr==='SR '+row.n);
+    if(x&&(!t||hit(x.name)||hit(x.orig))) return x;
+    const y=byTitle();if(y) return y;
+    if(x) return x}
   return byTitle();
 }
 
