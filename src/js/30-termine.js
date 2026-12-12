@@ -92,5 +92,18 @@ function applyTemplate(ev,t,pid){
   if(p.s&&p.s!=='Männer'&&!t.schaSet) t.sch='Männer';
   if(t.status==='offen'||t.status==='Vorschlag') t.status='Entwurf';
 }
+/* Frauenschola (Build 79): Proprium-Schola-Gesänge (Introitus, Graduale, Offertorium, Communio …) entfallen, Asperges + Messordinarium + Credo bleiben Schola-Gesänge,
+   alle Lieder und Orgel-Zeilen bleiben. An der Stelle eines entfallenen Schola-Gesangs steht, wenn die Archiv-Vorlage dort ein Lied hat, dieses Lied. */
+const SCHOLA_BLEIBT=/^(Asperges|Kyrie|Gloria|Credo|Sanctus|Agnus|Ite)/i;
+function frauenRows(rows,ev){
+  const src=ev&&ev.c?bestPlans(ev.c,'Frauen')[0]:null;
+  const pool=src?src.r.map(rowFromArr).filter(r=>r.k!=='G'&&r.k!=='O'&&(r.t||r.n)):[];
+  const used=new Set(),out=[],info={ersetzt:[],entfallen:[]};
+  const key=x=>norm(String(x||'').replace(/[0-9]/g,''));
+  rows.forEach(r=>{
+    if(r.k!=='G'||SCHOLA_BLEIBT.test(r.p||'')){out.push(r);return}
+    const i=pool.findIndex((q,j)=>!used.has(j)&&key(q.p)===key(r.p)&&key(q.p));
+    if(i>=0){used.add(i);out.push({...pool[i]});info.ersetzt.push(r.p)}else info.entfallen.push(r.p)});
+  return {rows:out,info}}
 function statusOf(ev){return getTermin(ev).status}
 

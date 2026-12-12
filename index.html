@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-6VmGVHrvbdeprLA4HUMkVVH0tRpt55SVH3NXdMIvwUI=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-swOks0obNdqyqYMb7QroYY8dH/ZPLe8qkJ5OVKvSKQo=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 78 -->
+<!-- Build 79 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -273,7 +273,7 @@ body[data-gv="cards"] #rcards+.tw{display:none}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 78</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 79</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -789,6 +789,19 @@ function applyTemplate(ev,t,pid){
   if(p.s&&p.s!=='Männer'&&!t.schaSet) t.sch='Männer';
   if(t.status==='offen'||t.status==='Vorschlag') t.status='Entwurf';
 }
+/* Frauenschola (Build 79): Proprium-Schola-Gesänge (Introitus, Graduale, Offertorium, Communio …) entfallen, Asperges + Messordinarium + Credo bleiben Schola-Gesänge,
+   alle Lieder und Orgel-Zeilen bleiben. An der Stelle eines entfallenen Schola-Gesangs steht, wenn die Archiv-Vorlage dort ein Lied hat, dieses Lied. */
+const SCHOLA_BLEIBT=/^(Asperges|Kyrie|Gloria|Credo|Sanctus|Agnus|Ite)/i;
+function frauenRows(rows,ev){
+  const src=ev&&ev.c?bestPlans(ev.c,'Frauen')[0]:null;
+  const pool=src?src.r.map(rowFromArr).filter(r=>r.k!=='G'&&r.k!=='O'&&(r.t||r.n)):[];
+  const used=new Set(),out=[],info={ersetzt:[],entfallen:[]};
+  const key=x=>norm(String(x||'').replace(/[0-9]/g,''));
+  rows.forEach(r=>{
+    if(r.k!=='G'||SCHOLA_BLEIBT.test(r.p||'')){out.push(r);return}
+    const i=pool.findIndex((q,j)=>!used.has(j)&&key(q.p)===key(r.p)&&key(q.p));
+    if(i>=0){used.add(i);out.push({...pool[i]});info.ersetzt.push(r.p)}else info.entfallen.push(r.p)});
+  return {rows:out,info}}
 function statusOf(ev){return getTermin(ev).status}
 
 /* ---------- Register-Zugriff ---------- */
@@ -1206,12 +1219,12 @@ function bindTermin(){
       if(t.vars[to]&&t.vars[to].rows&&t.vars[to].rows.length){load(t.vars[to],'Version «'+to+'» geladen');return}
       if(!t.rows.length||to==='keine'){t.sch=to;t.schaSet=true;commit();pv();return}
       const arch=bestPlans(ev.c,to).filter(p=>p.s===to)[0];
-      const ordRows=t.rows.filter(r=>/^(Asperges|Kyrie|Gloria|Credo|Sanctus|Agnus|Ite)/i.test(r.p||''));
-      const btns=[{k:'new',t:'Neue Version «'+to+'» anlegen'+(to==='Frauen'?' (Asperges + Messordinarium)':' (Kopie)'),pri:1}];
+      const fr=to==='Frauen'?frauenRows(t.rows,ev):null;
+      const btns=[{k:'new',t:'Neue Version «'+to+'» anlegen'+(fr?' (Lieder bleiben, Proprium-Schola-Gesänge entfallen)':' (Kopie)'),pri:1}];
       if(arch) btns.push({k:'arch',t:'Archiv-Vorlage «'+to+'» laden: '+planLabel(arch)});
       btns.push({k:'same',t:'Nur Schola umstellen (gleiche Zeilen)'},{k:'no',t:'Abbrechen'});
       const a=await ask('Neue Version für «'+to+'»?','Für «'+to+'» ist bei diesem Termin noch keine eigene Version abgelegt. Die Version «'+from+'» bleibt erhalten und lässt sich jederzeit über das Schola-Feld wieder wählen.',btns);
-      if(a==='new'){const rows=(to==='Frauen'&&ordRows.length)?ordRows:t.rows;load({rows,tpl:t.tpl},'Neue Version «'+to+'» angelegt');}
+      if(a==='new'){const rows=fr?fr.rows:t.rows;load({rows,tpl:t.tpl},'Neue Version «'+to+'» angelegt'+(fr?(fr.info.ersetzt.length?'; Lied statt Schola-Gesang bei: '+fr.info.ersetzt.join(', '):'')+(fr.info.entfallen.length?'; ohne Ersatz entfallen: '+fr.info.entfallen.join(', '):''):''));}
       else if(a==='arch'){t.sch=to;t.schaSet=true;applyTemplate(ev,t,arch.id);commit();render();toast('Archiv-Vorlage «'+to+'» geladen')}
       else if(a==='same'){t.sch=to;t.schaSet=true;commit();render();toast('Schola umgestellt')}
       else{e.target.value=from}

@@ -271,12 +271,12 @@ function bindTermin(){
       if(t.vars[to]&&t.vars[to].rows&&t.vars[to].rows.length){load(t.vars[to],'Version «'+to+'» geladen');return}
       if(!t.rows.length||to==='keine'){t.sch=to;t.schaSet=true;commit();pv();return}
       const arch=bestPlans(ev.c,to).filter(p=>p.s===to)[0];
-      const ordRows=t.rows.filter(r=>/^(Asperges|Kyrie|Gloria|Credo|Sanctus|Agnus|Ite)/i.test(r.p||''));
-      const btns=[{k:'new',t:'Neue Version «'+to+'» anlegen'+(to==='Frauen'?' (Asperges + Messordinarium)':' (Kopie)'),pri:1}];
+      const fr=to==='Frauen'?frauenRows(t.rows,ev):null;
+      const btns=[{k:'new',t:'Neue Version «'+to+'» anlegen'+(fr?' (Lieder bleiben, Proprium-Schola-Gesänge entfallen)':' (Kopie)'),pri:1}];
       if(arch) btns.push({k:'arch',t:'Archiv-Vorlage «'+to+'» laden: '+planLabel(arch)});
       btns.push({k:'same',t:'Nur Schola umstellen (gleiche Zeilen)'},{k:'no',t:'Abbrechen'});
       const a=await ask('Neue Version für «'+to+'»?','Für «'+to+'» ist bei diesem Termin noch keine eigene Version abgelegt. Die Version «'+from+'» bleibt erhalten und lässt sich jederzeit über das Schola-Feld wieder wählen.',btns);
-      if(a==='new'){const rows=(to==='Frauen'&&ordRows.length)?ordRows:t.rows;load({rows,tpl:t.tpl},'Neue Version «'+to+'» angelegt');}
+      if(a==='new'){const rows=fr?fr.rows:t.rows;load({rows,tpl:t.tpl},'Neue Version «'+to+'» angelegt'+(fr?(fr.info.ersetzt.length?'; Lied statt Schola-Gesang bei: '+fr.info.ersetzt.join(', '):'')+(fr.info.entfallen.length?'; ohne Ersatz entfallen: '+fr.info.entfallen.join(', '):''):''));}
       else if(a==='arch'){t.sch=to;t.schaSet=true;applyTemplate(ev,t,arch.id);commit();render();toast('Archiv-Vorlage «'+to+'» geladen')}
       else if(a==='same'){t.sch=to;t.schaSet=true;commit();render();toast('Schola umgestellt')}
       else{e.target.value=from}
