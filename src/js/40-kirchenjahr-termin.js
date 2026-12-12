@@ -75,6 +75,7 @@ function viewTermin(){
       <label><span>Status</span><select id="st" ${dis}>${['offen','Vorschlag','Entwurf','fertig'].map(x=>`<option ${t.status===x?'selected':''}>${x}</option>`).join('')}</select></label>
       <label class="wide"><span>Vorlage laden</span><select id="tpl" ${dis}>${tplOpts}</select></label>
     </div>
+    ${ro||t.sch==='Männer'||!(t.vars&&t.vars[t.sch])?'':`<div class="fields"><button type="button" class="btn sm" id="vdel">Version «${esc(t.sch)}» verwerfen (zurück zu Männer)</button></div>`}
     ${ro?'':`<div class="fields"><label style="grid-column:1/-1"><span>Notiz zum Termin (intern)</span><input type="text" id="tnote" value="${esc(t.note)}"></label></div>`}
     </details>
     ${t.rows.length||!ro?'':`<p class="muted">Noch kein Plan angelegt.</p>`}
@@ -281,6 +282,11 @@ function bindTermin(){
       else if(a==='same'){t.sch=to;t.schaSet=true;commit();render();toast('Schola umgestellt')}
       else{e.target.value=from}
     };
+    const vd=$('#vdel');if(vd)vd.onclick=async()=>{const cur=t.sch,m=t.vars&&t.vars['Männer'];
+      const a=await ask('Version «'+cur+'» verwerfen?','Die gespeicherte Version «'+cur+'» wird gelöscht und '+(m&&m.rows&&m.rows.length?'die Version «Männer» wieder geladen':'die Schola auf «Männer» gestellt (Zeilen bleiben)')+'. Beim nächsten Wechsel auf «'+cur+'» wird sie neu aufgebaut.',[{k:'ok',t:'Verwerfen',pri:1},{k:'no',t:'Abbrechen'}]);
+      if(a!=='ok')return;
+      delete t.vars[cur];t.sch='Männer';t.schaSet=true;if(m&&m.rows&&m.rows.length){t.rows=JSON.parse(JSON.stringify(m.rows));t.tpl=m.tpl||''}
+      setTermin(ev,t);render();toast('Version «'+cur+'» verworfen')};
     $('#st').onchange=e=>{t.status=e.target.value;commit()};
     $('#tpl').onchange=e=>{
       const v=e.target.value; if(!v) return;
