@@ -230,7 +230,7 @@ function previewHTML(ev,t){
       }
     }
     if(sch&&S.organ&&canOrgan()&&r.o) extra+=`<span class="org">Orgel: ${esc(r.o)}</span>`;
-    h+=`<tr><td class="p">${esc(r.p)}</td><td class="n">${esc(rowNr(r))}</td><td>${esc(rowTitle(r))}${extra}</td></tr>`;
+    h+=`<tr><td class="p">${esc(r.p).replace(/\//g,"/<wbr>")}</td><td class="n">${esc(rowNr(r))}</td><td>${esc(rowTitle(r))}${extra}</td></tr>`;
   });
   return h+'</table></div>';
 }
