@@ -231,10 +231,12 @@ function previewHTML(ev,t){
       }
     }
     if(sch&&S.organ&&canOrgan()&&r.o) extra+=`<span class="org">Orgel: ${esc(r.o)}</span>`;
-    h+=`<tr><td class="p">${esc(r.p).replace(/\//g,"/<wbr>")}</td><td class="n">${esc(rowNr(r))}</td><td>${esc(rowTitle(r))}${extra}</td></tr>`;
+    h+=`<tr><td class="p">${pBreak(r.p)}</td><td class="n">${esc(rowNr(r))}</td><td>${esc(rowTitle(r))}${extra}</td></tr>`;
   });
   return h+'</table></div>';
 }
+/* Beschriftung mit richtigen Trennstellen (Build 81): Browser-Silbentrennung trennte «Schlus-sevange-lium» */
+const pBreak=p=>esc(p).replace(/\//g,'/<wbr>').replace(/(Schluss)(evangelium)/gi,'$1&shy;$2').replace(/(Predigt)(lied)/gi,'$1&shy;$2');
 function ask(title,text,btns){return new Promise(res=>{
   const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
   const b=document.createElement('div');b.style.cssText='background:var(--surface);color:var(--ink);max-width:520px;width:100%;border-radius:10px;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.3);border:1px solid #8884';

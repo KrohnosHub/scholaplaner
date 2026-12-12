@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-xe57IFbjc/AL/N1MSRoLn1BBOgA11QgnS4vhrGGfutg=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-qUFQZLtBmM5xP8ze6hHKXS8zZf3+qb4MOva0CZAgBY0=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 80 -->
+<!-- Build 81 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -115,7 +115,7 @@ tr.hid td{opacity:.45}tr.dup td:first-child{box-shadow:inset 3px 0 var(--lr,#b34
 .small{font-size:13px}
 .bk{display:inline-block;min-width:26px;font:600 11px var(--f-ui);text-align:center;border-radius:3px;background:var(--surface2);color:var(--muted);padding:1px 4px}
 @media (max-width:560px){.brand{font-size:19px}main{padding-block:12px}}
-@media (max-width:560px){.paper{padding:16px 10px;min-width:0;overflow-wrap:anywhere}.paper table{table-layout:auto;width:100%}.paper td.p{white-space:normal;width:auto;max-width:96px;overflow-wrap:normal;word-break:normal;hyphens:auto}.paper td.n{width:auto}.paper .lk,.paper .org{display:flex;flex-wrap:wrap;margin-left:0;gap:2px 8px}.paper td:last-child{min-width:0}.card{min-width:0}.grid2>*{min-width:0}}
+@media (max-width:560px){.paper{padding:16px 10px;min-width:0;overflow-wrap:anywhere}.paper table{table-layout:auto;width:100%}.paper td.p{white-space:normal;width:auto;max-width:96px;overflow-wrap:normal;word-break:normal;hyphens:manual}.paper td.n{width:auto}.paper .lk,.paper .org{display:flex;flex-wrap:wrap;margin-left:0;gap:2px 8px}.paper td:last-child{min-width:0}.card{min-width:0}.grid2>*{min-width:0}}
 @media (max-width:560px){.rowsw{overflow-x:visible}.ed{min-width:0!important;display:block}.ed thead{display:none}.ed tbody{display:block}.ed tbody tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 6px;padding:6px 0;border-top:1px solid var(--line)}.ed tbody td{display:block;border:0;padding:0;width:auto!important;min-width:0!important}.ed td.c-pos{grid-column:span 3;order:1}.ed td.c-k{grid-column:span 2;order:2}.ed td.c-x{grid-column:span 1;order:3;text-align:right}.ed td.c-t{grid-column:1/-1;order:4}.ed td.c-book{grid-column:span 2;order:5}.ed td.c-nr{grid-column:span 2;order:6}.ed td.c-v{grid-column:span 2;order:7}.ed td.c-o{grid-column:1/-1;order:8}.ed input,.ed select{width:100%;min-width:0!important}}
 @media (prefers-reduced-motion:no-preference){.btn,tr.row-ev td{transition:background .12s,border-color .12s}}
 .tw.stk{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px);overflow:auto}
@@ -273,7 +273,7 @@ body[data-gv="cards"] #rcards+.tw{display:none}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 80</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 81</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -1179,10 +1179,12 @@ function previewHTML(ev,t){
       }
     }
     if(sch&&S.organ&&canOrgan()&&r.o) extra+=`<span class="org">Orgel: ${esc(r.o)}</span>`;
-    h+=`<tr><td class="p">${esc(r.p).replace(/\//g,"/<wbr>")}</td><td class="n">${esc(rowNr(r))}</td><td>${esc(rowTitle(r))}${extra}</td></tr>`;
+    h+=`<tr><td class="p">${pBreak(r.p)}</td><td class="n">${esc(rowNr(r))}</td><td>${esc(rowTitle(r))}${extra}</td></tr>`;
   });
   return h+'</table></div>';
 }
+/* Beschriftung mit richtigen Trennstellen (Build 81): Browser-Silbentrennung trennte «Schlus-sevange-lium» */
+const pBreak=p=>esc(p).replace(/\//g,'/<wbr>').replace(/(Schluss)(evangelium)/gi,'$1&shy;$2').replace(/(Predigt)(lied)/gi,'$1&shy;$2');
 function ask(title,text,btns){return new Promise(res=>{
   const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
   const b=document.createElement('div');b.style.cssText='background:var(--surface);color:var(--ink);max-width:520px;width:100%;border-radius:10px;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.3);border:1px solid #8884';
