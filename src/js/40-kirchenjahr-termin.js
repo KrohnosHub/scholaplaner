@@ -129,7 +129,7 @@ function buildCat(){
     if(/^Ordinarium/.test(r.art)&&sr){const v='SR '+sr[1]+' · '+r.name;if(!L.has(v))L.set(v,{b:'SR',n:sr[1],t:r.name,lab:r.art.split('/')[0].trim()})}
     if(!G.has(r.name)){const lk=parseLinks((r.cn||'')+' ; '+(r.on||'')+' ; '+(r.yt||'')).map(x=>x.l||'').join(' ');
       G.set(r.name,{t:r.name,lab:String(r.art||'').split('(')[0].trim()+(r.nr?' · '+r.nr:'')+(r.po?' · '+r.po.split('|')[0].trim():'')+(r.fe&&r.fe.length?' · '+r.fe.slice(0,2).join(', ')+(r.fe.length>2?' …':''):''),
-        s:norm([r.name,r.orig,r.nr,r.po,(r.fe||[]).join(' '),lk].join(' ')),key:r.key,n:sr?sr[1]:''})}});
+        s:norm([r.name,r.orig,r.nr,r.po,(r.fe||[]).join(' '),lk].join(' ')),key:r.key,n:sr?sr[1]:'',po:String(r.po||'').split('|')[0].split('/')[0].trim()})}});
   D.hym.forEach(h=>{const num=h[0]==='SR'&&/^\d+/.test(h[1]);const v=num?'SR '+h[1]+' · '+h[2]:h[2];
     if(!L.has(v))L.set(v,num?{b:'SR',n:h[1],t:h[2],lab:h[3]||''}:{b:'',n:'',t:h[2],lab:h[0]!==h[2]?h[0]:''})});
   [G,L].forEach(m=>m.forEach((x,v)=>{if(!x.s)x.s=norm(v+' '+(x.lab||''))}));
@@ -317,7 +317,9 @@ function bindTermin(){
         if(n&&r.k==='G'){if(!r.b||r.b==='SR'){const c=chantForNr(n);if(c.length===1){if(r.t!==c[0]){r.t=c[0];commit();drawRows(ev,t);pv();toast('Titel aus Choral-Register: '+c[0])}}else if(c.length>1)toast('Nr. '+n+' ist mehrdeutig – Titel bitte wählen')}}
         else if(n&&r.k!=='G'){const c=titleForNr(r.b,n);if(c.length===1){if(r.t!==c[0]){r.t=c[0];r.v=r.v||'';commit();drawRows(ev,t);pv();toast('Titel aus Liederverzeichnis: '+c[0])}}else if(c.length>1)toast('Nr. '+n+' ist mehrdeutig – Titel bitte wählen')}
         return}
-      if(e.target.dataset.f==='t'){const tr=e.target.closest('tr');const r=t.rows[+tr.dataset.i];const x=(CAT[r.k]||new Map()).get(e.target.value);if(x){r.t=x.t;if(r.k!=='G'){r.b=x.b;r.n=x.n;r.v=''}else if(x.n){r.b='SR';r.n=x.n;r.v='';toast('Nr. SR '+x.n+' übernommen')}else if(r.n&&r.b==='SR'&&chantForNr(r.n).some(z=>z!==x.t)){r.n='';r.v=''}commit();drawRows(ev,t);pv()}return}if(e.target.dataset.f==='k'||e.target.dataset.f==='b'){const tr=e.target.closest('tr');const r=t.rows[+tr.dataset.i];r[e.target.dataset.f]=e.target.value;if(e.target.dataset.f==='k'&&r.k==='O'){r.t='';r.b='';r.n='';r.v=''}/* Build 82: Orgel/Stille – Titel, Buch, Nr. entfallen, Hinweis (o) bleibt */
+      if(e.target.dataset.f==='t'){const tr=e.target.closest('tr');const r=t.rows[+tr.dataset.i];const x=(CAT[r.k]||new Map()).get(e.target.value);if(x){r.t=x.t;/* Build 83: Position übernehmen (Ave Maria → Offertorium), wenn sie leer ist oder von der Zeile darüber kopiert wurde */
+        if(r.k==='G'&&x.po){const pv0=t.rows[+tr.dataset.i-1];if(!String(r.p||'').trim()||(pv0&&String(pv0.p||'')===String(r.p||'')&&norm(x.po)!==norm(r.p))){r.p=x.po;toast('Position: '+x.po)}}
+        if(r.k!=='G'){r.b=x.b;r.n=x.n;r.v=''}else if(x.n){r.b='SR';r.n=x.n;r.v='';toast('Nr. SR '+x.n+' übernommen')}else if(r.n&&r.b==='SR'&&chantForNr(r.n).some(z=>z!==x.t)){r.n='';r.v=''}commit();drawRows(ev,t);pv()}return}if(e.target.dataset.f==='k'||e.target.dataset.f==='b'){const tr=e.target.closest('tr');const r=t.rows[+tr.dataset.i];r[e.target.dataset.f]=e.target.value;if(e.target.dataset.f==='k'&&r.k==='O'){r.t='';r.b='';r.n='';r.v=''}/* Build 82: Orgel/Stille – Titel, Buch, Nr. entfallen, Hinweis (o) bleibt */
         if(r.k==='G'&&(!r.b||r.b==='SR')&&String(r.n||'').trim()){const c=chantForNr(r.n);
           /* Build 76: ein vorhandener Titel bleibt; passt die Nr. nicht dazu, wird sie ersetzt/geleert (vorher überschrieb die Nr. den Titel: «Vox clara» wurde zu «Conditor alme») */
           if(!String(r.t||'').trim()){if(c.length===1)r.t=c[0]}
