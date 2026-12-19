@@ -27,13 +27,18 @@ async function obLoad(){
       const cur=u[lv];if(!cur||(cur.role==='writer'&&p.role!=='writer'))u[lv]={role:p.role,inh,ids:[{f:id,p:p.id}]};else cur.ids.push({f:id,p:p.id})})}
   OB.rows=Object.values(by).sort((a,b)=>a.email.localeCompare(b.email));return OB.rows}
 /* Rolle einer Ebene setzen: '' = entfernen */
-async function obSet(email,lv,role){
+async function obSet(email,lv,role,mail){
+  let sent=false;
   const tg=await obTargets();const u=(OB.rows||[]).find(x=>x.email.toLowerCase()===email.toLowerCase());const cur=u&&u[lv];
   for(const f of tg[lv]){
     const ex=cur&&cur.ids.find(x=>x.f===f);
     if(!role){if(ex&&!cur.inh)await obApi(f+'/permissions/'+ex.p,{method:'DELETE'});continue}
     if(ex){if(cur.inh)continue;await obApi(f+'/permissions/'+ex.p,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({role})});continue}
-    await obApi(f+'/permissions?sendNotificationEmail=false',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'user',role,emailAddress:email})})}}
+    const sm=!!mail&&!sent;/* Build 84: höchstens eine Einladungsmail je Person (Google schickt sonst je Datei/Ordner eine) */
+    const body={type:'user',role,emailAddress:email};if(sm)body.emailMessage=OB_MAIL();
+    await obApi(f+'/permissions?sendNotificationEmail='+sm,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(sm)sent=true}
+  return sent}
+const OB_MAIL=()=>'Du bist zum Schola-Planer St. Pelagiberg eingeladen.\nPlaner öffnen: '+location.origin+location.pathname+'\nBitte mit diesem Google-Konto anmelden. Beim ersten Mal erscheint «Google hat diese App nicht überprüft»: «Erweitert» → «Weiter».';
 function onboardCard(){
   if(READONLY)return '';
   return `<div class="card" id="obcard"><h2>Onboarding (Zugriff vergeben)</h2>
@@ -51,9 +56,10 @@ function obRender(){
     <label><span>Liturgie</span><select id="oblit">${opt.replace('value="reader"','value="reader" selected')}</select></label>
     <label><span>Planer</span><select id="obpl">${opt.replace('value="reader"','value="reader" selected')}</select></label>
     <label><span>Notator</span><select id="obnt">${opt}</select></label></div>
+   <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="obmail" checked><span>Einladung per E-Mail senden (Google-Freigabemail mit Planer-Link)</span></label>
    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="obadd">Hinzufügen</button><button class="btn" id="obre">Neu laden</button></div>
    <p class="small" id="obmsg" style="margin-top:8px">${esc(OB.msg)}</p>
-   <p class="hint">Es wird keine Einladungsmail versendet; teile den Planer-Link selbst. Das Google-Konto muss zusätzlich für die App zugelassen sein (Google Cloud Console → OAuth-Zustimmungsbildschirm → Testnutzer), sonst ist die Anmeldung im Planer nicht möglich. «Planer = Bearbeiten» erlaubt Termine/Register zu ändern; Backups kann nur der Besitzer anlegen. Liturgie «Bearbeiten» erlaubt, Dateien zu ändern und zu löschen.</p>`;
+   <p class="hint">Mit dem Häkchen «Einladung per E-Mail» schickt Google eine Freigabemail (eine je Person) mit dem Planer-Link; ohne Häkchen teilst du den Link selbst. Die Mail geht nur, wenn mindestens eine Freigabe neu angelegt wird (nicht bei blossen Änderungen). Das Google-Konto muss zusätzlich für die App zugelassen sein (Google Cloud Console → OAuth-Zustimmungsbildschirm → Testnutzer), sonst ist die Anmeldung im Planer nicht möglich. «Planer = Bearbeiten» erlaubt Termine/Register zu ändern; Backups kann nur der Besitzer anlegen. Liturgie «Bearbeiten» erlaubt, Dateien zu ändern und zu löschen.</p>`;
 }
 function bindOnboard(){
   const b=$('#obbody');if(!b)return;
@@ -70,7 +76,7 @@ function bindOnboard(){
       const txt=['Liturgie','Planer','Notator'].map((n,i)=>[lv.lit,lv.pl,lv.nt][i]?n+': '+OB_ROLE[[lv.lit,lv.pl,lv.nt][i]]:'').filter(Boolean).join(', ');
       if(!confirm('Zugriff in Google Drive vergeben an '+em+'?\n'+txt))return;
       e.target.disabled=true;say('Gebe frei …');
-      try{for(const k of ['nt','lit','pl']){if(lv[k])await obSet(em,k,lv[k])}say('Freigegeben: '+em+' ('+txt+')');await reload()}
+      try{let mail=$('#obmail')&&$('#obmail').checked;for(const k of ['nt','lit','pl']){if(lv[k]){const sent=await obSet(em,k,lv[k],mail);if(sent)mail=false}}say('Freigegeben: '+em+' ('+txt+')'+($('#obmail')&&$('#obmail').checked?' – Einladung per E-Mail versendet':''));await reload()}
       catch(err){say('Fehler: '+(err&&err.message||err))}
       e.target.disabled=false;return}
     const d=e.target.closest('[data-obdel]');
