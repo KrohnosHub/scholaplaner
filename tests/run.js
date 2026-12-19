@@ -137,6 +137,13 @@ test('Drive-Abgleich: Teil anhängen verwirft keine bestehenden Links (Kyrie ble
     applyDriveLink({f:{id:'I'.repeat(28),type:'nt',base:'Messe XII – Ite missa est',part:'Ite missa est'}},c);
     return JSON.stringify(ntParse(S.reg[k].nt))})()`);
   const l=JSON.parse(r);assert.equal(l.length,2,r);assert.ok(l.some(x=>x.u.includes('K'.repeat(28))),'Kyrie-Link fehlt: '+r)});
+test('Notator-Link: Messteil ohne eigene Datei öffnet nicht die Datei eines anderen Teils (Messe XVII, Ite)',()=>{
+  const r=run(ctx,`(()=>{const c={name:'Messe XVII',nt:'Kyrie|https://drive.google.com/file/d/${'K'.repeat(28)}/view ; Agnus Dei|https://drive.google.com/file/d/${'A'.repeat(28)}/view'};
+    return [ntUrl(c.name,c,'Ite missa est'),ntUrl(c.name,c,'Agnus Dei'),ntUrl(c.name,{name:'Messe XVII',nt:''},'Ite missa est')].join(' | ')})()`);
+  const [ite,ag,ohne]=r.split(' | ');
+  assert.ok(ite.endsWith('#song='+encodeURIComponent('Messe XVII – Ite missa est')),ite);
+  assert.ok(ag.includes('#drive='+'A'.repeat(28)),ag);
+  assert.ok(ohne.endsWith('#song=Messe%20XVII'),ohne)});
 test('Drive-Abgleich: «nie verknüpfen» blendet den Vorschlag aus',()=>{
   const n=run(ctx,`(()=>{const c=REG()[1];const id='N'.repeat(28);const f=()=>matchDriveFiles([{id,title:c.name+'.notator',base:c.name,type:'nt'}])[0];
     const a=f().c.some(x=>x.key===c.key);S.reg[c.key]=Object.assign({},S.reg[c.key]||{},{nv:[id]});const b=f().c.some(x=>x.key===c.key)||f().sim.some(x=>x.r.key===c.key);return a+'/'+b})()`);

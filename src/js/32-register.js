@@ -57,9 +57,13 @@ const lnkName=(a,i,lab)=>{const x=a[i];if(x.l)return x.l;const u=a.filter(y=>!y.
 const lnkHtml=(s,lab)=>parseLinks(s).map((x,i,a)=>`<a class="l1" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(lnkName(a,i,lab))}</a>`).join('');
 const ntTitle=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\(.*?\)/g,' ').replace(/\b(Männerschola|Maennerschola|Frauenschola|Männerchor|Chörli|Chor|Schola)\b/gi,' ').replace(/\bSR\s*\d+/gi,' ').replace(/[….:;*]+/g,' ').replace(/\s+/g,' ').trim().split(/\s+/).slice(0,6).join(' ');
 const ntLink=(n,x)=>'https://krohnoshub.github.io/notator/#drive='+ntMid(x.u)+'&song='+encodeURIComponent(ntTitle(n));
+const NT_PART_NAME={kyrie:'Kyrie',gloria:'Gloria',sanctus:'Sanctus',agnus:'Agnus Dei',ite:'Ite missa est'};
 const ntUrl=(n,c,pos)=>{const t=encodeURIComponent(ntTitle(n));
   if(c&&c.nt){const l=ntParse(c.nt),pp=partOf(pos);
     const x=(pp&&l.find(y=>partOf(y.l)===pp))||l.find(y=>!y.l)||(!pp&&l[0]);
-    if(x)return ntLink(n,x)}
+    if(x)return ntLink(n,x);
+    /* Messteil ohne eigene Datei (z. B. Ite, nur Kyrie/Agnus verknüpft): nicht nur den Messtitel suchen –
+       sonst öffnet Notator die Datei «Messe XVII» eines anderen Teils –, sondern «Messe XVII – Ite missa est». */
+    if(pp&&l.some(y=>partOf(y.l)))return 'https://krohnoshub.github.io/notator/#song='+encodeURIComponent(ntTitle(n)+' – '+NT_PART_NAME[pp])}
   return 'https://krohnoshub.github.io/notator/#song='+t};
 const regPut=k=>{const o=S.reg[k]||{};dbPut('register',k,{cn:o.cn||'',yt:o.yt||'',on:o.on||'',nm:o.nm||'',nr:o.nr||'',nrs:!!o.nrs,hide:!!o.hide,fe:Array.isArray(o.fe)?JSON.stringify(o.fe):'',po:o.po||'',nt:o.nt||''})};
