@@ -22,7 +22,7 @@ async function obLoad(){
     const j=await (await obApi(id+'/permissions?fields=permissions(id,type,role,emailAddress,displayName,permissionDetails(inherited))&pageSize=100')).json();
     (j.permissions||[]).forEach(p=>{if(p.type!=='user'||p.role==='owner'||!p.emailAddress)return;
       const k=p.emailAddress.toLowerCase();const u=by[k]||(by[k]={email:p.emailAddress,name:p.displayName||'',lit:null,pl:null,nt:null});
-      const inh=!!(p.permissionDetails||[]).some(d=>d.inherited);
+      const pd=p.permissionDetails||[];const inh=pd.length>0&&pd.every(d=>d.inherited);/* Build 87: nur «geerbt», wenn es keine eigene (direkte) Freigabe gibt */
       /* Planer-Ebene hat mehrere Dateien: schwächste gewinnt */
       const cur=u[lv];if(!cur||(cur.role==='writer'&&p.role!=='writer'))u[lv]={role:p.role,inh,ids:[{f:id,p:p.id}]};else cur.ids.push({f:id,p:p.id})})}
   OB.rows=Object.values(by).sort((a,b)=>a.email.localeCompare(b.email));return OB.rows}
@@ -32,11 +32,13 @@ async function obSet(email,lv,role,mail){
   const tg=await obTargets();const u=(OB.rows||[]).find(x=>x.email.toLowerCase()===email.toLowerCase());const cur=u&&u[lv];
   for(const f of tg[lv]){
     const ex=cur&&cur.ids.find(x=>x.f===f);
-    if(!role){if(ex&&!cur.inh)await obApi(f+'/permissions/'+ex.p,{method:'DELETE'});continue}
-    if(ex){if(cur.inh)continue;await obApi(f+'/permissions/'+ex.p,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({role})});continue}
-    const sm=!!mail&&!sent;/* Build 84: höchstens eine Einladungsmail je Person (Google schickt sonst je Datei/Ordner eine) */
-    const body={type:'user',role,emailAddress:email};if(sm)body.emailMessage=OB_MAIL();
-    await obApi(f+'/permissions?sendNotificationEmail='+sm,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(sm)sent=true}
+    const post=async()=>{const sm=!!mail&&!sent;const body={type:'user',role,emailAddress:email};if(sm)body.emailMessage=OB_MAIL();
+      await obApi(f+'/permissions?sendNotificationEmail='+sm,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(sm)sent=true};
+    const NOINH='Dieses Recht ist von einem übergeordneten Ordner geerbt (Notator- bzw. Liturgie-Ordner) und kann hier nicht gesenkt oder entfernt werden – bitte dort ändern.';
+    if(!role){if(ex&&cur.inh)throw new Error(NOINH);if(ex)await obApi(f+'/permissions/'+ex.p,{method:'DELETE'});continue}
+    if(ex){if(cur.inh){if(role===cur.role)continue;if(role==='writer')await post();else throw new Error(NOINH);continue}
+      await obApi(f+'/permissions/'+ex.p,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({role})});continue}
+    await post()}
   return sent}
 const OB_MAIL=()=>'Du bist zum Schola-Planer St. Pelagiberg eingeladen.\nPlaner öffnen: '+location.origin+location.pathname+'\nBitte mit diesem Google-Konto anmelden. Beim ersten Mal erscheint «Google hat diese App nicht überprüft»: «Erweitert» → «Weiter».';
 /* Anleitung zum Onboarding (Build 86) */
@@ -68,7 +70,7 @@ function onboardCard(){
    <div id="obbody"><button class="btn" id="obload">Zugriffe laden</button></div></div>`}
 function obRender(){
   const b=$('#obbody');if(!b)return;
-  const sel=(lv,u)=>{const c=u[lv];const v=c?c.role:'';const dis=c&&c.inh?' disabled title="Über den Notator-Ordner geerbt"':'';
+  const sel=(lv,u)=>{const c=u[lv];const v=c?c.role:'';const dis=c&&c.inh?' title="Geerbt von einem übergeordneten Ordner: erhöhen ist möglich, senken nur dort"':'';
     return `<select data-ob="${lv}" data-em="${esc(u.email)}"${dis}><option value="">–</option>${Object.keys(OB_ROLE).map(r=>`<option value="${r}"${v===r?' selected':''}>${OB_ROLE[r]}</option>`).join('')}</select>`};
   const rows=(OB.rows||[]).map(u=>`<tr><td><b>${esc(u.name||u.email)}</b>${u.name?`<br><span class="small muted">${esc(u.email)}</span>`:''}</td><td>${sel('lit',u)}</td><td>${sel('pl',u)}</td><td>${sel('nt',u)}</td><td><button class="btn sm" data-obdel="${esc(u.email)}" title="Alle Freigaben entfernen">✕</button></td></tr>`).join('');
   const opt=`<option value="">–</option>${Object.keys(OB_ROLE).map(r=>`<option value="${r}">${OB_ROLE[r]}</option>`).join('')}`;
