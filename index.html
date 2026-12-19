@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-GxXx+PJHc+8+lzpvcAqzlXdruavH7YhmqAVx2wlNXBc=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-ZsBEUaa62/NNhc6MkowTFr3DIgEiPyCJSk8yWpgpHZI=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 85 -->
+<!-- Build 86 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -273,7 +273,7 @@ body[data-gv="cards"] #rcards+.tw{display:none}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 85</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 86</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -2046,6 +2046,7 @@ function viewDaten(){
    ${kjCard()}
    ${trashCard()}
    ${onboardCard()}
+   ${READONLY?'':onboardHelp()}
    ${canEdit()?`<div class="card"><h2>Sammel-PDFs aufteilen</h2><p class="small">Teilt die Sammel-PDFs (Allerheiligen, Weihnachten Tagesmesse, Gründonnerstag, Osternacht, Ostersonntag, 1. und 4. Advent, Reminiscere, 3. So. n. Epiphanie, Rosenkranzsonntag) in Einzel-PDFs pro Gesang, legt sie im selben Drive-Ordner ab und ergänzt die Choral-/Orgel-Links der Gesänge (fehlende Einträge werden angelegt). Mehrfaches Ausführen ist unschädlich.</p><button class="btn pri" id="ahsplit">Aufteilen &amp; verlinken</button><div class="small" id="ahres" style="margin-top:8px"></div></div>
    <div class="card"><h2>Ordner-Dateien verlinken</h2><p class="small">Verlinkt PDFs aus dem Drive-Hauptordner, die noch bei keinem Gesang hinterlegt sind (ca. 40), und legt dafür fehlende Einträge an. Mehrfaches Ausführen ist unschädlich.</p><button class="btn pri" id="lnksplit">Nachtragen</button><div class="small" id="lnkres" style="margin-top:8px"></div></div>`:''}
    <div class="card"><h2>Noch zu bestätigen</h2><div class="small">${unsure.filter(e=>e.kj==='2026/27'||e.gen).map(e=>`<p style="margin:6px 0"><b>${fmtD(e.d)} ${esc(e.n)}</b><br><span class="muted">${esc(e.note)}</span></p>`).join('')||'–'}</div></div>
@@ -2310,6 +2311,28 @@ async function obSet(email,lv,role,mail){
     await obApi(f+'/permissions?sendNotificationEmail='+sm,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(sm)sent=true}
   return sent}
 const OB_MAIL=()=>'Du bist zum Schola-Planer St. Pelagiberg eingeladen.\nPlaner öffnen: '+location.origin+location.pathname+'\nBitte mit diesem Google-Konto anmelden. Beim ersten Mal erscheint «Google hat diese App nicht überprüft»: «Erweitert» → «Weiter».';
+/* Anleitung zum Onboarding (Build 86) */
+function onboardHelp(){
+  return `<details class="card" id="obhelp"><summary><b>Anleitung: Mitgliedern Zugriff geben</b></summary>
+  <div class="small" style="margin-top:8px;line-height:1.5">
+   <p style="margin:6px 0 2px"><b>Einmalig (Google Cloud Console)</b></p>
+   <ol style="margin:0 0 8px 18px;padding:0">
+    <li>Google-Cloud-Projekt der App öffnen → «OAuth-Zustimmungsbildschirm» → «Testnutzer».</li>
+    <li>Die Google-E-Mail jedes Mitglieds eintragen (höchstens 100). Ohne Eintrag ist die Anmeldung im Planer nicht möglich. Google schickt dabei keine Mail.</li>
+    <li>Beim ersten Login erscheint «Google hat diese App nicht überprüft»: «Erweitert» → «Weiter».</li></ol>
+   <p style="margin:6px 0 2px"><b>Pro Mitglied (Karte «Onboarding» oben)</b></p>
+   <ol style="margin:0 0 8px 18px;padding:0">
+    <li>«Zugriffe laden», Google-E-Mail eintragen.</li>
+    <li>Rechte wählen: <b>Liturgie</b> (Noten/PDFs) meist «Lesen»; <b>Planer</b> (Termine, Register) «Lesen», «Bearbeiten» nur für Mitverwalter; <b>Notator</b> nur, wenn Notator-Dateien sichtbar sein sollen.</li>
+    <li>Häkchen «Einladung per E-Mail senden» setzen (Google verschickt die Freigabemail mit Planer-Link, eine je Person).</li>
+    <li>«Hinzufügen». Das Mitglied meldet sich mit dem Google-Konto an und sieht den Planer als «Nur Lesen».</li></ol>
+   <p style="margin:6px 0 2px"><b>Zu beachten</b></p>
+   <ul style="margin:0 0 4px 18px;padding:0">
+    <li>Die Mail geht nur, wenn eine Freigabe neu angelegt wird, nicht bei blossen Änderungen der Rechte.</li>
+    <li>Wer Lesezugriff auf einen Ordner hat, kann die Dateien in Drive trotzdem öffnen: «ausblenden» ist kein Schutz.</li>
+    <li>Die App fordert vollen Drive-Zugriff an (auch auf das eigene Drive der Mitglieder).</li>
+    <li>Entfernen: ✕ in der Tabelle nimmt alle Freigaben der Person weg. In der Cloud Console den Testnutzer separat löschen.</li></ul>
+  </div></details>`}
 function onboardCard(){
   if(READONLY)return '';
   return `<div class="card" id="obcard"><h2>Onboarding (Zugriff vergeben)</h2>

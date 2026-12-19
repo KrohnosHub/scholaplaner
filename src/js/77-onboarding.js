@@ -39,6 +39,28 @@ async function obSet(email,lv,role,mail){
     await obApi(f+'/permissions?sendNotificationEmail='+sm,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(sm)sent=true}
   return sent}
 const OB_MAIL=()=>'Du bist zum Schola-Planer St. Pelagiberg eingeladen.\nPlaner öffnen: '+location.origin+location.pathname+'\nBitte mit diesem Google-Konto anmelden. Beim ersten Mal erscheint «Google hat diese App nicht überprüft»: «Erweitert» → «Weiter».';
+/* Anleitung zum Onboarding (Build 86) */
+function onboardHelp(){
+  return `<details class="card" id="obhelp"><summary><b>Anleitung: Mitgliedern Zugriff geben</b></summary>
+  <div class="small" style="margin-top:8px;line-height:1.5">
+   <p style="margin:6px 0 2px"><b>Einmalig (Google Cloud Console)</b></p>
+   <ol style="margin:0 0 8px 18px;padding:0">
+    <li>Google-Cloud-Projekt der App öffnen → «OAuth-Zustimmungsbildschirm» → «Testnutzer».</li>
+    <li>Die Google-E-Mail jedes Mitglieds eintragen (höchstens 100). Ohne Eintrag ist die Anmeldung im Planer nicht möglich. Google schickt dabei keine Mail.</li>
+    <li>Beim ersten Login erscheint «Google hat diese App nicht überprüft»: «Erweitert» → «Weiter».</li></ol>
+   <p style="margin:6px 0 2px"><b>Pro Mitglied (Karte «Onboarding» oben)</b></p>
+   <ol style="margin:0 0 8px 18px;padding:0">
+    <li>«Zugriffe laden», Google-E-Mail eintragen.</li>
+    <li>Rechte wählen: <b>Liturgie</b> (Noten/PDFs) meist «Lesen»; <b>Planer</b> (Termine, Register) «Lesen», «Bearbeiten» nur für Mitverwalter; <b>Notator</b> nur, wenn Notator-Dateien sichtbar sein sollen.</li>
+    <li>Häkchen «Einladung per E-Mail senden» setzen (Google verschickt die Freigabemail mit Planer-Link, eine je Person).</li>
+    <li>«Hinzufügen». Das Mitglied meldet sich mit dem Google-Konto an und sieht den Planer als «Nur Lesen».</li></ol>
+   <p style="margin:6px 0 2px"><b>Zu beachten</b></p>
+   <ul style="margin:0 0 4px 18px;padding:0">
+    <li>Die Mail geht nur, wenn eine Freigabe neu angelegt wird, nicht bei blossen Änderungen der Rechte.</li>
+    <li>Wer Lesezugriff auf einen Ordner hat, kann die Dateien in Drive trotzdem öffnen: «ausblenden» ist kein Schutz.</li>
+    <li>Die App fordert vollen Drive-Zugriff an (auch auf das eigene Drive der Mitglieder).</li>
+    <li>Entfernen: ✕ in der Tabelle nimmt alle Freigaben der Person weg. In der Cloud Console den Testnutzer separat löschen.</li></ul>
+  </div></details>`}
 function onboardCard(){
   if(READONLY)return '';
   return `<div class="card" id="obcard"><h2>Onboarding (Zugriff vergeben)</h2>
