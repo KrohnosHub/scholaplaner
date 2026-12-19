@@ -82,6 +82,7 @@ function onboardCard(){
   if(READONLY)return '';
   return `<div class="card" id="obcard"><h2>Onboarding (Zugriff vergeben)</h2>
    <p class="small">Gibt Personen mit Google-Konto Zugriff auf deine Drive-Ordner: <b>Liturgie</b> (Noten/PDFs, inkl. Unterordner), <b>Planer</b> (Plandaten) und optional <b>Notator</b> (Notator-Ordner). Die Freigaben werden direkt in Google Drive gesetzt und lassen sich dort auch einsehen.</p>
+   <p class="small" style="margin:6px 0">Google Cloud Console (Testnutzer abgleichen): <a href="https://console.cloud.google.com/auth/audience?project=689606502893" target="_blank" rel="noopener">Zielgruppe / Testnutzer ↗</a> · <a href="https://console.cloud.google.com/apis/credentials/consent?project=689606502893" target="_blank" rel="noopener">Zustimmungsbildschirm (alte Ansicht) ↗</a></p>
    <div id="obbody"><button class="btn" id="obload">Zugriffe laden</button></div></div>`}
 function obRender(){
   const b=$('#obbody');if(!b)return;
