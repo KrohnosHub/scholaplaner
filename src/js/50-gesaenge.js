@@ -57,7 +57,8 @@ function drawGes(){
     const chg=r.name!==r.orig||r.nr!==r.onr;
     const artCell=()=>ro?esc(r.art):`<select class="cell-in" data-k="${esc(r.key)}" data-f="art" title="Art dieses eigenen Eintrags ändern">${artOpts(r.art)}</select>`;
     const ed=(k,v,w)=>ro?esc(v):`<input class="cell-in" style="min-width:${w}px" type="text" data-k="${esc(r.key)}" data-f="${k}" value="${esc(v)}">`;
-    const info=`${ntBlock(r)}${ro?'':` <button class="btn sm" data-nt="${esc(r.key)}" title="Notator-Datei aus Google Drive manuell verknüpfen">🔗 Datei</button>`} · ${chg?'urspr.: '+esc(stripCnt(r.orig))+(r.nr!==r.onr?' ('+esc(r.onr||'ohne Nr.')+')':'')+' · ':''}${esc(r.po)}${r.fe.length||r.fx?' · <span title="Feste, an denen der Gesang vorgesehen ist">Feste:</span> '+(r.fe.length?r.fe.map(x=>'<span class="pill">'+esc(x)+'</span>').join(' '):'<span class="muted">keine</span>')+(r.fx?' <span class="pill ok" title="manuell festgelegt – fliesst in neue Pläne ein">angepasst</span>':''):''}${ro?'':` <button class="btn sm" data-fe="${esc(r.key)}" title="Position und Feste bearbeiten">✎ Feste</button>`}`, dele=`${isDup(r)?'<span class="pill warn">ähnlich</span> ':''}<label class="chk"><input type="checkbox" data-k="${esc(r.key)}" data-f="hide" ${r.hide?'checked':''}> ${r.hide?'gelöscht – wiederherstellen':'löschen'}</label>`;
+    const noNt=r.art===ART_CHOR&&!ntParse(r.nt).length; /* Chor-Stücke: kein Notator-Link, solange keine Notator-Datei verknüpft ist */
+    const info=`${noNt?'':ntBlock(r)+(ro?'':` <button class="btn sm" data-nt="${esc(r.key)}" title="Notator-Datei aus Google Drive manuell verknüpfen">🔗 Datei</button>`)+' · '}${chg?'urspr.: '+esc(stripCnt(r.orig))+(r.nr!==r.onr?' ('+esc(r.onr||'ohne Nr.')+')':'')+' · ':''}${esc(r.po)}${r.fe.length||r.fx?' · <span title="Feste, an denen der Gesang vorgesehen ist">Feste:</span> '+(r.fe.length?r.fe.map(x=>'<span class="pill">'+esc(x)+'</span>').join(' '):'<span class="muted">keine</span>')+(r.fx?' <span class="pill ok" title="manuell festgelegt – fliesst in neue Pläne ein">angepasst</span>':''):''}${ro?'':` <button class="btn sm" data-fe="${esc(r.key)}" title="Position und Feste bearbeiten">✎ Feste</button>`}`, dele=`${isDup(r)?'<span class="pill warn">ähnlich</span> ':''}<label class="chk"><input type="checkbox" data-k="${esc(r.key)}" data-f="hide" ${r.hide?'checked':''}> ${r.hide?'gelöscht – wiederherstellen':'löschen'}</label>`;
     const cls=(r.hide?'hid':'')+(isDup(r)?' dup':'');
     const tr=`<tr class="${cls}"><td class="small muted">${artCell()}</td><td class="num">${ed('nr',r.nr,70)}</td><td>${ed('nm',r.name,220)}<div class="small muted">${info}</div></td><td>${f('cn')}</td><td>${f('yt')}</td>${canOrgan()?`<td>${f('on')}</td>`:''}<td class="small">${dele}</td><td class="num muted">${esc(r.cnt)}</td><td class="num muted">${esc(r.last)}</td></tr>`;
     const card=`<article class="gc ${cls}"><div class="gct"><span class="gcn">${ed('nr',r.nr,0)}</span><span class="gcm">${ed('nm',r.name,0)}</span></div><div class="small muted gci">${artCell()} · ${info}</div><div class="gcl"><div><span class="gcll">Choral</span>${f('cn')}</div><div><span class="gcll">YouTube</span>${f('yt')}</div>${canOrgan()?`<div><span class="gcll">Orgel</span>${f('on')}</div>`:''}</div><div class="gcf small">${dele}<span class="muted">${esc(r.cnt)}× · zuletzt ${esc(r.last||'–')}</span></div></article>`;
@@ -173,6 +174,7 @@ function editFeste(key){
 /* ---------- Abgleich Notator-Dateien (Google Drive) -> Register ---------- */
 const NT_FOLDER='144wHwMFQUFhNxcpun6CO9fXtewhFcLe3', PDF_FOLDER='1r8NqXs4D9bS_ZZf3lnwX5lFygIZm3Uhk';
 const TYPE_LAB={nt:'Notator',cn:'Choral-PDF',on:'Orgel-PDF'};
+const CHOR_FOLDER='1XRTtRyT4sAvJJtKthl2f-iXyHTp21h8A';
 const pdfType=t=>{const m=/^(.*?)[\s_(]*(choral|orgel)\)?\s*\.pdf$/i.exec(t||'');return m?{base:m[1].replace(/[\s_]+$/,''),type:/^c/i.test(m[2])?'cn':'on'}:null};
 const linksStr=l=>l.map(x=>(x.l?x.l.replace(/[;|]/g,' ')+'|':'')+x.u.replace(/;/g,'%3B')).join(' ; ');
 const fileUrl=id=>'https://drive.google.com/file/d/'+id+'/view';
@@ -222,13 +224,14 @@ async function driveSync(){
   const nfix=persistNorm(); toast((nfix?nfix+' Einträge bereinigt – ':'')+'Lese Notator- und PDF-Ablage in Google Drive …');
   let files=[];
   try{
-    for(const [folder,q,type] of [[NT_FOLDER,"name contains '.notator'",'nt'],[PDF_FOLDER,"mimeType = 'application/pdf'",'pdf']]){
+    for(const [folder,q,type] of [[NT_FOLDER,"name contains '.notator'",'nt'],[PDF_FOLDER,"mimeType = 'application/pdf'",'pdf'],[CHOR_FOLDER,"mimeType = 'application/pdf'",'chor']]){
       let tok;
       for(let i=0;i<20;i++){
         const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"'"+folder+"' in parents and trashed=false and "+q,pageSize:'100',fields:'nextPageToken,files(id,name)',...(tok?{pageToken:tok}:{})});
         const p=await (await GD.fetch(u,{},true)).json();
         (p.files||[]).forEach(f=>{const T=f.name||'';
           if(type==='nt'){if(/\.notator$/i.test(T))files.push({id:f.id,title:T,base:T.replace(/\.notator$/i,''),type:'nt'})}
+          else if(type==='chor'){const b=T.replace(/\.pdf$/i,'').replace(/[\s_(]*(choral)\)?$/i,'').replace(/[\s_]+$/,'');if(b)files.push({id:f.id,title:T,base:b,type:'cn'})}
           else{const pt=pdfType(T);if(pt)files.push({id:f.id,title:T,base:pt.base,type:pt.type})}});
         tok=p.nextPageToken; if(!tok) break}}
   }catch(e){
@@ -236,7 +239,7 @@ async function driveSync(){
   /* Dateien im Papierkorb dieser Ordner: Links darauf entfernen (schnell, 1–2 Abfragen je Ordner) */
   let removed=null;
   try{const bad=new Set();
-    for(const folder of [NT_FOLDER,PDF_FOLDER]){let tok;
+    for(const folder of [NT_FOLDER,PDF_FOLDER,CHOR_FOLDER]){let tok;
       for(let i=0;i<20;i++){const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"'"+folder+"' in parents and trashed=true",pageSize:'200',fields:'nextPageToken,files(id)',...(tok?{pageToken:tok}:{})});
         const p=await (await GD.fetch(u,{},true)).json();(p.files||[]).forEach(f=>bad.add(f.id));tok=p.nextPageToken;if(!tok)break}}
     const have=driveRefs();[...bad].forEach(id=>{if(!have.has(id))bad.delete(id)});
