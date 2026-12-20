@@ -57,12 +57,12 @@ async function obSet(email,lv,role,mail){
   return sent}
 const OB_URL=()=>location.origin+location.pathname;
 /* Ausführliche Einladung für den Mailentwurf (mailto = reiner Text; Mailprogramme machen die Adresse beim Senden meist klickbar) */
-const OB_MAIL_LANG=em=>`Du bist zum Schola-Planer St. Pelagiberg eingeladen – dort findest du Liederpläne, Scholaplanung und die Noten.
+const OB_MAIL_LANG=em=>`Du bist zum Schola-Planer St. Pelagiberg eingeladen – dort findest du die Übersicht aller Feste im Kirchenjahr mit den Liederplänen sowie Gesängen für die Schola inklusive Noten.
 
 So kommst du rein:
 1. Planer öffnen (Adresse bitte antippen bzw. in den Browser kopieren):
 ${OB_URL()}
-2. «Mit Google anmelden» – bitte mit ${em||'dieser E-Mail-Adresse'}. Beim ersten Mal erscheint «Google hat diese App nicht überprüft»: «Erweitert» → «Weiter».
+2. «Mit Google anmelden» – bitte mit ${em||'dieser E-Mail-Adresse'}. Beim ersten Mal erscheint eine Warnmeldung «Google hat diese App nicht überprüft» - dies bestätigen über «Erweitert» → «Weiter».
 3. Tipp: Seite als App ablegen – Android/Chrome: Menü ⋮ → «Zum Startbildschirm hinzufügen»; iPhone/Safari: Teilen → «Zum Home-Bildschirm».
 
 Wo finde ich was?
@@ -70,11 +70,11 @@ Wo finde ich was?
 • Termin: Plan des Tages (Liederplan bzw. Scholaplan) mit Links zu den Noten.
 • Gesänge (Choral): Register aller Gesänge mit Noten.
 • Liederbuch: alle Liednummern.
-• Verwaltung › Hilfe: kurze Erklärungen und «Offline-Noten» (Noten auf dem Gerät speichern, damit sie auch ohne Netz gehen).
+• Verwaltung › Hilfe: kurze Erklärungen und «Offline-Noten» (Noten auf dem Gerät speichern, damit sie auch ohne Netz verfügbar sind).
 
 Noten öffnen sich direkt in der App im Vollbild; oben rechts schliesst «✕ Schliessen».
 Wenn etwas nicht klappt, melde dich einfach bei mir.`;
-const OB_MAIL=()=>'Du bist zum Schola-Planer St. Pelagiberg eingeladen.\nPlaner öffnen: '+location.origin+location.pathname+'\nBitte mit diesem Google-Konto anmelden. Beim ersten Mal erscheint «Google hat diese App nicht überprüft»: «Erweitert» → «Weiter».';
+const OB_MAIL=()=>'Du bist zum Schola-Planer St. Pelagiberg eingeladen.\nPlaner öffnen: '+location.origin+location.pathname+'\nBitte mit diesem Google-Konto anmelden. Beim ersten Mal erscheint eine Warnmeldung «Google hat diese App nicht überprüft» - dies bestätigen über «Erweitert» → «Weiter».';
 /* Anleitung zum Onboarding (Build 86) */
 function onboardHelp(){
   return `<details class="card" id="obhelp"><summary><b>Anleitung: Mitgliedern Zugriff geben</b></summary>

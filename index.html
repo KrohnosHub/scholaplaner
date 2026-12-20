@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-mqyp6mbKzV1r5xg//wTUT9GQRqftyXtCq6r5KTKI5WE=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-ywoV1/+bL5H7cBaJV0l/7sZ+qb6j3Wz0CCPRBblhMFc=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 98 -->
+<!-- Build 99 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -289,7 +289,7 @@ body.sim{padding-bottom:64px}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 98</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 99</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -2402,12 +2402,12 @@ async function obSet(email,lv,role,mail){
   return sent}
 const OB_URL=()=>location.origin+location.pathname;
 /* Ausführliche Einladung für den Mailentwurf (mailto = reiner Text; Mailprogramme machen die Adresse beim Senden meist klickbar) */
-const OB_MAIL_LANG=em=>`Du bist zum Schola-Planer St. Pelagiberg eingeladen – dort findest du Liederpläne, Scholaplanung und die Noten.
+const OB_MAIL_LANG=em=>`Du bist zum Schola-Planer St. Pelagiberg eingeladen – dort findest du die Übersicht aller Feste im Kirchenjahr mit den Liederplänen sowie Gesängen für die Schola inklusive Noten.
 
 So kommst du rein:
 1. Planer öffnen (Adresse bitte antippen bzw. in den Browser kopieren):
 ${OB_URL()}
-2. «Mit Google anmelden» – bitte mit ${em||'dieser E-Mail-Adresse'}. Beim ersten Mal erscheint «Google hat diese App nicht überprüft»: «Erweitert» → «Weiter».
+2. «Mit Google anmelden» – bitte mit ${em||'dieser E-Mail-Adresse'}. Beim ersten Mal erscheint eine Warnmeldung «Google hat diese App nicht überprüft» - dies bestätigen über «Erweitert» → «Weiter».
 3. Tipp: Seite als App ablegen – Android/Chrome: Menü ⋮ → «Zum Startbildschirm hinzufügen»; iPhone/Safari: Teilen → «Zum Home-Bildschirm».
 
 Wo finde ich was?
@@ -2415,11 +2415,11 @@ Wo finde ich was?
 • Termin: Plan des Tages (Liederplan bzw. Scholaplan) mit Links zu den Noten.
 • Gesänge (Choral): Register aller Gesänge mit Noten.
 • Liederbuch: alle Liednummern.
-• Verwaltung › Hilfe: kurze Erklärungen und «Offline-Noten» (Noten auf dem Gerät speichern, damit sie auch ohne Netz gehen).
+• Verwaltung › Hilfe: kurze Erklärungen und «Offline-Noten» (Noten auf dem Gerät speichern, damit sie auch ohne Netz verfügbar sind).
 
 Noten öffnen sich direkt in der App im Vollbild; oben rechts schliesst «✕ Schliessen».
 Wenn etwas nicht klappt, melde dich einfach bei mir.`;
-const OB_MAIL=()=>'Du bist zum Schola-Planer St. Pelagiberg eingeladen.\nPlaner öffnen: '+location.origin+location.pathname+'\nBitte mit diesem Google-Konto anmelden. Beim ersten Mal erscheint «Google hat diese App nicht überprüft»: «Erweitert» → «Weiter».';
+const OB_MAIL=()=>'Du bist zum Schola-Planer St. Pelagiberg eingeladen.\nPlaner öffnen: '+location.origin+location.pathname+'\nBitte mit diesem Google-Konto anmelden. Beim ersten Mal erscheint eine Warnmeldung «Google hat diese App nicht überprüft» - dies bestätigen über «Erweitert» → «Weiter».';
 /* Anleitung zum Onboarding (Build 86) */
 function onboardHelp(){
   return `<details class="card" id="obhelp"><summary><b>Anleitung: Mitgliedern Zugriff geben</b></summary>
