@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-FIRDUiCFbCsrD5Dj1ioqik9TZDP6NCTNCBALed4uRuU=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-K/XJHpznBQn2cvsijolgDXxb4Be2kjNWHprUBIADF5U=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 93 -->
+<!-- Build 94 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -262,6 +262,17 @@ body[data-gv="cards"] #rcards+.tw{display:none}
 .net.off{color:var(--bad);background:var(--bad-bg)}
 @media (max-width:560px){.net{font-size:11px;padding:2px 7px 2px 6px}.net i{width:7px;height:7px}}
 
+/* PDF-Viewer (Build 94) */
+#pv{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;background:#c9ccd4}
+#pv .pvh{display:flex;align-items:center;gap:10px;padding:max(env(safe-area-inset-top,0px),8px) 12px 8px;background:#fff;color:#111;border-bottom:3px solid #2b3a67}
+#pv .pvt{flex:1;min-width:0;font:700 18px var(--f-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pv .pvz{display:flex;gap:6px}
+#pv .btn{padding:12px 16px;font-size:20px;min-width:48px;min-height:48px}
+#pv .pvx{background:#2b3a67;color:#fff;border-color:#2b3a67;font-weight:700}
+#pv .pvb{flex:1;overflow:auto;padding:8px;text-align:center;touch-action:pan-x pan-y pinch-zoom}
+#pv .pvb canvas{display:block;margin:0 auto 10px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.35)}
+#pv .pvmsg{font-size:18px;color:#333;margin-top:30px}
+
 #login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10000}
 #login[hidden]{display:none}
 #login .box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px;max-width:420px;width:100%}
@@ -274,7 +285,7 @@ body[data-gv="cards"] #rcards+.tw{display:none}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 93</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 94</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -2082,7 +2093,7 @@ function viewVerw(){
   let body='';
   if(cur==='arch') body=viewArch()+`<div style="height:18px"></div>`+viewAbg()+vdZu();
   else if(cur==='pruef') body=viewChk()+vdSammel();
-  else if(cur==='daten') body=`<div class="grid2"><div>${vdStand()}${verlaufCard()}</div><div>${offlineCard()}${altCard()}${kjCard()}</div></div>`;
+  else if(cur==='daten') body=`<div class="grid2"><div>${vdStand()}${verlaufCard()}</div><div>${offlineCard()}${pvCard()}${altCard()}${kjCard()}</div></div>`;
   else if(cur==='mitgl') body=onboardCard()+(READONLY?'':onboardHelp());
   else body=`<div class="grid2"><div>${vdHilfe()}${READONLY?offlineCard():''}</div><div>${vdLuecken()}</div></div>`;
   return nav+body;
@@ -2092,7 +2103,7 @@ function bindVerw(){
   const cur=vsCur();
   if(cur==='arch'){bindArch();bindAbg()}
   else if(cur==='pruef'){bindChk();bindDaten()}
-  else{bindDaten();bindAlt()}
+  else{bindDaten();bindAlt();bindPv()}
 }
 function bindDaten(){
   const lnb=$('#lnksplit'); if(lnb) lnb.onclick=async()=>{lnb.disabled=true;try{await linkFolderFiles($('#lnkres'))}catch(e){$('#lnkres').innerHTML+='<b style="color:#a8322d">Fehler: '+esc(e&&e.message||e)+'</b>'}lnb.disabled=false};
@@ -2455,6 +2466,70 @@ function bindOnboard(){
     if(!confirm((r?'Zugriff auf «'+{lit:'Liturgie',pl:'Planer',nt:'Notator'}[k]+'» für '+em+' ändern auf: '+OB_ROLE[r]:'Zugriff auf «'+{lit:'Liturgie',pl:'Planer',nt:'Notator'}[k]+'» für '+em+' entfernen')+'?')){await reload();return}
     try{await obSet(em,k,r);say('Gespeichert.');await reload()}catch(err){say('Fehler: '+(err&&err.message||err));await reload()}};
 }
+/* --- Eigener PDF-Viewer (Build 94): Noten-PDFs aus Drive/Offline-Kopie im Planer anzeigen.
+   Kein Drive-App-Popup, Vollbild, gut sichtbare Leiste mit Titel und grossem «Schliessen». Fallback: Link normal öffnen. --- */
+const PDFJS_BASE='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const PV={doc:null,zoom:1,gen:0,title:''};
+let _pvLib=null;
+function pvLib(){
+  if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);
+  return _pvLib||(_pvLib=new Promise((res,rej)=>{
+    const s=document.createElement('script');s.src=PDFJS_BASE+'pdf.min.js';
+    s.onload=()=>{if(!window.pdfjsLib){_pvLib=null;return rej(new Error('PDF-Bibliothek fehlt'))}window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+'pdf.worker.min.js';res(window.pdfjsLib)};
+    s.onerror=()=>{_pvLib=null;rej(new Error('PDF-Bibliothek nicht erreichbar (offline?)'))};
+    document.head.appendChild(s)}))}
+async function pvBytes(id){
+  const b=await idbGet('pdf:'+id);
+  if(b&&b.size)return await b.arrayBuffer();
+  const r=await GD.fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{},false);
+  return await r.arrayBuffer()}
+const pvIsOpen=()=>!!document.getElementById('pv');
+function pvHide(){
+  const el=document.getElementById('pv');if(el)el.remove();
+  PV.gen++;if(PV.doc){try{PV.doc.destroy()}catch(e){}PV.doc=null}
+  document.body.style.overflow=$('#pm')?'hidden':'';
+  try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen()}catch(e){}}
+function pvClose(){if(history.state&&history.state.pv){history.back();return}pvHide()}
+async function pvRender(){
+  const my=++PV.gen,box=$('#pvb');if(!box||!PV.doc)return;
+  box.innerHTML='';const w=Math.max(200,box.clientWidth-16),dpr=Math.min(window.devicePixelRatio||1,2.5);
+  for(let i=1;i<=PV.doc.numPages;i++){
+    const pg=await PV.doc.getPage(i);if(my!==PV.gen)return;
+    const v0=pg.getViewport({scale:1}),cssW=w*PV.zoom,sc=cssW/v0.width,vp=pg.getViewport({scale:sc*dpr});
+    const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
+    c.style.width=cssW+'px';c.style.height=(vp.height/dpr)+'px';box.appendChild(c);
+    await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}}
+async function pvOpen(id,title,url){
+  const fallback=()=>{if(url)window.open(url,'_blank','noopener')};
+  let el=document.getElementById('pv');if(el)el.remove();
+  el=document.createElement('div');el.id='pv';
+  el.innerHTML=`<div class="pvh"><div class="pvt" id="pvt"></div><div class="pvz"><button class="btn" id="pvm" aria-label="Verkleinern">−</button><button class="btn" id="pvw" aria-label="Breite anpassen">↔</button><button class="btn" id="pvp" aria-label="Vergrössern">+</button></div><button class="btn pvx" id="pvx">✕ Schliessen</button></div><div class="pvb" id="pvb"><p class="pvmsg" id="pvmsg">Lade …</p></div>`;
+  $('#pvt',el).textContent=title||'PDF';
+  document.body.appendChild(el);document.body.style.overflow='hidden';PV.zoom=1;PV.title=title||'';
+  try{history.pushState({pv:1},'')}catch(e){}
+  try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}
+  $('#pvx',el).onclick=pvClose;
+  const zoom=z=>{PV.zoom=Math.min(4,Math.max(.5,z));pvRender()};
+  $('#pvm',el).onclick=()=>zoom(PV.zoom-.25);$('#pvp',el).onclick=()=>zoom(PV.zoom+.25);$('#pvw',el).onclick=()=>zoom(1);
+  try{
+    const [lib,buf]=await Promise.all([pvLib(),pvBytes(id)]);
+    if(!document.getElementById('pv')||document.getElementById('pv')!==el)return;
+    if(String.fromCharCode(...new Uint8Array(buf.slice(0,5)))!=='%PDF-')throw new Error('keine PDF-Datei');
+    PV.doc=await lib.getDocument({data:buf,isEvalSupported:false}).promise;
+    await pvRender()
+  }catch(e){
+    console.warn('pdf-viewer',e);
+    if(document.getElementById('pv')===el){pvHide();try{if(history.state&&history.state.pv)history.back()}catch(x){}}
+    toast('PDF nicht im Planer anzeigbar ('+(e&&e.message||e)+') – öffne in Drive');fallback()}}
+document.addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||LS.get('sp.pdfv',true)===false)return;
+  const a=e.target.closest&&e.target.closest('a.l1,a.pmb');if(!a)return;
+  const id=a.dataset.id||driveId(a.getAttribute('href'));if(!id)return;
+  e.preventDefault();pvOpen(id,(a.textContent||'').replace(/\s*✓\s*$/,'').trim(),a.dataset.off?'':a.getAttribute('href'))});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pvIsOpen()){e.stopImmediatePropagation();pvClose()}},true);
+window.addEventListener('popstate',()=>{if(pvIsOpen())pvHide()});
+function pvCard(){return `<div class="card"><h2>PDF-Ansicht</h2><label class="small"><input type="checkbox" id="pvon" ${LS.get('sp.pdfv',true)===false?'':'checked'}> Noten-PDFs im Planer anzeigen (Vollbild, ohne Drive-App)</label><p class="small muted">Aus: Links öffnen wie bisher in Drive.</p></div>`}
+function bindPv(){const c=$('#pvon');if(c)c.onchange=()=>LS.set('sp.pdfv',c.checked)}
 /* ---------- Globale Suche: Termine, Gesänge, Liederbuch, Pläne (Titel und Plan-Zeilen) ---------- */
 function gsSearch(qs){
   const q=norm(qs.trim());if(q.length<2)return [];
@@ -2529,7 +2604,7 @@ async function offlineClear(){const h=LS.get('sp.off',[]);for(const id of h)awai
 async function offlineLinks(root){
   const have=new Set(LS.get('sp.off',[]));if(!have.size)return;
   for(const a of root.querySelectorAll('a[href]')){const id=driveId(a.getAttribute('href'));if(!id||!have.has(id))continue;
-    const b=await idbGet('pdf:'+id);if(b&&b.size){a.href=URL.createObjectURL(b.type?b:new Blob([b],{type:'application/pdf'}));a.dataset.off='1';a.textContent+=' ✓'}}}
+    const b=await idbGet('pdf:'+id);if(b&&b.size){a.href=URL.createObjectURL(b.type?b:new Blob([b],{type:'application/pdf'}));a.dataset.off='1';a.dataset.id=id;a.textContent+=' ✓'}}}
 function offlineStatusText(){const n=LS.get('sp.off',[]).length,ms=LS.get('sp.offms',0),mb=LS.get('sp.offmb',0),nt=LS.get('sp.needNt',[]).length;
   return n||nt?`${n} Noten-PDFs (${mb} MB) und ${nt} Notator-Dateien eingeplant · Stand ${ms?fmtDT(ms):'–'}`:'Noch nichts gespeichert.'}
 function offlineStatus(){const e=$('#offst');if(e)e.textContent=offlineStatusText()}

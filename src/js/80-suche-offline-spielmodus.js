@@ -72,7 +72,7 @@ async function offlineClear(){const h=LS.get('sp.off',[]);for(const id of h)awai
 async function offlineLinks(root){
   const have=new Set(LS.get('sp.off',[]));if(!have.size)return;
   for(const a of root.querySelectorAll('a[href]')){const id=driveId(a.getAttribute('href'));if(!id||!have.has(id))continue;
-    const b=await idbGet('pdf:'+id);if(b&&b.size){a.href=URL.createObjectURL(b.type?b:new Blob([b],{type:'application/pdf'}));a.dataset.off='1';a.textContent+=' ✓'}}}
+    const b=await idbGet('pdf:'+id);if(b&&b.size){a.href=URL.createObjectURL(b.type?b:new Blob([b],{type:'application/pdf'}));a.dataset.off='1';a.dataset.id=id;a.textContent+=' ✓'}}}
 function offlineStatusText(){const n=LS.get('sp.off',[]).length,ms=LS.get('sp.offms',0),mb=LS.get('sp.offmb',0),nt=LS.get('sp.needNt',[]).length;
   return n||nt?`${n} Noten-PDFs (${mb} MB) und ${nt} Notator-Dateien eingeplant · Stand ${ms?fmtDT(ms):'–'}`:'Noch nichts gespeichert.'}
 function offlineStatus(){const e=$('#offst');if(e)e.textContent=offlineStatusText()}
