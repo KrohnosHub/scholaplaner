@@ -50,14 +50,17 @@ async function offlinePack(log,quiet){
   const w=offlineWant(),ids=w.pdf;let ok=0,skip=0,fail=0,bytes=0,i=0;
   /* Liste der Notator-Dateien für Notator (gleiche Origin, gleicher localStorage) */
   LS.set('sp.needNt',[...w.nt].map(([id,t])=>({id,t})));
-  const have=new Set(LS.get('sp.off',[]));
+  const have=new Set(LS.get('sp.off',[])),mods=LS.get('sp.offmod',{});
   for(const [id,nm] of ids){i++;log(`Lade ${i}/${ids.size}: ${nm} …`);
-    try{if(have.has(id)&&await idbGet('pdf:'+id)){skip++;continue}
+    try{
+      /* Build 105: geänderte Dateien neu laden (früher blieb eine ersetzte PDF-Datei mit gleicher ID für immer in der alten Fassung) */
+      let mt='';try{mt=(await (await GD.fetch('https://www.googleapis.com/drive/v3/files/'+id+'?fields=modifiedTime',{},false)).json()).modifiedTime||''}catch(e){}
+      if(have.has(id)&&await idbGet('pdf:'+id)&&(!mt||mods[id]===mt)){skip++;continue}
       const r=await GD.fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{},false);const b=await r.blob();
-      await idbSet('pdf:'+id,b);have.add(id);bytes+=b.size;ok++}catch(e){fail++;console.warn('offline',id,e)}}
+      await idbSet('pdf:'+id,b);have.add(id);if(mt)mods[id]=mt;bytes+=b.size;ok++}catch(e){fail++;console.warn('offline',id,e)}}
   let del=0;if(ids.size)for(const id of [...have]){if(!ids.has(id)){await idbSet('pdf:'+id,null);have.delete(id);del++}}
   let mb=0;for(const id of have){const b=await idbGet('pdf:'+id);if(b&&b.size)mb+=b.size}
-  LS.set('sp.off',[...have]);LS.set('sp.offms',Date.now());LS.set('sp.offmb',+(mb/1048576).toFixed(1));
+  LS.set('sp.off',[...have]);LS.set('sp.offmod',mods);LS.set('sp.offms',Date.now());LS.set('sp.offmb',+(mb/1048576).toFixed(1));
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   return {n:ids.size,nt:w.nt.size,ok,skip,fail,del,mb:(bytes/1048576).toFixed(1)}
   }finally{_offBusy=false}}

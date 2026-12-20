@@ -145,6 +145,14 @@ function regFixes(say){
     setNm(g,'Gaudeamus... sanctorum omnium');
     const lc=parseLinks(cur(g).cn||''),x=lc.find(y=>y.u.includes('18KCl-rAaPXHV46nr7TL6U2DAJFSx-2iy'));if(x&&cleanLab(x.l)!==cleanLab('Choral')){x.l='Choral';ob(g).cn=lnkStr(lc);put(g)}
     const y=lc.find(z=>z.u.includes('16sshn07UU6ZXIb0vWdD9A0aN6cJ-Synn'));if(y&&cleanLab(y.l)!==cleanLab('Choral (aus Sammel-PDF)')){y.l='Choral (aus Sammel-PDF)';ob(g).cn=lnkStr(lc);put(g)}}
+  /* Messe XVII (Build 105): Kyrie = 2. Fassung (Standard), Agnus-Orgelnoten ohne Teilbezeichnung zugeordnet; einmal je Gerät */
+  if(!LS.get('sp.fixXVII',false)&&window._pulled){const x=REG().find(y=>y.key==='Ordinarium / Credo / Asperges|SR 423|Messe XVII');
+    if(x){const K2='Kyrie (2. Fassung)',srt=(r,f)=>{r=cur(r);const o=ob(r),a=lnkStr(sortParts(parseLinks(r[f]||'')));if(a!==lnkStr(parseLinks(r[f]||''))){o[f]=a;put(r)}};
+      addL(x,'cn','1ZO7Ydl4LZLDimJjz-ooi1oIgYmJ_NDkC',K2);
+      addL(x,'on','1C7BAH2m-0TchVdQV-t60m-1A6PG2xJVW',K2);
+      addL(x,'on','1VO57b2VSrUmQcc0LiGgDueP-O2hKGxL3','Agnus Dei');delL(x,'on','1JZ2Zq2871I50kNnTdTJVRiSrburCS-U4');
+      addL(x,'nt','1oUOQeBkEE2uDvuFm88PAPGPYAjG1ljwe',K2);addL(x,'nt','1D7B9GehDr0fVhBB5skmH43HBLGrG5hqE','Kyrie (1. Fassung)');
+      ['cn','on','nt'].forEach(f=>srt(x,f));LS.set('sp.fixXVII',true);say('Messe XVII: Links bereinigt')}}
   /* Allerheiligen: nur dort getaggte Gesänge als feste Zuordnung (Override) führen, damit sie im Schola-Reiter / bei neuen Plänen erscheinen */
   REG().filter(x=>x.art===A&&!x.hide&&!x.fx&&x.fe.length===1&&x.fe[0]==='Allerheiligen (1.11.)').forEach(x=>{ob(x).fe=['Allerheiligen (1.11.)'];put(x);say('Allerheiligen zugeordnet: '+x.name)});
   /* gespeicherte Pläne: alter Gaudeamus-Titel */

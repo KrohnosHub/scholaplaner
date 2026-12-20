@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-iuIPT0JMN0FU8iOeb0qj1KLBeZoE9PIif5565HxCVTI=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-M2JvLmzRvUE8L+MKf/Vii59CfUwz81sq7Q0Wu8tUgfo=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 104 -->
+<!-- Build 105 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -311,7 +311,7 @@ body.sim{padding-bottom:64px}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 104</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 105</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -881,7 +881,7 @@ async function altLoad(force){
       const j=await (await GD.fetch(u,{},false)).json();(j.files||[]).forEach(f=>ids.push(f.id));tok=j.nextPageToken||''}while(tok);
     const ch=ids.length!==ALT_IDS.size||ids.some(i=>!ALT_IDS.has(i));
     ALT_IDS=new Set(ids);LS.set('sp.altids',ids);LS.set('sp.altt',Date.now());return ch}catch(e){ALT_ERR=String(e&&e.message||e);console.warn('altLoad',e);return false}}
-const linksFor=(s,pos)=>{const l=parseLinks(s).filter(altVis),pp=partOf(pos);if(!pp)return l;if(!l.some(x=>partOf(x.l)))return l;return l.filter(x=>!partOf(x.l)||partOf(x.l)===pp)};
+const linksFor=(s,pos)=>{const l=parseLinks(s).filter(altVis),pp=partOf(pos);if(!pp)return l;if(!l.some(x=>partOf(x.l)))return l;const own=l.filter(x=>partOf(x.l)===pp);return own.length?own:l.filter(x=>!partOf(x.l))}; /* Build 105: hat ein Messteil eigene Links, gelten nur diese – unbezeichnete Links erscheinen nur bei Teilen ohne eigenen Link */
 
 /* ---- Notator-Dateien (nt) und Link-Bereinigung ---- */
 const ntMid=u=>{const m=/\/d\/([\w-]{15,})|[?&]id=([\w-]{15,})|^([\w-]{25,})$/.exec(String(u||'').trim());return m&&(m[1]||m[2]||m[3])};
@@ -2002,6 +2002,14 @@ function regFixes(say){
     setNm(g,'Gaudeamus... sanctorum omnium');
     const lc=parseLinks(cur(g).cn||''),x=lc.find(y=>y.u.includes('18KCl-rAaPXHV46nr7TL6U2DAJFSx-2iy'));if(x&&cleanLab(x.l)!==cleanLab('Choral')){x.l='Choral';ob(g).cn=lnkStr(lc);put(g)}
     const y=lc.find(z=>z.u.includes('16sshn07UU6ZXIb0vWdD9A0aN6cJ-Synn'));if(y&&cleanLab(y.l)!==cleanLab('Choral (aus Sammel-PDF)')){y.l='Choral (aus Sammel-PDF)';ob(g).cn=lnkStr(lc);put(g)}}
+  /* Messe XVII (Build 105): Kyrie = 2. Fassung (Standard), Agnus-Orgelnoten ohne Teilbezeichnung zugeordnet; einmal je Gerät */
+  if(!LS.get('sp.fixXVII',false)&&window._pulled){const x=REG().find(y=>y.key==='Ordinarium / Credo / Asperges|SR 423|Messe XVII');
+    if(x){const K2='Kyrie (2. Fassung)',srt=(r,f)=>{r=cur(r);const o=ob(r),a=lnkStr(sortParts(parseLinks(r[f]||'')));if(a!==lnkStr(parseLinks(r[f]||''))){o[f]=a;put(r)}};
+      addL(x,'cn','1ZO7Ydl4LZLDimJjz-ooi1oIgYmJ_NDkC',K2);
+      addL(x,'on','1C7BAH2m-0TchVdQV-t60m-1A6PG2xJVW',K2);
+      addL(x,'on','1VO57b2VSrUmQcc0LiGgDueP-O2hKGxL3','Agnus Dei');delL(x,'on','1JZ2Zq2871I50kNnTdTJVRiSrburCS-U4');
+      addL(x,'nt','1oUOQeBkEE2uDvuFm88PAPGPYAjG1ljwe',K2);addL(x,'nt','1D7B9GehDr0fVhBB5skmH43HBLGrG5hqE','Kyrie (1. Fassung)');
+      ['cn','on','nt'].forEach(f=>srt(x,f));LS.set('sp.fixXVII',true);say('Messe XVII: Links bereinigt')}}
   /* Allerheiligen: nur dort getaggte Gesänge als feste Zuordnung (Override) führen, damit sie im Schola-Reiter / bei neuen Plänen erscheinen */
   REG().filter(x=>x.art===A&&!x.hide&&!x.fx&&x.fe.length===1&&x.fe[0]==='Allerheiligen (1.11.)').forEach(x=>{ob(x).fe=['Allerheiligen (1.11.)'];put(x);say('Allerheiligen zugeordnet: '+x.name)});
   /* gespeicherte Pläne: alter Gaudeamus-Titel */
@@ -2777,14 +2785,17 @@ async function offlinePack(log,quiet){
   const w=offlineWant(),ids=w.pdf;let ok=0,skip=0,fail=0,bytes=0,i=0;
   /* Liste der Notator-Dateien für Notator (gleiche Origin, gleicher localStorage) */
   LS.set('sp.needNt',[...w.nt].map(([id,t])=>({id,t})));
-  const have=new Set(LS.get('sp.off',[]));
+  const have=new Set(LS.get('sp.off',[])),mods=LS.get('sp.offmod',{});
   for(const [id,nm] of ids){i++;log(`Lade ${i}/${ids.size}: ${nm} …`);
-    try{if(have.has(id)&&await idbGet('pdf:'+id)){skip++;continue}
+    try{
+      /* Build 105: geänderte Dateien neu laden (früher blieb eine ersetzte PDF-Datei mit gleicher ID für immer in der alten Fassung) */
+      let mt='';try{mt=(await (await GD.fetch('https://www.googleapis.com/drive/v3/files/'+id+'?fields=modifiedTime',{},false)).json()).modifiedTime||''}catch(e){}
+      if(have.has(id)&&await idbGet('pdf:'+id)&&(!mt||mods[id]===mt)){skip++;continue}
       const r=await GD.fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{},false);const b=await r.blob();
-      await idbSet('pdf:'+id,b);have.add(id);bytes+=b.size;ok++}catch(e){fail++;console.warn('offline',id,e)}}
+      await idbSet('pdf:'+id,b);have.add(id);if(mt)mods[id]=mt;bytes+=b.size;ok++}catch(e){fail++;console.warn('offline',id,e)}}
   let del=0;if(ids.size)for(const id of [...have]){if(!ids.has(id)){await idbSet('pdf:'+id,null);have.delete(id);del++}}
   let mb=0;for(const id of have){const b=await idbGet('pdf:'+id);if(b&&b.size)mb+=b.size}
-  LS.set('sp.off',[...have]);LS.set('sp.offms',Date.now());LS.set('sp.offmb',+(mb/1048576).toFixed(1));
+  LS.set('sp.off',[...have]);LS.set('sp.offmod',mods);LS.set('sp.offms',Date.now());LS.set('sp.offmb',+(mb/1048576).toFixed(1));
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   return {n:ids.size,nt:w.nt.size,ok,skip,fail,del,mb:(bytes/1048576).toFixed(1)}
   }finally{_offBusy=false}}

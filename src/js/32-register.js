@@ -34,7 +34,7 @@ async function altLoad(force){
       const j=await (await GD.fetch(u,{},false)).json();(j.files||[]).forEach(f=>ids.push(f.id));tok=j.nextPageToken||''}while(tok);
     const ch=ids.length!==ALT_IDS.size||ids.some(i=>!ALT_IDS.has(i));
     ALT_IDS=new Set(ids);LS.set('sp.altids',ids);LS.set('sp.altt',Date.now());return ch}catch(e){ALT_ERR=String(e&&e.message||e);console.warn('altLoad',e);return false}}
-const linksFor=(s,pos)=>{const l=parseLinks(s).filter(altVis),pp=partOf(pos);if(!pp)return l;if(!l.some(x=>partOf(x.l)))return l;return l.filter(x=>!partOf(x.l)||partOf(x.l)===pp)};
+const linksFor=(s,pos)=>{const l=parseLinks(s).filter(altVis),pp=partOf(pos);if(!pp)return l;if(!l.some(x=>partOf(x.l)))return l;const own=l.filter(x=>partOf(x.l)===pp);return own.length?own:l.filter(x=>!partOf(x.l))}; /* Build 105: hat ein Messteil eigene Links, gelten nur diese – unbezeichnete Links erscheinen nur bei Teilen ohne eigenen Link */
 
 /* ---- Notator-Dateien (nt) und Link-Bereinigung ---- */
 const ntMid=u=>{const m=/\/d\/([\w-]{15,})|[?&]id=([\w-]{15,})|^([\w-]{25,})$/.exec(String(u||'').trim());return m&&(m[1]||m[2]||m[3])};
