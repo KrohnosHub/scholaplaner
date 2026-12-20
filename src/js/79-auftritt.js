@@ -31,10 +31,10 @@ async function auRender(it,fl){
     const [lib,buf]=await Promise.all([pvLib(),auBytes(id)]);if(my!==AU.gen)return;
     if(String.fromCharCode(...new Uint8Array(buf.slice(0,5)))!=='%PDF-'){fail('Keine PDF-Datei.');return}
     const doc=await lib.getDocument({data:buf,isEvalSupported:false}).promise;if(my!==AU.gen){doc.destroy();return}
-    box.innerHTML='';const w=Math.max(200,box.clientWidth-16),dpr=Math.min(window.devicePixelRatio||1,2.5);
+    box.innerHTML='';const w=Math.max(200,box.clientWidth-16),hh=Math.max(200,box.clientHeight-20),dpr=Math.min(window.devicePixelRatio||1,2.5);
     for(let n=1;n<=doc.numPages;n++){
       const pg=await doc.getPage(n);if(my!==AU.gen){doc.destroy();return}
-      const v0=pg.getViewport({scale:1}),cssW=w*AU.zoom,sc=cssW/v0.width,vp=pg.getViewport({scale:sc*dpr});
+      const v0=pg.getViewport({scale:1}),fit=Math.min(w/v0.width,hh/v0.height),sc=fit*AU.zoom,cssW=v0.width*sc,vp=pg.getViewport({scale:sc*dpr});
       const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
       c.style.width=cssW+'px';c.style.height=(vp.height/dpr)+'px';box.appendChild(c);
       await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
@@ -71,7 +71,7 @@ function playOpen(key){
   el=document.createElement('div');el.id='au';
   el.innerHTML=`<div class="auh"><button class="btn pvx" id="aux">✕ Schliessen</button><div class="aut" id="aut"></div>
     ${canOrgan()?`<span class="aum" id="aum"><button class="btn" data-m="on">Orgel</button><button class="btn" data-m="cn">Choral</button></span>`:''}
-    <span class="auz"><button class="btn" id="aum1" aria-label="Verkleinern">−</button><button class="btn" id="auw" aria-label="Breite anpassen">↔</button><button class="btn" id="aup1" aria-label="Vergrössern">+</button><button class="btn" id="aulb">≡ Ablauf</button></span></div>
+    <span class="auz"><button class="btn" id="aum1" aria-label="Verkleinern">−</button><button class="btn" id="auw" aria-label="Ganze Seite">⤢</button><button class="btn" id="aup1" aria-label="Vergrössern">+</button><button class="btn" id="aulb">≡ Ablauf</button></span></div>
     <div class="aui" id="aui"></div><div class="aub" id="aub"></div>
     <div class="auf"><button class="aun" id="aup"></button><button class="aun" id="aun"></button></div><div class="aul" id="aul" hidden></div>`;
   document.body.appendChild(el);document.body.style.overflow='hidden';

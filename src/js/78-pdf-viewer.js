@@ -24,10 +24,10 @@ function pvHide(){
 function pvClose(){if(history.state&&history.state.pv){history.back();return}pvHide()}
 async function pvRender(){
   const my=++PV.gen,box=$('#pvb');if(!box||!PV.doc)return;
-  box.innerHTML='';const w=Math.max(200,box.clientWidth-16),dpr=Math.min(window.devicePixelRatio||1,2.5);
+  box.innerHTML='';const w=Math.max(200,box.clientWidth-16),hh=Math.max(200,box.clientHeight-20),dpr=Math.min(window.devicePixelRatio||1,2.5);
   for(let i=1;i<=PV.doc.numPages;i++){
     const pg=await PV.doc.getPage(i);if(my!==PV.gen)return;
-    const v0=pg.getViewport({scale:1}),cssW=w*PV.zoom,sc=cssW/v0.width,vp=pg.getViewport({scale:sc*dpr});
+    const v0=pg.getViewport({scale:1}),fit=Math.min(w/v0.width,hh/v0.height),sc=fit*PV.zoom,cssW=v0.width*sc,vp=pg.getViewport({scale:sc*dpr});
     const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
     c.style.width=cssW+'px';c.style.height=(vp.height/dpr)+'px';box.appendChild(c);
     await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}}
@@ -35,7 +35,7 @@ async function pvOpen(id,title,url){
   const fallback=()=>{if(url)window.open(url,'_blank','noopener')};
   let el=document.getElementById('pv');if(el)el.remove();
   el=document.createElement('div');el.id='pv';
-  el.innerHTML=`<div class="pvh"><div class="pvt" id="pvt"></div><div class="pvz"><button class="btn" id="pvm" aria-label="Verkleinern">−</button><button class="btn" id="pvw" aria-label="Breite anpassen">↔</button><button class="btn" id="pvp" aria-label="Vergrössern">+</button></div><button class="btn pvx" id="pvx">✕ Schliessen</button></div><div class="pvb" id="pvb"><p class="pvmsg" id="pvmsg">Lade …</p></div>`;
+  el.innerHTML=`<div class="pvh"><div class="pvt" id="pvt"></div><div class="pvz"><button class="btn" id="pvm" aria-label="Verkleinern">−</button><button class="btn" id="pvw" aria-label="Ganze Seite">⤢</button><button class="btn" id="pvp" aria-label="Vergrössern">+</button></div><button class="btn pvx" id="pvx">✕ Schliessen</button></div><div class="pvb" id="pvb"><p class="pvmsg" id="pvmsg">Lade …</p></div>`;
   $('#pvt',el).textContent=title||'PDF';
   document.body.appendChild(el);document.body.style.overflow='hidden';PV.zoom=1;PV.title=title||'';
   try{history.pushState({pv:1},'')}catch(e){}
