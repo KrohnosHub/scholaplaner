@@ -25,14 +25,15 @@ let ALT_IDS=new Set(LS.get('sp.altids',[]));
 const isAlt=u=>{const id=ntMid(u);return !!id&&ALT_IDS.has(id)};
 const altOn=()=>!!S.alt;
 const altVis=x=>altOn()||!isAlt(x.u);
+let ALT_ERR='';
 async function altLoad(force){
-  try{if(!GD.cached())return false;
+  try{ALT_ERR='';if(!GD.cached()){ALT_ERR='nicht angemeldet';return false}
     if(!force&&Date.now()-LS.get('sp.altt',0)<6*36e5)return false;
     const ids=[];let tok='';
     do{const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"'"+ALT_FOLDER+"' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'",fields:'nextPageToken,files(id)',pageSize:'1000',...(tok?{pageToken:tok}:{})});
       const j=await (await GD.fetch(u,{},false)).json();(j.files||[]).forEach(f=>ids.push(f.id));tok=j.nextPageToken||''}while(tok);
     const ch=ids.length!==ALT_IDS.size||ids.some(i=>!ALT_IDS.has(i));
-    ALT_IDS=new Set(ids);LS.set('sp.altids',ids);LS.set('sp.altt',Date.now());return ch}catch(e){console.warn('altLoad',e);return false}}
+    ALT_IDS=new Set(ids);LS.set('sp.altids',ids);LS.set('sp.altt',Date.now());return ch}catch(e){ALT_ERR=String(e&&e.message||e);console.warn('altLoad',e);return false}}
 const linksFor=(s,pos)=>{const l=parseLinks(s).filter(altVis),pp=partOf(pos);if(!pp)return l;if(!l.some(x=>partOf(x.l)))return l;return l.filter(x=>!partOf(x.l)||partOf(x.l)===pp)};
 
 /* ---- Notator-Dateien (nt) und Link-Bereinigung ---- */
@@ -82,3 +83,12 @@ const ntUrl=(n,c,pos)=>{const t=encodeURIComponent(ntTitle(n));
     if(pp&&l.some(y=>partOf(y.l)))return 'https://krohnoshub.github.io/notator/#song='+encodeURIComponent(ntTitle(n)+' – '+NT_PART_NAME[pp])}
   return 'https://krohnoshub.github.io/notator/#song='+t};
 const regPut=k=>{const o=S.reg[k]||{};dbPut('register',k,{cn:o.cn||'',yt:o.yt||'',on:o.on||'',nm:o.nm||'',nr:o.nr||'',nrs:!!o.nrs,hide:!!o.hide,fe:Array.isArray(o.fe)?JSON.stringify(o.fe):'',po:o.po||'',nt:o.nt||''})};
+
+/* Karte «Alte Versionen» (Verwaltung › Daten & Sicherung): zeigt, was erkannt wurde, damit man es prüfen kann */
+function altCard(){
+  const n=ALT_IDS.size,t=LS.get('sp.altt',0);let used=0;
+  try{REG().forEach(r=>['cn','on'].forEach(k=>parseLinks(r[k]).forEach(x=>{if(isAlt(x.u))used++})))}catch(e){}
+  return `<div class="card"><h2>Alte Versionen</h2><p class="small">Dateien direkt im Drive-Ordner «alt» gelten als «alt» (Zusatz « (alt)» im Link-Titel, standardmässig ausgeblendet). Alles andere gilt als «Notator».</p>
+  <p class="small" id="altst">${n} Dateien im Ordner erkannt${t?' · Stand '+fmtDT(t):''} · ${used} Links im Register zeigen auf alte Dateien${ALT_ERR?` · <b style="color:#a8322d">Fehler: ${esc(ALT_ERR)}</b>`:''}</p>
+  <button class="btn" id="altgo">Ordner «alt» jetzt neu einlesen</button></div>`}
+function bindAlt(){const b=$('#altgo');if(b)b.onclick=async()=>{b.disabled=true;await altLoad(true);b.disabled=false;render()}}

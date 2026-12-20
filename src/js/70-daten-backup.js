@@ -23,7 +23,7 @@ function viewVerw(){
   let body='';
   if(cur==='arch') body=viewArch()+`<div style="height:18px"></div>`+viewAbg()+vdZu();
   else if(cur==='pruef') body=viewChk()+vdSammel();
-  else if(cur==='daten') body=`<div class="grid2"><div>${vdStand()}${verlaufCard()}</div><div>${offlineCard()}${kjCard()}</div></div>`;
+  else if(cur==='daten') body=`<div class="grid2"><div>${vdStand()}${verlaufCard()}</div><div>${offlineCard()}${altCard()}${kjCard()}</div></div>`;
   else if(cur==='mitgl') body=onboardCard()+(READONLY?'':onboardHelp());
   else body=`<div class="grid2"><div>${vdHilfe()}${READONLY?offlineCard():''}</div><div>${vdLuecken()}</div></div>`;
   return nav+body;
@@ -33,7 +33,7 @@ function bindVerw(){
   const cur=vsCur();
   if(cur==='arch'){bindArch();bindAbg()}
   else if(cur==='pruef'){bindChk();bindDaten()}
-  else bindDaten();
+  else{bindDaten();bindAlt()}
 }
 function bindDaten(){
   const lnb=$('#lnksplit'); if(lnb) lnb.onclick=async()=>{lnb.disabled=true;try{await linkFolderFiles($('#lnkres'))}catch(e){$('#lnkres').innerHTML+='<b style="color:#a8322d">Fehler: '+esc(e&&e.message||e)+'</b>'}lnb.disabled=false};

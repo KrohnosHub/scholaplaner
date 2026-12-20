@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-632+g1I8vFRO6t9NLN25PAQhlTftpPftp6Nhgt2BHIc=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-FIRDUiCFbCsrD5Dj1ioqik9TZDP6NCTNCBALed4uRuU=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 92 -->
+<!-- Build 93 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -274,7 +274,7 @@ body[data-gv="cards"] #rcards+.tw{display:none}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 92</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 93</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -832,14 +832,15 @@ let ALT_IDS=new Set(LS.get('sp.altids',[]));
 const isAlt=u=>{const id=ntMid(u);return !!id&&ALT_IDS.has(id)};
 const altOn=()=>!!S.alt;
 const altVis=x=>altOn()||!isAlt(x.u);
+let ALT_ERR='';
 async function altLoad(force){
-  try{if(!GD.cached())return false;
+  try{ALT_ERR='';if(!GD.cached()){ALT_ERR='nicht angemeldet';return false}
     if(!force&&Date.now()-LS.get('sp.altt',0)<6*36e5)return false;
     const ids=[];let tok='';
     do{const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"'"+ALT_FOLDER+"' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'",fields:'nextPageToken,files(id)',pageSize:'1000',...(tok?{pageToken:tok}:{})});
       const j=await (await GD.fetch(u,{},false)).json();(j.files||[]).forEach(f=>ids.push(f.id));tok=j.nextPageToken||''}while(tok);
     const ch=ids.length!==ALT_IDS.size||ids.some(i=>!ALT_IDS.has(i));
-    ALT_IDS=new Set(ids);LS.set('sp.altids',ids);LS.set('sp.altt',Date.now());return ch}catch(e){console.warn('altLoad',e);return false}}
+    ALT_IDS=new Set(ids);LS.set('sp.altids',ids);LS.set('sp.altt',Date.now());return ch}catch(e){ALT_ERR=String(e&&e.message||e);console.warn('altLoad',e);return false}}
 const linksFor=(s,pos)=>{const l=parseLinks(s).filter(altVis),pp=partOf(pos);if(!pp)return l;if(!l.some(x=>partOf(x.l)))return l;return l.filter(x=>!partOf(x.l)||partOf(x.l)===pp)};
 
 /* ---- Notator-Dateien (nt) und Link-Bereinigung ---- */
@@ -889,6 +890,15 @@ const ntUrl=(n,c,pos)=>{const t=encodeURIComponent(ntTitle(n));
     if(pp&&l.some(y=>partOf(y.l)))return 'https://krohnoshub.github.io/notator/#song='+encodeURIComponent(ntTitle(n)+' – '+NT_PART_NAME[pp])}
   return 'https://krohnoshub.github.io/notator/#song='+t};
 const regPut=k=>{const o=S.reg[k]||{};dbPut('register',k,{cn:o.cn||'',yt:o.yt||'',on:o.on||'',nm:o.nm||'',nr:o.nr||'',nrs:!!o.nrs,hide:!!o.hide,fe:Array.isArray(o.fe)?JSON.stringify(o.fe):'',po:o.po||'',nt:o.nt||''})};
+
+/* Karte «Alte Versionen» (Verwaltung › Daten & Sicherung): zeigt, was erkannt wurde, damit man es prüfen kann */
+function altCard(){
+  const n=ALT_IDS.size,t=LS.get('sp.altt',0);let used=0;
+  try{REG().forEach(r=>['cn','on'].forEach(k=>parseLinks(r[k]).forEach(x=>{if(isAlt(x.u))used++})))}catch(e){}
+  return `<div class="card"><h2>Alte Versionen</h2><p class="small">Dateien direkt im Drive-Ordner «alt» gelten als «alt» (Zusatz « (alt)» im Link-Titel, standardmässig ausgeblendet). Alles andere gilt als «Notator».</p>
+  <p class="small" id="altst">${n} Dateien im Ordner erkannt${t?' · Stand '+fmtDT(t):''} · ${used} Links im Register zeigen auf alte Dateien${ALT_ERR?` · <b style="color:#a8322d">Fehler: ${esc(ALT_ERR)}</b>`:''}</p>
+  <button class="btn" id="altgo">Ordner «alt» jetzt neu einlesen</button></div>`}
+function bindAlt(){const b=$('#altgo');if(b)b.onclick=async()=>{b.disabled=true;await altLoad(true);b.disabled=false;render()}}
 /* ---------- Tabellen: Sortieren + Filtern je Spalte ---------- */
 const numKey=v=>{const m=String(v??'').match(/\d+/);return m?parseInt(m[0],10):1e9};
 function tblApply(rows,get,cols,st,fl){
@@ -2072,7 +2082,7 @@ function viewVerw(){
   let body='';
   if(cur==='arch') body=viewArch()+`<div style="height:18px"></div>`+viewAbg()+vdZu();
   else if(cur==='pruef') body=viewChk()+vdSammel();
-  else if(cur==='daten') body=`<div class="grid2"><div>${vdStand()}${verlaufCard()}</div><div>${offlineCard()}${kjCard()}</div></div>`;
+  else if(cur==='daten') body=`<div class="grid2"><div>${vdStand()}${verlaufCard()}</div><div>${offlineCard()}${altCard()}${kjCard()}</div></div>`;
   else if(cur==='mitgl') body=onboardCard()+(READONLY?'':onboardHelp());
   else body=`<div class="grid2"><div>${vdHilfe()}${READONLY?offlineCard():''}</div><div>${vdLuecken()}</div></div>`;
   return nav+body;
@@ -2082,7 +2092,7 @@ function bindVerw(){
   const cur=vsCur();
   if(cur==='arch'){bindArch();bindAbg()}
   else if(cur==='pruef'){bindChk();bindDaten()}
-  else bindDaten();
+  else{bindDaten();bindAlt()}
 }
 function bindDaten(){
   const lnb=$('#lnksplit'); if(lnb) lnb.onclick=async()=>{lnb.disabled=true;try{await linkFolderFiles($('#lnkres'))}catch(e){$('#lnkres').innerHTML+='<b style="color:#a8322d">Fehler: '+esc(e&&e.message||e)+'</b>'}lnb.disabled=false};
