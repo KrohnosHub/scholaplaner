@@ -1,8 +1,10 @@
-/* --- Gesänge (Choral) --- */
-const GCOLS=[{l:'Art'},{l:'Nr.',num:true},{l:'Bezeichnung / Incipit',nodl:true},{l:'Choralnoten',link:true},{l:'YouTube',link:true},{l:'Organistennoten',link:true},{l:'Dublette?',nofilter:true,nosort:true},{l:'Einsätze',num:true},{l:'zuletzt',num:true}];
-const gcols=()=>canOrgan()?GCOLS:GCOLS.filter(c=>c.l!=='Organistennoten');
+/* --- Gesänge (Schola / Chor) --- */
+const GCOLS=[{l:'Art'},{l:'Nr.',num:true},{l:'Titel / Bezeichnung',nodl:true},{l:'Choralnoten',link:true},{l:'YouTube',link:true},{l:'Organistennoten',link:true},{l:'Dublette?',nofilter:true,nosort:true},{l:'Einsätze',num:true},{l:'zuletzt',num:true}];
+/* Mitglieder: ohne Dublette?/Einsätze/zuletzt; Organistennoten nur für Organisten */
+const gHid=l=>(l==='Organistennoten'&&!canOrgan())||(READONLY&&['Dublette?','Einsätze','zuletzt'].includes(l));
+const gcols=()=>GCOLS.filter(c=>!gHid(c.l));
 function viewGes(){
-  return `<div class="tools tight"><label class="small" style="white-space:nowrap"><input type="checkbox" id="showalt" ${S.alt?'checked':''}> Alte Versionen</label><select id="rfile" title="Nach verknüpften Dateien filtern">${[['','Dateien: alle'],['nt0','Notator fehlt'],['nt1','Notator verknüpft'],['cn0','Choral-PDF fehlt'],['cn1','Choral-PDF verknüpft'],['on0','Orgel-PDF fehlt'],['on1','Orgel-PDF verknüpft']].map(([v,l])=>`<option value="${v}" ${S.rfile===v?'selected':''}>${l}</option>`).join('')}</select>
+  return `<div class="tools tight"><label class="small" style="white-space:nowrap"><input type="checkbox" id="showalt" ${S.alt?'checked':''}> Alte Versionen</label><label class="small" style="white-space:nowrap"><input type="checkbox" id="showntl" ${S.ntl?'checked':''}> Notator</label><select id="rfile" title="Nach verknüpften Dateien filtern">${[['','Dateien: alle'],['nt0','Notator fehlt'],['nt1','Notator verknüpft'],['cn0','Choral-PDF fehlt'],['cn1','Choral-PDF verknüpft'],['on0','Orgel-PDF fehlt'],['on1','Orgel-PDF verknüpft']].map(([v,l])=>`<option value="${v}" ${S.rfile===v?'selected':''}>${l}</option>`).join('')}</select>
    ${canEdit()?'<button class="btn" id="radd" title="Neuen Eintrag anlegen">+ Eintrag</button> <button class="btn" id="rsync" title="Liest die Notator-Ablage in Google Drive und verknüpft passende Dateien mit den Gesängen">☁ Abgleich</button>':''}
    <details class="more"><summary class="btn" title="Weitere Optionen">⋯</summary><div class="morep">
     <label class="chk"><input type="checkbox" id="rdup" ${S.rdup?'checked':''}> nur ähnliche / doppelte</label>
@@ -10,7 +12,7 @@ function viewGes(){
    <div class="gcw" id="rcards"></div><div class="tw stk"><table><thead id="rh"></thead><tbody id="rl"></tbody></table></div>
    <details class="hintd"><summary>Hinweise</summary><p class="hint">Bezeichnung und Nr. sind direkt änderbar (Schreibweise korrigieren); der ursprüngliche Eintrag wird darunter angezeigt und weiter für die Zuordnung zu den Plänen verwendet. Doppelte oder falsche Einträge mit «löschen» entfernen (direkt «Rückgängig» möglich; über «gelöschte zeigen» jederzeit wiederherstellbar). Spaltenköpfe: Klick = sortieren; Felder darunter = filtern. YouTube-Links erscheinen nur im Scholaplan. Änderungen werden im gemeinsamen Speicher abgelegt.</p></details>`;
 }
-function gget(r){const a=[r.art,r.nr,r.name+' '+r.po+' '+r.fe.join(' '),r.cn||'',r.yt||'',r.on||'','',r.cnt,r.last];return canOrgan()?a:a.filter((_,i)=>i!==5)}
+function gget(r){const a=[r.art,r.nr,r.name+' '+r.po+' '+r.fe.join(' '),r.cn||'',r.yt||'',r.on||'','',r.cnt,r.last];return a.filter((_,i)=>!gHid(GCOLS[i].l))}
 /* Tabellenkopf + Filterzeile fixieren: Kopfbereich bleibt stehen, nur die Liste scrollt */
 function fitStk(){document.querySelectorAll('.tw.stk').forEach(w=>{if(!w.offsetParent)return;
   const th=w.querySelector('thead tr'); if(th)w.style.setProperty('--h1',th.getBoundingClientRect().height+'px');
@@ -57,11 +59,11 @@ function drawGes(){
     const chg=r.name!==r.orig||r.nr!==r.onr;
     const artCell=()=>ro?esc(r.art):`<select class="cell-in" data-k="${esc(r.key)}" data-f="art" title="Art dieses eigenen Eintrags ändern">${artOpts(r.art)}</select>`;
     const ed=(k,v,w)=>ro?esc(v):`<input class="cell-in" style="min-width:${w}px" type="text" data-k="${esc(r.key)}" data-f="${k}" value="${esc(v)}">`;
-    const noNt=r.art===ART_CHOR&&!ntParse(r.nt).length; /* Chor-Stücke: kein Notator-Link, solange keine Notator-Datei verknüpft ist */
+    const noNt=!S.ntl||(r.art===ART_CHOR&&!ntParse(r.nt).length); /* Chor-Stücke: kein Notator-Link, solange keine Notator-Datei verknüpft ist */
     const info=`${noNt?'':ntBlock(r)+(ro?'':` <button class="btn sm" data-nt="${esc(r.key)}" title="Notator-Datei aus Google Drive manuell verknüpfen">🔗 Datei</button>`)+' · '}${chg?'urspr.: '+esc(stripCnt(r.orig))+(r.nr!==r.onr?' ('+esc(r.onr||'ohne Nr.')+')':'')+' · ':''}${esc(r.po)}${r.fe.length||r.fx?' · <span title="Feste, an denen der Gesang vorgesehen ist">Feste:</span> '+(r.fe.length?r.fe.map(x=>'<span class="pill">'+esc(x)+'</span>').join(' '):'<span class="muted">keine</span>')+(r.fx?' <span class="pill ok" title="manuell festgelegt – fliesst in neue Pläne ein">angepasst</span>':''):''}${ro?'':` <button class="btn sm" data-fe="${esc(r.key)}" title="Position und Feste bearbeiten">✎ Feste</button>`}`, dele=`${isDup(r)?'<span class="pill warn">ähnlich</span> ':''}<label class="chk"><input type="checkbox" data-k="${esc(r.key)}" data-f="hide" ${r.hide?'checked':''}> ${r.hide?'gelöscht – wiederherstellen':'löschen'}</label>`;
     const cls=(r.hide?'hid':'')+(isDup(r)?' dup':'');
-    const tr=`<tr class="${cls}"><td class="small muted">${artCell()}</td><td class="num">${ed('nr',r.nr,70)}</td><td>${ed('nm',r.name,220)}<div class="small muted">${info}</div></td><td>${f('cn')}</td><td>${f('yt')}</td>${canOrgan()?`<td>${f('on')}</td>`:''}<td class="small">${dele}</td><td class="num muted">${esc(r.cnt)}</td><td class="num muted">${esc(r.last)}</td></tr>`;
-    const card=`<article class="gc ${cls}"><div class="gct"><span class="gcn">${ed('nr',r.nr,0)}</span><span class="gcm">${ed('nm',r.name,0)}</span></div><div class="small muted gci">${artCell()} · ${info}</div><div class="gcl"><div><span class="gcll">Choral</span>${f('cn')}</div><div><span class="gcll">YouTube</span>${f('yt')}</div>${canOrgan()?`<div><span class="gcll">Orgel</span>${f('on')}</div>`:''}</div><div class="gcf small">${dele}<span class="muted">${esc(r.cnt)}× · zuletzt ${esc(r.last||'–')}</span></div></article>`;
+    const tr=`<tr class="${cls}"><td class="small muted">${artCell()}</td><td class="num">${ed('nr',r.nr,70)}</td><td>${ed('nm',r.name,220)}<div class="small muted">${info}</div></td><td>${f('cn')}</td><td>${f('yt')}</td>${canOrgan()?`<td>${f('on')}</td>`:''}${ro?'':`<td class="small">${dele}</td><td class="num muted">${esc(r.cnt)}</td><td class="num muted">${esc(r.last)}</td>`}</tr>`;
+    const card=`<article class="gc ${cls}"><div class="gct"><span class="gcn">${ed('nr',r.nr,0)}</span><span class="gcm">${ed('nm',r.name,0)}</span></div><div class="small muted gci">${artCell()} · ${info}</div><div class="gcl"><div><span class="gcll">Choral</span>${f('cn')}</div><div><span class="gcll">YouTube</span>${f('yt')}</div>${canOrgan()?`<div><span class="gcll">Orgel</span>${f('on')}</div>`:''}</div>${ro?'':`<div class="gcf small">${dele}<span class="muted">${esc(r.cnt)}× · zuletzt ${esc(r.last||'–')}</span></div>`}</article>`;
     return {tr,card}};
   $('#rl').innerHTML=show.map(r=>cellsOf(r).tr).join('')||`<tr><td colspan="9" class="muted">Keine Treffer.</td></tr>`;
   $('#rcards').innerHTML=show.map(r=>cellsOf(r).card).join('')||'<p class="muted">Keine Treffer.</p>';
@@ -289,6 +291,7 @@ async function driveSync(){
 }
 function bindGes(){
   drawGesHead();drawGes();window.scrollTo(0,0);fitStk();
+  $('#showntl').onchange=e=>{S.ntl=e.target.checked;LS.set('sp.showntl',S.ntl);drawGes()};
   $('#showalt').onchange=e=>{S.alt=e.target.checked;LS.set('sp.showalt',S.alt);drawGes()};
   $('#rfile').onchange=e=>{S.rfile=e.target.value;drawGes()};
   $('#rdup').onchange=e=>{S.rdup=e.target.checked;drawGes()};
@@ -316,13 +319,14 @@ function viewLB(){
    <div class="tw stk"><table><thead id="hh"></thead><tbody id="hl"></tbody></table></div>
    <details class="hintd"><summary>Hinweise</summary><p class="hint">Standard ist das Salve Regina (SR): Nr. 1–80 Gebete und Andachten, 90–405 Lieder fürs Volk, 410–500 Gregorianische Gesänge (meist Schola, teils Volk bzw. im Wechsel). Spaltenköpfe: Klick = sortieren; Felder darunter = filtern. Keine YouTube-Links im Liederbuch-Register.</p></details>`;
 }
-function drawLBHead(){$('#hh').innerHTML=tblHead(LCOLS,S.lst,S.lfl,'l',tblVals(D.hym,h=>[h[0],h[1],h[2],h[3],h[4],h[5]],LCOLS));fitStk()}
+const lcols=()=>READONLY?LCOLS.slice(0,4):LCOLS;
+function drawLBHead(){$('#hh').innerHTML=tblHead(lcols(),S.lst,S.lfl,'l',tblVals(D.hym,h=>[h[0],h[1],h[2],h[3],h[4],h[5]],lcols()));fitStk()}
 function drawLB(){
   const q=norm(S.hq);
   const base=D.hym.filter(h=>(!S.hbook||h[0]===S.hbook)&&(!S.hber||h[3]===S.hber)&&(!q||norm(h[1]+' '+h[2]).includes(q)));
-  let l=tblApply(base,h=>[h[0],h[1],h[2],h[3],h[4],h[5]],LCOLS,S.lst,S.lfl);
+  let l=tblApply(base,h=>[h[0],h[1],h[2],h[3],h[4],h[5]],lcols(),S.lst,S.lfl);
   if(S.lst.c<0) l=l.slice().sort((a,b)=>a[0].localeCompare(b[0])||numKey(a[1])-numKey(b[1]));
-  $('#hl').innerHTML=l.slice(0,500).map(h=>`<tr><td><span class="bk">${esc(h[0])}</span></td><td class="num">${esc(h[1])}</td><td>${esc(h[2])}</td><td class="small muted">${esc(h[3])}</td><td class="num">${esc(h[4])}</td><td class="num">${esc(h[5]==='0'?'':h[5])}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">Keine Treffer.</td></tr>';
+  $('#hl').innerHTML=l.slice(0,500).map(h=>`<tr><td><span class="bk">${esc(h[0])}</span></td><td class="num">${esc(h[1])}</td><td>${esc(h[2])}</td><td class="small muted">${esc(h[3])}</td>${READONLY?'':`<td class="num">${esc(h[4])}</td><td class="num">${esc(h[5]==='0'?'':h[5])}</td>`}</tr>`).join('')||'<tr><td colspan="6" class="muted">Keine Treffer.</td></tr>';
   $('#hc').textContent=l.length+' Einträge'+(l.length>500?' (erste 500)':'');
 }
 function bindLB(){drawLBHead();drawLB();tblBind($('#hh'),S.lst,S.lfl,drawLB,drawLBHead);

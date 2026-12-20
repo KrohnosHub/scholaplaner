@@ -12,12 +12,12 @@ const vdSammel=()=>`   ${canEdit()?`<div class="card"><h2>Sammel-PDFs aufteilen<
    <div class="card"><h2>Ordner-Dateien verlinken</h2><p class="small">Verlinkt PDFs aus dem Drive-Hauptordner, die noch bei keinem Gesang hinterlegt sind (ca. 40), und legt dafür fehlende Einträge an. Mehrfaches Ausführen ist unschädlich.</p><button class="btn pri" id="lnksplit">Nachtragen</button><div class="small" id="lnkres" style="margin-top:8px"></div></div>`:''}`;
 const vdZu=()=>{const nT=Object.keys(S.termine).length,unsure=EV.filter(e=>/UNSICHER/.test(e.note)); return `   <div class="card"><h2>Noch zu bestätigen</h2><div class="small">${unsure.filter(e=>e.kj==='2026/27'||e.gen).map(e=>`<p style="margin:6px 0"><b>${fmtD(e.d)} ${esc(e.n)}</b><br><span class="muted">${esc(e.note)}</span></p>`).join('')||'–'}</div></div>`};
 const vdHilfe=()=>`   <div class="card"><h2>So funktioniert es</h2>
-    <p class="small"><b>Kirchenjahr</b>: alle Termine mit Farbstreifen der liturgischen Farbe. Klick öffnet den Termin.</p>
-    <p class="small"><b>Termin</b>: Vorlage aus dem Archiv laden, Zeilen anpassen. Rechts die Vorschau: <i>Liederplan</i> (öffentlich, ohne Links) oder <i>Scholaplan</i> (mit Choralnoten und YouTube, optional Orgelnoten). PDF und Text-Export.</p>
-    <p class="small"><b>Gesänge (Choral)</b>: Register der liturgischen Gesänge. Hier pflegst du Links zu Choralnoten, YouTube und Organistennoten. Sie erscheinen im Scholaplan, wenn der Titel passt.</p>
-    <p class="small"><b>Liederbuch</b>: alle Nummern aus den Plänen, Standard Salve Regina.</p>
+    <p class="small"><b>Kirchenjahr</b>: alle Termine des Kirchenjahrs (beim Öffnen passend zum heutigen Datum) mit dem Farbstreifen der liturgischen Farbe. Ein Klick öffnet den Termin.</p>
+    <p class="small"><b>Termin</b>: Die Vorschau zeigt den <i>Liederplan</i> (ohne Links, zum Weitergeben) oder den <i>Scholaplan</i> (mit Links zu den Noten). Mit den Schaltern wählst du, was angezeigt wird: <i>YouTube</i>, <i>Notator-Versionen</i> und <i>Alte Versionen</i> sind standardmässig aus${canOrgan()?'; <i>Orgelnoten</i> blendet die Organistennoten ein':''}. PDF-Export und Text kopieren stehen darunter. Noten öffnen direkt im Planer im Vollbild; oben rechts schliesst «✕ Schliessen».</p>
+    <p class="small"><b>Gesänge (Schola / Chor)</b>: Register aller Gesänge mit den Links zu den Noten. «Alte Versionen» und «Notator» blenden die jeweiligen Links ein.</p>
+    <p class="small"><b>Liederbuch</b>: alle Liednummern, Standard Salve Regina.</p>
+    ${READONLY?'':`<p class="small"><b>Nur für Bearbeiter</b>: Im Termin stehen zusätzlich <i>Ablauf</i> (Zeilen bearbeiten) und <i>Schola</i> sowie «Vorlage laden» und der <i>Spielmodus</i> bereit. Das Archiv, die Prüfungen und die Mitgliederverwaltung findest du in der Verwaltung.</p>`}
    </div>`;
-const vdLuecken=()=>`   <div class="card"><h2>Bekannte Lücken</h2><p class="small">Einige Pläne (Maiandachten, Hochzeiten, Requiem, Jugend, Mariä Opferung, 7 Schmerzen) waren als .odt nicht lesbar. Die Zuordnung der Vorlage zum Fest ist automatisch und kann abweichen. Liturgische Farbe ist eine Näherung. Daten der lokalen Feste sind teils unbestätigt.</p></div>`;
 function viewVerw(){
   const cur=vsCur(),nav=vsubs().length>1?`<div class="subnav" role="tablist">${vsubs().map(([k,l])=>`<button class="btn sm${cur===k?' pri':''}" role="tab" data-vs="${k}" aria-selected="${cur===k}">${l}</button>`).join('')}</div>`:'';
   let body='';
@@ -25,7 +25,7 @@ function viewVerw(){
   else if(cur==='pruef') body=viewChk()+vdSammel();
   else if(cur==='daten') body=`<div class="grid2"><div>${vdStand()}${verlaufCard()}</div><div>${offlineCard()}${pvCard()}${altCard()}${kjCard()}</div></div>`;
   else if(cur==='mitgl') body=simCard()+onboardCard()+(READONLY?'':onboardHelp());
-  else body=`<div class="grid2"><div>${vdHilfe()}${READONLY?offlineCard():''}</div><div>${vdLuecken()}</div></div>`;
+  else body=`<div class="grid2"><div>${vdHilfe()}</div><div>${READONLY?offlineCard():''}</div></div>`;
   return nav+body;
 }
 function bindVerw(){
@@ -93,18 +93,18 @@ function bindVerlauf(){
 
 
 /* --- Testumgebung: Ansicht eines Mitglieds simulieren (Build 98). Nur die Oberfläche wird umgeschaltet, Daten und Drive-Rechte bleiben unverändert. --- */
-function simSet(on){
+function simSet(on,org){
   if(on&&READONLY)return;
-  SIM=!!on;READONLY=SIM?true:REAL_RO;
+  SIM=!!on;SIMORG=!!(on&&org);READONLY=SIM?true:REAL_RO;
   if(SIM){S.tab='kj';S.vs='hilfe'}
   render();scrollTo(0,0)}
 function simBar(){
   let b=document.getElementById('simbar');
   if(!SIM){if(b)b.remove();document.body.classList.remove('sim');return}
   if(!b){b=document.createElement('div');b.id='simbar';document.body.appendChild(b)}
-  b.innerHTML='<span>👁 Vorschau: Ansicht eines Mitglieds mit «Nur lesen» – nur die Oberfläche, Drive-Rechte werden nicht simuliert.</span><button class="btn sm" id="simx">Vorschau beenden</button>';
+  b.innerHTML='<span>👁 Vorschau: Ansicht eines Mitglieds mit «Nur lesen»'+(SIMORG?' (Organist)':'')+' – nur die Oberfläche, Drive-Rechte werden nicht simuliert.</span><button class="btn sm" id="simx">Vorschau beenden</button>';
   document.getElementById('simx').onclick=()=>simSet(false);document.body.classList.add('sim')}
 function simCard(){
   if(READONLY)return '';
-  return `<div class="card"><h2>Testumgebung: Ansicht eines Mitglieds</h2><p class="small">Zeigt die App so, wie sie ein Mitglied mit Zugriff «Nur lesen» sieht (keine Bearbeitung, keine Verwaltung, nur Hilfe). Es wird nichts verändert; die Drive-Berechtigungen selbst werden nicht simuliert – dafür ein zweites Google-Konto verwenden.</p><button class="btn pri" id="simgo">Als Mitglied ansehen</button></div>`}
-function bindSim(){const b=$('#simgo');if(b)b.onclick=()=>simSet(true)}
+  return `<div class="card"><h2>Testumgebung: Ansicht eines Mitglieds</h2><p class="small">Zeigt die App so, wie sie ein Mitglied mit Zugriff «Nur lesen» sieht (keine Bearbeitung, keine Verwaltung, nur Hilfe). Es wird nichts verändert; die Drive-Berechtigungen selbst werden nicht simuliert – dafür ein zweites Google-Konto verwenden.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="simgo">Als Mitglied ansehen</button><button class="btn" id="simorg">Als Mitglied (Organist) ansehen</button></div></div>`}
+function bindSim(){const b=$('#simgo');if(b)b.onclick=()=>simSet(true);const o=$('#simorg');if(o)o.onclick=()=>simSet(true,true)}

@@ -7,18 +7,17 @@ function viewKJ(){
     <label>Suche<input type="search" id="q" placeholder="Fest, Datum, Hinweis" value="${esc(S.q)}"></label>
     <label>Art<select id="art"><option value="">alle</option>${arts.map(a=>`<option ${S.art===a?'selected':''}>${esc(a)}</option>`).join('')}</select></label>
     <label>Status<select id="status"><option value="">alle</option>${['offen','Vorschlag','Entwurf','fertig'].map(a=>`<option ${S.status===a?'selected':''}>${a}</option>`).join('')}</select></label>
-    <label class="chk"><input type="checkbox" id="unsure" ${S.unsure?'checked':''}> nur Unsicheres</label>
     <span class="count" id="cnt"></span>
   </div>
   <div class="tw"><table><thead><tr><th>Datum</th><th>Tag</th><th>Fest / Sonntag</th><th>Art</th><th>Schola</th><th>Status</th><th>Hinweis</th></tr></thead><tbody id="list"></tbody></table></div>
-  <p class="hint">Farbstreifen = liturgische Farbe (Näherung, bitte prüfen). Hinweise mit «UNSICHER» sind noch nicht bestätigt. Klick auf eine Zeile öffnet den Termin.</p>`;
+  <p class="hint">Farbstreifen = liturgische Farbe. Klick auf eine Zeile öffnet den Termin.</p>`;
 }
 function filtered(){
   const q=norm(S.q);
   /* Monat gewählt: alle Tage dieses Kalendermonats (auch aus dem Folge-Kirchenjahr, z. B. 1. Advent am 29.11.) –
      im Jahr, das zum gewählten Kirchenjahr gehört (Kirchenjahr 2025/26: Dez. 2025 … Nov. 2026), nie Tage des Vorjahres */
   const y0=parseInt(S.kj,10),cy=S.month&&y0?String(+S.month>=12?y0:y0+1):'';
-  return EV.filter(e=>(S.month&&cy?(e.d.slice(0,4)===cy&&+e.d.slice(5,7)===+S.month):e.kj===S.kj&&(!S.month||+e.d.slice(5,7)===+S.month))&&(!S.art||e.a===S.art)&&(!S.status||statusOf(e)===S.status)&&(!S.unsure||/UNSICHER|prüfen|bestätigen/i.test(e.note))
+  return EV.filter(e=>(S.month&&cy?(e.d.slice(0,4)===cy&&+e.d.slice(5,7)===+S.month):e.kj===S.kj&&(!S.month||+e.d.slice(5,7)===+S.month))&&(!S.art||e.a===S.art)&&(!S.status||statusOf(e)===S.status)
     &&(!q||norm(e.n+' '+e.note+' '+fmtD(e.d)+' '+wdOf(e.d)).includes(q))).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
 }
 function drawList(){
@@ -44,7 +43,6 @@ function bindKJ(){
   $('#q').oninput=e=>{S.q=e.target.value;drawList()};
   $('#art').onchange=e=>{S.art=e.target.value;drawList()};
   $('#status').onchange=e=>{S.status=e.target.value;drawList()};
-  $('#unsure').onchange=e=>{S.unsure=e.target.checked;drawList()};
   const open=el=>{const tr=el.closest('tr.row-ev');if(tr){S.sel=tr.dataset.key;S.tab='termin';render();scrollTo(0,0)}};
   $('#list').onclick=e=>open(e.target);
   $('#list').onkeydown=e=>{if(e.key==='Enter')open(e.target)};
@@ -61,26 +59,26 @@ function viewTermin(){
   const dis=ro?'disabled':'';
   const tplOpts=(sugg.length?`<optgroup label="Passend zum Fest (${esc(ev.c||'')})">${sugg.map(p=>`<option value="${p.id}" ${t.tpl===p.id?'selected':''}>${esc(planLabel(p))}</option>`).join('')}</optgroup>`:'')
     +`<optgroup label="Anderer Festtyp"><option value="">– Festtyp wählen –</option>${CANONS.map(c=>`<option value="c:${esc(c)}">${esc(c)}</option>`).join('')}</optgroup>`;
-  return `<div class="grid2 tv" data-tsub="${S.tsub||'vorschau'}" data-rv="${LS.get('sp.rv',innerWidth<=900?'list':'table')}"><div>
+  return `<div class="grid2 tv" data-tsub="${ro?'vorschau':(S.tsub||'vorschau')}" data-rv="${LS.get('sp.rv',innerWidth<=900?'list':'table')}"><div>
    <div class="card">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn sm" id="back">← Kirchenjahr</button>
      <h2 style="flex:1;min-width:200px"><span class="sw" style="--lc:${lcolor(ev)}"></span>${esc(ev.n)}</h2></div>
     <div class="muted" style="margin-top:4px">${wdOf(ev.d)}, ${fmtD(ev.d)} · ${esc(ev.a)}</div>
     ${ev.note?`<p class="note" style="margin:10px 0 0">${esc(ev.note)}</p>`:''}
     ${ev.gen?`<p class="note small" style="margin:10px 0 0">Automatisch fortgeschrieben (Regeln aus 2025–2028). Datum bitte vor der Planung prüfen.</p>`:''}
-    ${(()=>{const p=t.tpl&&planById[t.tpl];return p?`<p class="small muted" style="margin:10px 0 0">Vorlage: <a href="https://drive.google.com/file/d/${p.id}/view" target="_blank" rel="noopener">${esc(planLabel(p))}</a>${ev.act&&t.tpl===ev.act?' · tatsächlicher Plan aus dem Archiv':(t.tpl===ev.pid?' · Vorschlag aus dem Vorjahr':'')}</p>`:`<p class="small muted" style="margin:10px 0 0">Keine Vorlage zugeordnet. Festtyp unter «Vorlage laden» wählen.</p>`})()}
+    ${ro?'':(()=>{const p=t.tpl&&planById[t.tpl];return p?`<p class="small muted" style="margin:10px 0 0">Vorlage: <a href="https://drive.google.com/file/d/${p.id}/view" target="_blank" rel="noopener">${esc(planLabel(p))}</a>${ev.act&&t.tpl===ev.act?' · tatsächlicher Plan aus dem Archiv':(t.tpl===ev.pid?' · Vorschlag aus dem Vorjahr':'')}</p>`:`<p class="small muted" style="margin:10px 0 0">Keine Vorlage zugeordnet. Festtyp unter «Vorlage laden» wählen.</p>`})()}
     <details class="kopfd" id="kopfd" ${(S.kopf!==undefined?S.kopf:innerWidth>560)?'open':''}><summary>${esc(t.sch)} · ${esc(t.status)} · Einstellungen</summary>
     <div class="fields">
       <label><span>Schola</span><select id="sch" ${dis}>${['Männer','Frauen','Männer + Frauen','keine'].map(x=>`<option value="${x}" ${t.sch===x?'selected':''}>${x}${(t.vars&&t.vars[x]&&t.vars[x].rows&&t.vars[x].rows.length)?' ● Version':''}</option>`).join('')}</select></label>
       <label><span>Status</span><select id="st" ${dis}>${['offen','Vorschlag','Entwurf','fertig'].map(x=>`<option ${t.status===x?'selected':''}>${x}</option>`).join('')}</select></label>
-      <label class="wide"><span>Vorlage laden</span><select id="tpl" ${dis}>${tplOpts}</select></label>
+      ${ro?'':`<label class="wide"><span>Vorlage laden</span><select id="tpl" ${dis}>${tplOpts}</select></label>`}
     </div>
     ${ro||t.sch==='Männer'||!(t.vars&&t.vars[t.sch])?'':`<div class="fields"><button type="button" class="btn sm" id="vdel">Version «${esc(t.sch)}» verwerfen (zurück zu Männer)</button></div>`}
     ${ro?'':`<div class="fields"><label style="grid-column:1/-1"><span>Notiz zum Termin (intern)</span><input type="text" id="tnote" value="${esc(t.note)}"></label></div>`}
     </details>
     ${t.rows.length||!ro?'':`<p class="muted">Noch kein Plan angelegt.</p>`}
    </div>
-   <div class="seg tsw" role="tablist" aria-label="Bereich">${[['vorschau','Vorschau'],['ablauf','Ablauf'],['schola','Schola'+(ev.c?' ('+assignedTo(ev.c).length+')':'')]].map(([k,l])=>`<button data-tsub="${k}" aria-pressed="${(S.tsub||'vorschau')===k}">${l}</button>`).join('')}</div>
+   ${ro?'':`<div class="seg tsw" role="tablist" aria-label="Bereich">${[['vorschau','Vorschau'],['ablauf','Ablauf'],['schola','Schola'+(ev.c?' ('+assignedTo(ev.c).length+')':'')]].map(([k,l])=>`<button data-tsub="${k}" aria-pressed="${(S.tsub||'vorschau')===k}">${l}</button>`).join('')}</div>`}
    <div class="card" data-sec="ablauf"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3>Ablauf</h3><span><button class="btn sm" id="rvt" title="Ansicht wechseln">Tabelle</button> ${ro?'':`<button class="btn sm" id="addrow">+ Zeile</button> <button class="btn sm" id="addg">+ Schola-Gesang</button>`}</span></div>
     <div class="rlw" id="edl"></div><div class="rowsw"><table class="ed" id="ed"><thead><tr><th>Position</th><th>Buch</th><th>Nr.</th><th>Strophen</th><th>Titel / Incipit</th><th>Typ</th>${canOrgan()?'<th>Orgel</th>':''}<th></th></tr></thead><tbody id="edb"></tbody></table></div>
     <p class="hint">Typ «Schola» = Choralgesang (erscheint im Liederplan nur als Titel (mit Nr., falls eingetragen), im Scholaplan zusätzlich mit Links). Typ «Chor» = Stück, das ein Chor singt (nicht Volk, nicht Choral-Schola): wie «Lied» frei eintragbar, im Plan mit «(Chor)». Buch SR = Salve Regina (Standard).</p>
@@ -92,13 +90,13 @@ function viewTermin(){
         <button data-prev="lieder" aria-pressed="${S.prev==='lieder'}">Liederplan</button>
         ${canSchola()?`<button data-prev="schola" aria-pressed="${S.prev==='schola'}">Scholaplan</button>`:''}
       </div>
-      ${S.prev==='schola'?`<span style="display:flex;gap:12px;flex-wrap:wrap">${canOrgan()?`<label class="small"><input type="checkbox" id="organ" ${S.organ?'checked':''}> Orgelnoten</label>`:''}<label class="small"><input type="checkbox" id="nver" ${showNt()?'checked':''}> Notator-Versionen</label><label class="small"><input type="checkbox" id="showalt" ${S.alt?'checked':''}> Alte Versionen</label></span>`:''}
+      ${S.prev==='schola'?`<span style="display:flex;gap:12px;flex-wrap:wrap">${canOrgan()?`<label class="small"><input type="checkbox" id="organ" ${S.organ?'checked':''}> Orgelnoten</label>`:''}<label class="small"><input type="checkbox" id="showyt" ${showYt()?'checked':''}> YouTube</label><label class="small"><input type="checkbox" id="nver" ${showNt()?'checked':''}> Notator-Versionen</label><label class="small"><input type="checkbox" id="showalt" ${S.alt?'checked':''}> Alte Versionen</label></span>`:''}
      </div>
      <div id="prev" style="margin-top:12px"></div>
      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
        <button class="btn pri" id="pdf">PDF ${S.prev==='lieder'?'Liederplan':'Scholaplan'}</button>
        <button class="btn" id="copy">Text kopieren</button>
-       <button class="btn" id="play">▶ Spielmodus</button>
+       ${ro?'':'<button class="btn" id="play">▶ Spielmodus</button>'}
      </div>
      <p class="hint" style="margin-top:8px">Der Liederplan enthält nie YouTube-Links und ist zum Weitergeben gedacht.</p>
     </div><div id="abg"></div></div></div>`;
@@ -221,10 +219,10 @@ function previewHTML(ev,t){
       const c=lookupChant(r,reg);
       const lk=[];
       if(c&&c.cn) lk.push(lnkHtml(lnkStr(linksFor(c.cn,r.p)),'Choral'));
-      if(c&&c.yt) lk.push(lnkHtml(c.yt,'YouTube'));
+      if(c&&c.yt&&showYt()) lk.push(lnkHtml(c.yt,'YouTube'));
       if(c&&showNt()) lk.push(`<a href="${esc(ntUrl(c.name,c,r.p))}" target="_blank" rel="noopener">Notator</a>`);
       if(!c) lk.push('<span style="color:#a8322d">nicht im Register</span>');
-      else if(!c.cn&&!c.yt) lk.push('<span style="color:#888">Links fehlen</span>');
+      else if(!c.cn&&!(c.yt&&showYt())) lk.push('<span style="color:#888">Links fehlen</span>');
       extra=`<span class="lk">${lk.join('')}</span>`;
       if(S.organ&&canOrgan()){
         if(c&&c.on) extra+=`<span class="org">${lnkHtml(lnkStr(linksFor(c.on,r.p)),'Orgel')}</span>`;
@@ -355,10 +353,11 @@ function bindTermin(){
   document.querySelectorAll('[data-prev]').forEach(b=>b.onclick=()=>{S.prev=b.dataset.prev;render()});
   const og=$('#organ'); if(og) og.onchange=e=>{S.organ=e.target.checked;LS.set('sp.organ',S.organ);pv()};
   const sa=$('#showalt'); if(sa) sa.onchange=e=>{S.alt=e.target.checked;LS.set('sp.showalt',S.alt);pv()};
-  const nv=$('#nver'); if(nv) nv.onchange=e=>{S.nver=e.target.checked;LS.set('sp.nver',S.nver);pv()};
+  const sy=$('#showyt'); if(sy) sy.onchange=e=>{S.yt=e.target.checked;LS.set('sp.showyt',S.yt);pv()};
+  const nv=$('#nver'); if(nv) nv.onchange=e=>{S.nver=e.target.checked;LS.set('sp.nv2',S.nver);pv()};
   $('#copy').onclick=async()=>{const tx=planText(ev,t);try{await navigator.clipboard.writeText(tx);toast('Liederplan kopiert')}catch(e){const ta=document.createElement('textarea');ta.value=tx;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Liederplan kopiert')}catch(_){toast('Kopieren nicht möglich')}ta.remove()}};
   $('#pdf').onclick=()=>makePdf(ev,t,S.prev==='schola'&&canSchola());
-  $('#play').onclick=()=>playOpen(ev.key);
+  const pl=$('#play');if(pl)pl.onclick=()=>playOpen(ev.key);
 }
 
 /* --- Abgleich Vorschlag / tatsächlicher Plan --- */
@@ -423,7 +422,7 @@ async function makePdf(ev,t,intern){
     const lines=doc.setFont('times','normal').setFontSize(12).splitTextToSize(title,W-M-M-62);
     const c=intern&&isChant(r)?lookupChant(r,reg):null;
     const extra=[];
-    if(intern&&isChant(r)){ if(c&&c.cn)linksFor(c.cn,r.p).forEach((x,i,a)=>extra.push([lnkName(a,i,'Choral'),x.u]));if(c&&showNt())extra.push(['Notator',ntUrl(c.name,c,r.p)]); if(c&&c.yt)parseLinks(c.yt).forEach(x=>extra.push([x.l||'YouTube',x.u])); if(S.organ&&canOrgan()&&c&&c.on)linksFor(c.on,r.p).forEach((x,i,a)=>extra.push([x.l||'Orgel',x.u]));}
+    if(intern&&isChant(r)){ if(c&&c.cn)linksFor(c.cn,r.p).forEach((x,i,a)=>extra.push([lnkName(a,i,'Choral'),x.u]));if(c&&showNt())extra.push(['Notator',ntUrl(c.name,c,r.p)]); if(c&&c.yt&&showYt())parseLinks(c.yt).forEach(x=>extra.push([x.l||'YouTube',x.u])); if(S.organ&&canOrgan()&&c&&c.on)linksFor(c.on,r.p).forEach((x,i,a)=>extra.push([x.l||'Orgel',x.u]));}
     const orgn=intern&&S.organ&&canOrgan()&&r.o;
     pageBreak(lines.length*5.5+extra.length*0+(orgn?5:0)+6);
     doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(100);doc.text(lat(r.p).toUpperCase().slice(0,22),M,y);

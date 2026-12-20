@@ -136,6 +136,15 @@ test('Verwaltung: alle Unterseiten lassen sich aufbauen, Mitglieder sehen nur Hi
   assert.ok(!r.includes('data-vs')&&r.includes('So funktioniert es'));
   assert.equal(run(ctx,"vsCur()"),'hilfe');
   run(ctx,"READONLY=false;S.vs='arch'")});
+test('Mitgliederansicht: Spalten, Schalter-Vorgaben',()=>{
+  run(ctx,"SIM=false;READONLY=false;ORGANIST=false;S.nver=false;S.yt=false");
+  assert.equal(run(ctx,"gcols().length"),9);assert.equal(run(ctx,"lcols().length"),6);
+  assert.equal(run(ctx,"showNt()||showYt()"),false);
+  run(ctx,"READONLY=true");
+  assert.deepEqual(JSON.parse(run(ctx,"JSON.stringify(gcols().map(c=>c.l))")),['Art','Nr.','Titel / Bezeichnung','Choralnoten','YouTube']);
+  assert.equal(run(ctx,"lcols().length"),4);assert.equal(run(ctx,"canOrgan()"),false);
+  run(ctx,"ORGANIST=true");assert.equal(run(ctx,"canOrgan()"),true);assert.equal(run(ctx,"gcols().length"),6);
+  run(ctx,"ORGANIST=false;READONLY=false")});
 test('Testumgebung: Mitglieder-Vorschau schaltet nur die Oberfläche um',()=>{
   run(ctx,"READONLY=false;REAL_RO=false;SIM=false");
   assert.ok(run(ctx,"simCard()").includes('Als Mitglied ansehen'));

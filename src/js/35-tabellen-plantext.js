@@ -58,7 +58,7 @@ function planText(ev,t){
 }
 
 /* ---------- Ansichten ---------- */
-const TABS=[['kj','Kirchenjahr'],['termin','Termin'],['ges','Gesänge (Choral)'],['lb','Liederbuch'],['verw','Verwaltung']];
+const TABS=[['kj','Kirchenjahr'],['termin','Termin'],['ges','Gesänge (Schola / Chor)'],['lb','Liederbuch'],['verw','Verwaltung']];
 function renderTabs(){
   $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${l}</button>`).join('');
 }

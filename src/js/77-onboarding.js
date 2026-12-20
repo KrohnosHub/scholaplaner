@@ -29,6 +29,18 @@ async function obMetaSave(){
   const mp='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:OB_MNAME,parents:['root'],mimeType:'application/json'})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--';
   const r=await GD.fetch(up+'?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp},true);
   OB.mid=(await r.json()).id}
+/* Organist-Kennzeichen: Mitglieder dürfen die Namensliste nicht sehen; für die App liegt im geteilten Notator-Ordner nur eine Liste von SHA-256-Werten der E-Mail-Adressen der Organisten */
+async function sha256hex(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(s).toLowerCase().trim()));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const ROLLEN='Schola-Planer-Rollen.json';
+async function rollenSave(){const hs=[];for(const [em,m] of Object.entries(OB.meta||{}))if(m&&m.org)hs.push(await sha256hex(em));
+  const f=await GD.find(ROLLEN);await GD.writeJson(ROLLEN,{organisten:hs},f&&f.id)}
+async function roleLoad(){
+  try{if(!GD.cached())return;
+    const j0=await (await GD.fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',{},false)).json();
+    const me=String(j0.user&&j0.user.emailAddress||'').toLowerCase();
+    const f=await GD.find(ROLLEN);let org=false;
+    if(f&&me){const j=await GD.readJson(f.id);org=(j.organisten||[]).includes(await sha256hex(me))}
+    if(org!==ORGANIST){ORGANIST=org;LS.set('sp.org',org);if(!busy())render()}}catch(e){console.warn('roleLoad',e)}}
 const obMeta=em=>(OB.meta&&OB.meta[String(em).toLowerCase()])||{};
 async function obLoad(){
   await obMetaLoad();
@@ -68,7 +80,7 @@ ${OB_URL()}
 Wo finde ich was?
 • Kirchenjahr: alle Termine, antippen öffnet den Termin.
 • Termin: Plan des Tages (Liederplan bzw. Scholaplan) mit Links zu den Noten.
-• Gesänge (Choral): Register aller Gesänge mit Noten.
+• Gesänge (Schola / Chor): Register aller Gesänge mit Noten.
 • Liederbuch: alle Liednummern.
 • Verwaltung › Hilfe: kurze Erklärungen und «Offline-Noten» (Noten auf dem Gerät speichern, damit sie auch ohne Netz verfügbar sind).
 
@@ -107,12 +119,13 @@ function obRender(){
   const b=$('#obbody');if(!b)return;
   const sel=(lv,u)=>{const c=u[lv];const v=c?c.role:'';const dis=c&&c.inh?' title="Geerbt von einem übergeordneten Ordner: erhöhen ist möglich, senken nur dort"':'';
     return `<select data-ob="${lv}" data-em="${esc(u.email)}"${dis}><option value="">–</option>${Object.keys(OB_ROLE).map(r=>`<option value="${r}"${v===r?' selected':''}>${OB_ROLE[r]}</option>`).join('')}</select>`};
-  const rows=(OB.rows||[]).map(u=>{const m=obMeta(u.email);return `<tr><td style="min-width:190px"><div style="display:flex;gap:4px"><input type="text" data-obm="first" data-em="${esc(u.email)}" value="${esc(m.first||'')}" placeholder="Vorname" style="width:50%;min-width:0"><input type="text" data-obm="last" data-em="${esc(u.email)}" value="${esc(m.last||'')}" placeholder="Nachname" style="width:50%;min-width:0"></div><input type="email" data-obmail="${esc(u.email)}" value="${esc(u.email)}" style="width:100%;margin-top:4px" title="E-Mail ändern: Rechte werden auf die neue Adresse übertragen"><input type="tel" data-obm="tel" data-em="${esc(u.email)}" value="${esc(m.tel||'')}" placeholder="Telefon / Handy (optional)" style="width:100%;margin-top:4px">${u.name&&!m.first&&!m.last?`<span class="small muted">Google: ${esc(u.name)}</span>`:''}</td><td>${sel('lit',u)}</td><td>${sel('pl',u)}</td><td>${sel('nt',u)}</td><td style="white-space:nowrap"><button class="btn sm" data-obinv="${esc(u.email)}" title="Einladung per E-Mail-Programm senden">✉ Einladung</button> <button class="btn sm" data-obdel="${esc(u.email)}" title="Alle Freigaben entfernen">✕</button></td></tr>`}).join('');
+  const rows=(OB.rows||[]).map(u=>{const m=obMeta(u.email);return `<tr><td style="min-width:190px"><div style="display:flex;gap:4px"><input type="text" data-obm="first" data-em="${esc(u.email)}" value="${esc(m.first||'')}" placeholder="Vorname" style="width:50%;min-width:0"><input type="text" data-obm="last" data-em="${esc(u.email)}" value="${esc(m.last||'')}" placeholder="Nachname" style="width:50%;min-width:0"></div><input type="email" data-obmail="${esc(u.email)}" value="${esc(u.email)}" style="width:100%;margin-top:4px" title="E-Mail ändern: Rechte werden auf die neue Adresse übertragen"><input type="tel" data-obm="tel" data-em="${esc(u.email)}" value="${esc(m.tel||'')}" placeholder="Telefon / Handy (optional)" style="width:100%;margin-top:4px"><label class="small" style="display:block;margin-top:4px"><input type="checkbox" data-obo="${esc(u.email)}" ${m.org?'checked':''}> Organist (sieht Organistennoten)</label>${u.name&&!m.first&&!m.last?`<span class="small muted">Google: ${esc(u.name)}</span>`:''}</td><td>${sel('lit',u)}</td><td>${sel('pl',u)}</td><td>${sel('nt',u)}</td><td style="white-space:nowrap"><button class="btn sm" data-obinv="${esc(u.email)}" title="Einladung per E-Mail-Programm senden">✉ Einladung</button> <button class="btn sm" data-obdel="${esc(u.email)}" title="Alle Freigaben entfernen">✕</button></td></tr>`}).join('');
   const opt=`<option value="">–</option>${Object.keys(OB_ROLE).map(r=>`<option value="${r}">${OB_ROLE[r]}</option>`).join('')}`;
   b.innerHTML=`<div class="tw"><table><thead><tr><th>Person (Vorname, Nachname, E-Mail)</th><th>Liturgie</th><th>Planer</th><th>Notator</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="muted">Noch niemand freigegeben.</td></tr>'}</tbody></table></div>
    <h3 style="margin-top:14px">Person hinzufügen</h3>
    <div class="fields"><label><span>Vorname</span><input type="text" id="obfn" autocomplete="off"></label><label><span>Nachname</span><input type="text" id="obln" autocomplete="off"></label>
     <label class="wide" style="grid-column:1/-1"><span>Telefon / Handy (optional)</span><input type="tel" id="obtel" autocomplete="off"></label>
+    <label class="small" style="grid-column:1/-1;display:flex;gap:6px;align-items:center"><input type="checkbox" id="oborg"> Organist (sieht Organistennoten)</label>
     <label class="wide" style="grid-column:1/-1"><span>Google-E-Mail-Adresse</span><input type="email" id="obem" placeholder="name@gmail.com" autocomplete="off"></label>
     <label><span>Liturgie</span><select id="oblit">${opt.replace('value="reader"','value="reader" selected')}</select></label>
     <label><span>Planer</span><select id="obpl">${opt.replace('value="reader"','value="reader" selected')}</select></label>
@@ -135,10 +148,11 @@ function bindOnboard(){
       if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){say('Bitte eine gültige E-Mail-Adresse eingeben.');return}
       if(!lv.lit&&!lv.pl&&!lv.nt){say('Mindestens eine Ebene wählen.');return}
       {const fn=($('#obfn').value||'').trim(),ln=($('#obln').value||'').trim();const tl=($('#obtel').value||'').trim();if(fn||ln||tl){OB.meta=OB.meta||{};OB.meta[em]=Object.assign(OB.meta[em]||{},{first:fn,last:ln,tel:tl})}}
+      if($('#oborg')&&$('#oborg').checked){OB.meta=OB.meta||{};OB.meta[em]=Object.assign(OB.meta[em]||{},{org:true})}
       const txt=['Liturgie','Planer','Notator'].map((n,i)=>[lv.lit,lv.pl,lv.nt][i]?n+': '+OB_ROLE[[lv.lit,lv.pl,lv.nt][i]]:'').filter(Boolean).join(', ');
       if(!confirm('Zugriff in Google Drive vergeben an '+em+'?\n'+txt))return;
       e.target.disabled=true;say('Gebe frei …');
-      try{let mail=$('#obmail')&&$('#obmail').checked;for(const k of ['nt','lit','pl']){if(lv[k]){const sent=await obSet(em,k,lv[k],mail);if(sent)mail=false}}await obMetaSave().catch(()=>{});say('Freigegeben: '+em+' ('+txt+')'+($('#obmail')&&$('#obmail').checked?' – Einladung per E-Mail versendet':''));await reload()}
+      try{let mail=$('#obmail')&&$('#obmail').checked;for(const k of ['nt','lit','pl']){if(lv[k]){const sent=await obSet(em,k,lv[k],mail);if(sent)mail=false}}await obMetaSave().catch(()=>{});await rollenSave().catch(()=>{});say('Freigegeben: '+em+' ('+txt+')'+($('#obmail')&&$('#obmail').checked?' – Einladung per E-Mail versendet':''));await reload()}
       catch(err){say('Fehler: '+(err&&err.message||err))}
       e.target.disabled=false;return}
     const iv=e.target.closest('[data-obinv]');
@@ -149,6 +163,9 @@ function bindOnboard(){
     if(d){const em=d.dataset.obdel;if(!confirm('Alle Freigaben für '+em+' entfernen (Liturgie, Planer, Notator)?'))return;
       try{for(const k of ['lit','pl','nt'])await obSet(em,k,'');say('Entfernt: '+em);await reload()}catch(err){say('Fehler: '+(err&&err.message||err))}}};
   b.onchange=async e=>{
+    const oc=e.target.closest('input[data-obo]');
+    if(oc){const em=oc.dataset.obo.toLowerCase();OB.meta=OB.meta||{};const m=OB.meta[em]=OB.meta[em]||{};if(oc.checked)m.org=true;else delete m.org;
+      try{await obMetaSave();await rollenSave();say('Organist-Kennzeichen gespeichert.')}catch(err){say('Fehler beim Speichern: '+(err&&err.message||err))}return}
     const nf=e.target.closest('input[data-obm]');
     if(nf){const em=nf.dataset.em.toLowerCase();OB.meta=OB.meta||{};const m=OB.meta[em]=OB.meta[em]||{};m[nf.dataset.obm]=nf.value.trim();
       try{await obMetaSave();say('Name gespeichert.')}catch(err){say('Fehler beim Speichern des Namens: '+(err&&err.message||err))}return}

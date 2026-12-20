@@ -3,7 +3,7 @@ function gsSearch(qs){
   const q=norm(qs.trim());if(q.length<2)return [];
   const out=[],lim=(t,a,n)=>{if(a.length)out.push({t,a:a.slice(0,n),more:Math.max(0,a.length-n)})};
   lim('Termine',EV.filter(e=>norm(e.n+' '+e.d+' '+fmtD(e.d)+' '+(e.note||'')).includes(q)).map(e=>({l:fmtD(e.d)+' · '+e.n,s:e.kj,go:()=>{S.sel=e.key;S.kj=e.kj;S.tab='termin'}})),6);
-  lim('Gesänge (Choral)',REG().filter(r=>!r.hide&&norm(r.name+' '+(r.nr||'')+' '+(r.nm||'')).includes(q)).map(r=>({l:r.name,s:(r.fe&&r.fe.length?r.fe.slice(0,3).join(', '):'')+(r.nr?' · '+r.nr:''),go:()=>{S.rq=r.name;S.rart='';S.rfile='';S.rdup=false;S.tab='ges'}})),8);
+  lim('Gesänge (Schola / Chor)',REG().filter(r=>!r.hide&&norm(r.name+' '+(r.nr||'')+' '+(r.nm||'')).includes(q)).map(r=>({l:r.name,s:(r.fe&&r.fe.length?r.fe.slice(0,3).join(', '):'')+(r.nr?' · '+r.nr:''),go:()=>{S.rq=r.name;S.rart='';S.rfile='';S.rdup=false;S.tab='ges'}})),8);
   lim('Liederbuch',D.hym.filter(h=>norm(h[1]+' '+h[2]).includes(q)).map(h=>({l:(h[0]==='SR'&&/^\d+/.test(h[1])?'SR '+h[1]+' · ':'')+h[2],s:h[0]+(h[3]?' · '+h[3]:''),go:()=>{S.hq=h[2];S.hbook=h[0];S.hber='';S.tab='lb'}})),8);
   const PL=canEdit()?D.plans:[];
   lim('Pläne (Titel)',PL.filter(p=>norm(p.c+' '+p.t+' '+(p.y||'')).includes(q)).map(p=>({l:p.t,s:p.c+(p.y?' · '+p.y:''),go:()=>{S.aq=p.t;goVerw('arch')}})),6);
@@ -40,8 +40,8 @@ function offlineWant(){
   const addNt=(c,nm)=>ntParse(c.nt).forEach(x=>{const id=ntMid(x.u);if(id&&!nt.has(id))nt.set(id,(x.l||nm))});
   EV.filter(e=>e.d>=today&&e.d<=lim).forEach(e=>{
     getTermin(e).rows.filter(r=>isChant(r)).forEach(r=>{const c=lookupChant(r,reg);if(!c)return;
-      [c.on,c.cn].filter(Boolean).forEach(f=>addPdf(f,r.p,c.name));addNt(c,c.name)})});
-  reg.filter(r=>!r.hide&&/^(Messe|Credo|Missa)\b/i.test(r.name)).forEach(c=>{[c.on,c.cn].filter(Boolean).forEach(f=>addPdf(f,null,c.name));addNt(c,c.name)});
+      [canOrgan()?c.on:'',c.cn].filter(Boolean).forEach(f=>addPdf(f,r.p,c.name));addNt(c,c.name)})});
+  reg.filter(r=>!r.hide&&/^(Messe|Credo|Missa)\b/i.test(r.name)).forEach(c=>{[canOrgan()?c.on:'',c.cn].filter(Boolean).forEach(f=>addPdf(f,null,c.name));addNt(c,c.name)});
   return {pdf,nt}}
 let _offBusy=false;
 async function offlinePack(log,quiet){
@@ -77,7 +77,7 @@ function offlineStatusText(){const n=LS.get('sp.off',[]).length,ms=LS.get('sp.of
   return n||nt?`${n} Noten-PDFs (${mb} MB) und ${nt} Notator-Dateien eingeplant · Stand ${ms?fmtDT(ms):'–'}`:'Noch nichts gespeichert.'}
 function offlineStatus(){const e=$('#offst');if(e)e.textContent=offlineStatusText()}
 function offlineCard(){
-  return `<div class="card"><h2>Offline-Noten (Orgel-Tablet)</h2><p class="small">Hält die Noten-PDFs (Orgel und Choral aus Drive) der Termine der <b>nächsten 4 Wochen</b> und <b>aller Messen</b> auf diesem Gerät bereit; die zugehörigen Notator-Dateien holt Notator ab. Im <i>Spielmodus</i> öffnen sich diese Noten danach ohne Netz (mit ✓). Nur Drive-Dateien; andere Links brauchen Netz.</p>
+  return `<div class="card"><h2>Offline-Noten</h2><p class="small">Speichert die Noten-PDFs der Termine der <b>nächsten 4 Wochen</b> und <b>aller Messen</b> auf diesem Gerät. Beim Öffnen im Planer werden sie dann automatisch von hier geladen – auch ohne Internet (z. B. in der Kirche). Am besten einmal mit WLAN aktualisieren; mit «automatisch» geschieht das von selbst, sobald du online bist. Andere Links (z. B. YouTube) brauchen Netz.${canEdit()?' Die zugehörigen Notator-Dateien holt Notator ab.':''}</p>
   <p class="small muted" id="offst">${esc(offlineStatusText())}</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><label class="small"><input type="checkbox" id="offauto" ${LS.get('sp.offauto',true)===false?'':'checked'}> automatisch aktualisieren (bei Netz, alle 6 Stunden)</label><button class="btn pri" id="offgo">Jetzt aktualisieren</button>${LS.get('sp.off',[]).length?'<button class="btn" id="offdel">Löschen</button>':''}</div><div class="small" id="offres" style="margin-top:8px"></div></div>`}
 function bindOffline(){
