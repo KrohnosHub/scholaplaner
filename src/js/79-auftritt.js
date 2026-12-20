@@ -3,7 +3,7 @@
 const AU={ev:null,items:[],i:0,mode:'on',alt:0,zoom:1,gen:0,cache:new Map()};
 function auItems(ev){
   const t=getTermin(ev),reg=REG();
-  return t.rows.filter(r=>r.t||r.n||r.k==='O').map(r=>{
+  return t.rows.filter(r=>(r.t||r.n||r.k==='O')&&okind(r)!=='OX').map(r=>{
     const c=(isChant(r)||r.k==='C')?lookupChant(r,reg):null;
     const pick=f=>c&&c[f]?linksFor(c[f],r.p).map((x,i,a)=>({u:x.u,n:lnkName(a,i,f==='on'?'Orgel':'Choral')})):[];
     return {r,pos:r.p||'',nr:rowNr(r),title:rowTitle(r),org:r.o||'',chant:!!c||isChant(r)||r.k==='C',on:canOrgan()?pick('on'):[],cn:pick('cn')}})}

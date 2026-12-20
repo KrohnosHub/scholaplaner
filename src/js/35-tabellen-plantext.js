@@ -40,6 +40,8 @@ function lookupChant(row,reg){
 }
 
 /* ---------- Plan-Text ---------- */
+/* Orgel (O) / Stille (OS) / Entfällt (OX): alle als Zeile der Art «O»; Unterart aus dem Titel */
+const okind=r=>r.k!=='O'?r.k:(/^stille/i.test(r.t||'')?'OS':/^[–-]$|^(kein|entfällt)/i.test((r.t||'').trim())?'OX':'O');
 function rowNr(r){
   if(r.k==='O') return '';
   const bk=r.b&&r.b!=='SR'?r.b+' ':'';
