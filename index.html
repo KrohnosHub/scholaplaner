@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-lTAaiQvYsM4RbwQSe6zuYH3pCa6IyLQo5qWw3WftxeY=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-632+g1I8vFRO6t9NLN25PAQhlTftpPftp6Nhgt2BHIc=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 91 -->
+<!-- Build 92 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -49,6 +49,7 @@ main{padding-block:18px}
 h1,h2,h3{font-family:var(--f-head);margin:0;font-weight:600}
 h2{font-size:20px}h3{font-size:16px}
 .muted{color:var(--muted)}
+.subnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
 .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
 .tools label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .tools label.chk{flex-direction:row;align-items:center;gap:6px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)}
@@ -273,7 +274,7 @@ body[data-gv="cards"] #rcards+.tw{display:none}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 91</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 92</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -497,7 +498,7 @@ function mergeIn(R){
 }
 function redraw(m){
   if(m.tt||m.tr||m.tc){
-    if(m.tt){if(S.tab==='kj')drawList();else if(S.tab==='abg')render();else if(S.tab==='termin'&&!busy())render()}
+    if(m.tt){if(S.tab==='kj')drawList();else if(S.tab==='verw'&&S.vs==='arch')render();else if(S.tab==='termin'&&!busy())render()}
     if((m.tr||m.tc)&&S.tab==='ges'&&!busy())drawGes();
     if((m.tr||m.tc)&&!m.tt&&S.tab==='termin'&&!busy())render();
   }
@@ -948,7 +949,7 @@ function planText(ev,t){
 }
 
 /* ---------- Ansichten ---------- */
-const TABS=[['kj','Kirchenjahr'],['termin','Termin'],['ges','Gesänge (Choral)'],['lb','Liederbuch'],['arch','Planarchiv'],['abg','Abgleich 2025/26'],['chk','Prüfen'],['daten','Daten & Hilfe']];
+const TABS=[['kj','Kirchenjahr'],['termin','Termin'],['ges','Gesänge (Choral)'],['lb','Liederbuch'],['verw','Verwaltung']];
 function renderTabs(){
   $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${l}</button>`).join('');
 }
@@ -959,10 +960,7 @@ function render(){
   else if(S.tab==='termin') v.innerHTML=viewTermin(), bindTermin();
   else if(S.tab==='ges') v.innerHTML=viewGes(), bindGes();
   else if(S.tab==='lb') v.innerHTML=viewLB(), bindLB();
-  else if(S.tab==='arch') v.innerHTML=viewArch(), bindArch();
-  else if(S.tab==='abg') v.innerHTML=viewAbg(), bindAbg();
-  else if(S.tab==='chk') v.innerHTML=viewChk(), bindChk();
-  else v.innerHTML=viewDaten(), bindDaten();
+  else v.innerHTML=viewVerw(), bindVerw();
 }
 
 /* --- Kirchenjahr --- */
@@ -1364,12 +1362,12 @@ function viewAbg(){
   return `<div class="card"><h2>Abgleich Kirchenjahr 2025/26</h2>
    <p class="small">Der Vorschlag wurde nur aus Plänen vor dem 30.11.2025 gebildet (Vorjahr bevorzugt, Männerschola, Standard-Variante). Verglichen wird mit dem tatsächlichen Plan: bei vergangenen Terminen aus dem Archiv (Zuordnung über Datum bzw. Änderungsdatum der Datei, deshalb nur ein Teil der Termine), bei den kommenden Wochen mit dem Plan, den du im Reiter «Termin» erfasst.</p>
    <p><b>${l.length}</b> Termine verglichen · <b>${tot?Math.round(same/tot*100):0} %</b> der Positionen identisch (${same} von ${tot}) · ${open} kommende Termine noch ohne eigenen Plan</p></div>
-   <div class="tw" style="margin-top:14px"><table><thead><tr><th>Datum</th><th>Fest</th><th class="num">Treffer</th><th class="num">Positionen</th><th></th></tr></thead><tbody>
+   <div class="tw" style="margin-top:14px"><table><thead><tr><th>Datum</th><th>Fest</th><th class="num">Treffer</th><th class="num">Positionen</th><th></th></tr></thead><tbody id="abgb">
    ${l.sort((a,b)=>a.e.d.localeCompare(b.e.d)).map(x=>`<tr class="row-ev" tabindex="0" data-key="${esc(x.e.key)}" style="--lc:${lcolor(x.e)}"><td class="num">${fmtD(x.e.d)}</td><td><span class="sw"></span>${esc(x.e.n)}</td><td class="num">${Math.round(x.c.score*100)} %</td><td class="num">${x.c.same} / ${x.c.total}</td><td class="small muted">${x.t.src==='archiv'?'Archiv':'erfasst'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Noch keine vergleichbaren Termine.</td></tr>'}
    </tbody></table></div>`;
 }
 function bindAbg(){const open=el=>{const tr=el.closest('tr.row-ev');if(tr){S.sel=tr.dataset.key;S.tab='termin';render();scrollTo(0,0)}};
-  const tb=document.querySelector('#view tbody');tb.onclick=e=>open(e.target);tb.onkeydown=e=>{if(e.key==='Enter')open(e.target)}}
+  const tb=$('#abgb');tb.onclick=e=>open(e.target);tb.onkeydown=e=>{if(e.key==='Enter')open(e.target)}}
 
 /* --- PDF --- */
 function lat(s){return String(s==null?'':s).normalize('NFC').replace(/[‘’´`]/g,"'").replace(/[“”„]/g,'"').replace(/[–—]/g,'-').replace(/[^\u0000-ÿ]/g,c=>{const b=c.normalize('NFD').replace(/[̀-ͯ]/g,'');return /^[\u0000-ÿ]*$/.test(b)?b:'?'})}
@@ -2049,39 +2047,47 @@ function posFixes(){
   }
   return n;
 }
-/* --- Daten & Hilfe --- */
-function viewDaten(){
-  const nT=Object.keys(S.termine).length;
-  const unsure=EV.filter(e=>/UNSICHER/.test(e.note));
-  return `<div class="grid2"><div>
-   <div class="card"><h2>Stand</h2><p class="small">Datenbank-Stand ${fmtD(D.stand)}: ${D.plans.length} Pläne, ${EV.length} Termine (Kirchenjahre ${[...new Set(EV.map(e=>e.kj))].join(', ')}), ${D.chants.length} Choralgesänge, ${D.hym.length} Liederbuch-Nummern.</p>
+/* --- Verwaltung (früher «Daten & Hilfe»), Build 92 --- */
+const VSUBS=[['arch','Archiv & Abgleich'],['pruef','Prüfen'],['daten','Daten & Sicherung'],['mitgl','Mitglieder'],['hilfe','Hilfe']];
+const vsubs=()=>canEdit()?VSUBS:VSUBS.filter(x=>x[0]==='hilfe');
+function vsCur(){const l=vsubs();if(!l.some(x=>x[0]===S.vs)){const s=LS.get('sp.vs','arch');S.vs=l.some(x=>x[0]===s)?s:l[0][0]}return S.vs}
+function goVerw(sub){S.tab='verw';S.vs=sub;LS.set('sp.vs',sub)}
+const vdStand=()=>{const nT=Object.keys(S.termine).length,unsure=EV.filter(e=>/UNSICHER/.test(e.note)); return `   <div class="card"><h2>Stand</h2><p class="small">Datenbank-Stand ${fmtD(D.stand)}: ${D.plans.length} Pläne, ${EV.length} Termine (Kirchenjahre ${[...new Set(EV.map(e=>e.kj))].join(', ')}), ${D.chants.length} Choralgesänge, ${D.hym.length} Liederbuch-Nummern.</p>
      <p class="small">In diesem Browser gespeichert: ${nT} bearbeitete Termine, ${Object.keys(S.reg).length} Register-Einträge, ${S.custom.length} eigene Gesänge.</p>
      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="exp">Eigene Änderungen exportieren (JSON)</button>
      ${canEdit()?'<label class="btn">Importieren<input type="file" id="imp" accept=".json,application/json" hidden></label>':''}</div>
-     <p class="hint">Änderungen bleiben nur in diesem Browser. Zum Teilen mit anderen: Export als JSON, andere importieren die Datei. Eine gemeinsame Datenhaltung (Google Sheet) kommt als nächster Schritt.</p></div>
-   ${verlaufCard()}
-   ${offlineCard()}
-   ${kjCard()}
-   ${trashCard()}
-   ${onboardCard()}
-   ${READONLY?'':onboardHelp()}
-   ${canEdit()?`<div class="card"><h2>Sammel-PDFs aufteilen</h2><p class="small">Teilt die Sammel-PDFs (Allerheiligen, Weihnachten Tagesmesse, Gründonnerstag, Osternacht, Ostersonntag, 1. und 4. Advent, Reminiscere, 3. So. n. Epiphanie, Rosenkranzsonntag) in Einzel-PDFs pro Gesang, legt sie im selben Drive-Ordner ab und ergänzt die Choral-/Orgel-Links der Gesänge (fehlende Einträge werden angelegt). Mehrfaches Ausführen ist unschädlich.</p><button class="btn pri" id="ahsplit">Aufteilen &amp; verlinken</button><div class="small" id="ahres" style="margin-top:8px"></div></div>
-   <div class="card"><h2>Ordner-Dateien verlinken</h2><p class="small">Verlinkt PDFs aus dem Drive-Hauptordner, die noch bei keinem Gesang hinterlegt sind (ca. 40), und legt dafür fehlende Einträge an. Mehrfaches Ausführen ist unschädlich.</p><button class="btn pri" id="lnksplit">Nachtragen</button><div class="small" id="lnkres" style="margin-top:8px"></div></div>`:''}
-   <div class="card"><h2>Noch zu bestätigen</h2><div class="small">${unsure.filter(e=>e.kj==='2026/27'||e.gen).map(e=>`<p style="margin:6px 0"><b>${fmtD(e.d)} ${esc(e.n)}</b><br><span class="muted">${esc(e.note)}</span></p>`).join('')||'–'}</div></div>
-  </div><div>
-   <div class="card"><h2>So funktioniert es</h2>
+     <p class="hint">Änderungen bleiben nur in diesem Browser. Zum Teilen mit anderen: Export als JSON, andere importieren die Datei. Eine gemeinsame Datenhaltung (Google Sheet) kommt als nächster Schritt.</p></div>`};
+const vdSammel=()=>`   ${canEdit()?`<div class="card"><h2>Sammel-PDFs aufteilen</h2><p class="small">Teilt die Sammel-PDFs (Allerheiligen, Weihnachten Tagesmesse, Gründonnerstag, Osternacht, Ostersonntag, 1. und 4. Advent, Reminiscere, 3. So. n. Epiphanie, Rosenkranzsonntag) in Einzel-PDFs pro Gesang, legt sie im selben Drive-Ordner ab und ergänzt die Choral-/Orgel-Links der Gesänge (fehlende Einträge werden angelegt). Mehrfaches Ausführen ist unschädlich.</p><button class="btn pri" id="ahsplit">Aufteilen &amp; verlinken</button><div class="small" id="ahres" style="margin-top:8px"></div></div>
+   <div class="card"><h2>Ordner-Dateien verlinken</h2><p class="small">Verlinkt PDFs aus dem Drive-Hauptordner, die noch bei keinem Gesang hinterlegt sind (ca. 40), und legt dafür fehlende Einträge an. Mehrfaches Ausführen ist unschädlich.</p><button class="btn pri" id="lnksplit">Nachtragen</button><div class="small" id="lnkres" style="margin-top:8px"></div></div>`:''}`;
+const vdZu=()=>{const nT=Object.keys(S.termine).length,unsure=EV.filter(e=>/UNSICHER/.test(e.note)); return `   <div class="card"><h2>Noch zu bestätigen</h2><div class="small">${unsure.filter(e=>e.kj==='2026/27'||e.gen).map(e=>`<p style="margin:6px 0"><b>${fmtD(e.d)} ${esc(e.n)}</b><br><span class="muted">${esc(e.note)}</span></p>`).join('')||'–'}</div></div>`};
+const vdHilfe=()=>`   <div class="card"><h2>So funktioniert es</h2>
     <p class="small"><b>Kirchenjahr</b>: alle Termine mit Farbstreifen der liturgischen Farbe. Klick öffnet den Termin.</p>
     <p class="small"><b>Termin</b>: Vorlage aus dem Archiv laden, Zeilen anpassen. Rechts die Vorschau: <i>Liederplan</i> (öffentlich, ohne Links) oder <i>Scholaplan</i> (mit Choralnoten und YouTube, optional Orgelnoten). PDF und Text-Export.</p>
     <p class="small"><b>Gesänge (Choral)</b>: Register der liturgischen Gesänge. Hier pflegst du Links zu Choralnoten, YouTube und Organistennoten. Sie erscheinen im Scholaplan, wenn der Titel passt.</p>
     <p class="small"><b>Liederbuch</b>: alle Nummern aus den Plänen, Standard Salve Regina.</p>
-   </div>
-   <div class="card"><h2>Bekannte Lücken</h2><p class="small">Einige Pläne (Maiandachten, Hochzeiten, Requiem, Jugend, Mariä Opferung, 7 Schmerzen) waren als .odt nicht lesbar. Die Zuordnung der Vorlage zum Fest ist automatisch und kann abweichen. Liturgische Farbe ist eine Näherung. Daten der lokalen Feste sind teils unbestätigt.</p></div>
-  </div></div>`;
+   </div>`;
+const vdLuecken=()=>`   <div class="card"><h2>Bekannte Lücken</h2><p class="small">Einige Pläne (Maiandachten, Hochzeiten, Requiem, Jugend, Mariä Opferung, 7 Schmerzen) waren als .odt nicht lesbar. Die Zuordnung der Vorlage zum Fest ist automatisch und kann abweichen. Liturgische Farbe ist eine Näherung. Daten der lokalen Feste sind teils unbestätigt.</p></div>`;
+function viewVerw(){
+  const cur=vsCur(),nav=vsubs().length>1?`<div class="subnav" role="tablist">${vsubs().map(([k,l])=>`<button class="btn sm${cur===k?' pri':''}" role="tab" data-vs="${k}" aria-selected="${cur===k}">${l}</button>`).join('')}</div>`:'';
+  let body='';
+  if(cur==='arch') body=viewArch()+`<div style="height:18px"></div>`+viewAbg()+vdZu();
+  else if(cur==='pruef') body=viewChk()+vdSammel();
+  else if(cur==='daten') body=`<div class="grid2"><div>${vdStand()}${verlaufCard()}</div><div>${offlineCard()}${kjCard()}</div></div>`;
+  else if(cur==='mitgl') body=onboardCard()+(READONLY?'':onboardHelp());
+  else body=`<div class="grid2"><div>${vdHilfe()}${READONLY?offlineCard():''}</div><div>${vdLuecken()}</div></div>`;
+  return nav+body;
+}
+function bindVerw(){
+  document.querySelectorAll('[data-vs]').forEach(b=>b.onclick=()=>{goVerw(b.dataset.vs);render();scrollTo(0,0)});
+  const cur=vsCur();
+  if(cur==='arch'){bindArch();bindAbg()}
+  else if(cur==='pruef'){bindChk();bindDaten()}
+  else bindDaten();
 }
 function bindDaten(){
   const lnb=$('#lnksplit'); if(lnb) lnb.onclick=async()=>{lnb.disabled=true;try{await linkFolderFiles($('#lnkres'))}catch(e){$('#lnkres').innerHTML+='<b style="color:#a8322d">Fehler: '+esc(e&&e.message||e)+'</b>'}lnb.disabled=false};
   const ahb=$('#ahsplit'); if(ahb) ahb.onclick=async()=>{ahb.disabled=true;try{await splitSammel($('#ahres'))}catch(e){$('#ahres').innerHTML+='<b style="color:#a8322d">Fehler: '+esc(e&&e.message||e)+'</b>'}ahb.disabled=false};
-  $('#exp').onclick=async()=>{const data=JSON.stringify({v:1,termine:S.termine,reg:S.reg,custom:S.custom},null,1);
+  const ex=$('#exp');if(ex)ex.onclick=async()=>{const data=JSON.stringify({v:1,termine:S.termine,reg:S.reg,custom:S.custom},null,1);
     try{dlText('schola-planer-aenderungen.json',data);toast('Exportiert')}catch(e){toast('Export nicht möglich')}};
   const impEl=$('#imp');if(impEl)impEl.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{overlayState(JSON.parse(r.result));toast('Importiert');render()}catch(err){toast('Datei nicht lesbar')}};r.readAsText(f)};
   bindVerlauf();bindOffline();bindKjCard();bindTrash();bindOnboard();
@@ -2123,7 +2129,7 @@ function verlaufCard(){return `<div class="card"><h2>Änderungsverlauf</h2><p cl
  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="bknow">Backup jetzt anlegen</button><button class="btn" id="bklist">Backups anzeigen</button></div><div class="small" id="bkres" style="margin-top:8px"></div></div>`}
 function bindVerlauf(){
   const v=$('#verl');if(v)v.onclick=e=>{const b=e.target.closest('[data-undo]');if(!b)return;
-    if(histUndo(+b.dataset.undo)){toast('Zurückgesetzt');v.innerHTML=verlaufHtml();if(S.tab!=='daten')render()}else toast('Nicht möglich')};
+    if(histUndo(+b.dataset.undo)){toast('Zurückgesetzt');v.innerHTML=verlaufHtml();if(!(S.tab==='verw'&&S.vs==='daten'))render()}else toast('Nicht möglich')};
   const bn=$('#bknow');if(bn)bn.onclick=async()=>{const r=$('#bkres');bn.disabled=true;
     try{if(!GD.cached())throw new Error('Nicht bei Google angemeldet');const n=await makeBackup();r.innerHTML='Angelegt: <b>'+esc(n)+'</b>'}catch(e){r.innerHTML='<b style="color:#a8322d">Fehler: '+esc(e&&e.message||e)+'</b>'}bn.disabled=false};
   const bl=$('#bklist');if(bl)bl.onclick=async()=>{const r=$('#bkres');bl.disabled=true;r.textContent='Lade …';
@@ -2446,8 +2452,9 @@ function gsSearch(qs){
   lim('Termine',EV.filter(e=>norm(e.n+' '+e.d+' '+fmtD(e.d)+' '+(e.note||'')).includes(q)).map(e=>({l:fmtD(e.d)+' · '+e.n,s:e.kj,go:()=>{S.sel=e.key;S.kj=e.kj;S.tab='termin'}})),6);
   lim('Gesänge (Choral)',REG().filter(r=>!r.hide&&norm(r.name+' '+(r.nr||'')+' '+(r.nm||'')).includes(q)).map(r=>({l:r.name,s:(r.fe&&r.fe.length?r.fe.slice(0,3).join(', '):'')+(r.nr?' · '+r.nr:''),go:()=>{S.rq=r.name;S.rart='';S.rfile='';S.rdup=false;S.tab='ges'}})),8);
   lim('Liederbuch',D.hym.filter(h=>norm(h[1]+' '+h[2]).includes(q)).map(h=>({l:(h[0]==='SR'&&/^\d+/.test(h[1])?'SR '+h[1]+' · ':'')+h[2],s:h[0]+(h[3]?' · '+h[3]:''),go:()=>{S.hq=h[2];S.hbook=h[0];S.hber='';S.tab='lb'}})),8);
-  lim('Pläne (Titel)',D.plans.filter(p=>norm(p.c+' '+p.t+' '+(p.y||'')).includes(q)).map(p=>({l:p.t,s:p.c+(p.y?' · '+p.y:''),go:()=>{S.aq=p.t;S.tab='arch'}})),6);
-  const hit=[];D.plans.forEach(p=>{const m=p.r.map(rowFromArr).filter(r=>norm(r.t||'').includes(q));if(m.length)hit.push({l:m[0].t,s:p.c+' · '+p.t+(p.y?' ('+p.y+')':''),go:()=>{S.aq=p.t;S.tab='arch'}})});
+  const PL=canEdit()?D.plans:[];
+  lim('Pläne (Titel)',PL.filter(p=>norm(p.c+' '+p.t+' '+(p.y||'')).includes(q)).map(p=>({l:p.t,s:p.c+(p.y?' · '+p.y:''),go:()=>{S.aq=p.t;goVerw('arch')}})),6);
+  const hit=[];PL.forEach(p=>{const m=p.r.map(rowFromArr).filter(r=>norm(r.t||'').includes(q));if(m.length)hit.push({l:m[0].t,s:p.c+' · '+p.t+(p.y?' ('+p.y+')':''),go:()=>{S.aq=p.t;goVerw('arch')}})});
   lim('In Plan-Zeilen verwendet',hit,8);
   return out}
 function gsOpen(){

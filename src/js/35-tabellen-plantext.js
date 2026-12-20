@@ -58,7 +58,7 @@ function planText(ev,t){
 }
 
 /* ---------- Ansichten ---------- */
-const TABS=[['kj','Kirchenjahr'],['termin','Termin'],['ges','Gesänge (Choral)'],['lb','Liederbuch'],['arch','Planarchiv'],['abg','Abgleich 2025/26'],['chk','Prüfen'],['daten','Daten & Hilfe']];
+const TABS=[['kj','Kirchenjahr'],['termin','Termin'],['ges','Gesänge (Choral)'],['lb','Liederbuch'],['verw','Verwaltung']];
 function renderTabs(){
   $('#tabs').innerHTML=TABS.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${l}</button>`).join('');
 }
@@ -69,9 +69,6 @@ function render(){
   else if(S.tab==='termin') v.innerHTML=viewTermin(), bindTermin();
   else if(S.tab==='ges') v.innerHTML=viewGes(), bindGes();
   else if(S.tab==='lb') v.innerHTML=viewLB(), bindLB();
-  else if(S.tab==='arch') v.innerHTML=viewArch(), bindArch();
-  else if(S.tab==='abg') v.innerHTML=viewAbg(), bindAbg();
-  else if(S.tab==='chk') v.innerHTML=viewChk(), bindChk();
-  else v.innerHTML=viewDaten(), bindDaten();
+  else v.innerHTML=viewVerw(), bindVerw();
 }
 

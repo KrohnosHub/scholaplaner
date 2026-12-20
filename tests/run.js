@@ -125,6 +125,17 @@ test('lookupChant: Schola-Zeile bevorzugt Titel vor veralteter Nr.',()=>{
 test('Frauenschola: Lieder bleiben, Proprium-Schola-Gesänge entfallen, Ordinarium bleibt',()=>{
   const o=JSON.parse(run(ctx,`(()=>{const rows=[{p:'Introitus',k:'L',t:'Macht hoch'},{p:'Kyrie',k:'G',t:'Messe XVII'},{p:'Graduale',k:'G',t:'Tractus'},{p:'Credo',k:'G',t:'Credo I'},{p:'Communio',k:'G',t:'Dicite'},{p:'Danklied',k:'L',t:'Lobt'},{p:'Gloria',k:'O',t:'Orgel'}];const r=frauenRows(rows,{c:'__keine__'});return JSON.stringify({t:r.rows.map(x=>x.t),e:r.info.entfallen})})()`));
   assert.deepEqual(o.t,['Macht hoch','Messe XVII','Credo I','Lobt','Orgel']);assert.deepEqual(o.e,['Graduale','Communio'])});
+test('Verwaltung: alle Unterseiten lassen sich aufbauen, Mitglieder sehen nur Hilfe',()=>{
+  for(const sub of ['arch','pruef','daten','mitgl','hilfe']){
+    const h=run(ctx,"READONLY=false;S.tab='verw';S.vs='"+sub+"';viewVerw()");
+    assert.ok(typeof h==='string'&&h.includes('data-vs'),sub)}
+  assert.ok(run(ctx,"S.vs='daten';viewVerw()").includes('Stand'));
+  assert.ok(run(ctx,"S.vs='mitgl';viewVerw()").includes('Onboarding'));
+  run(ctx,"READONLY=true;S.vs='arch'");
+  const r=run(ctx,"viewVerw()");
+  assert.ok(!r.includes('data-vs')&&r.includes('So funktioniert es'));
+  assert.equal(run(ctx,"vsCur()"),'hilfe');
+  run(ctx,"READONLY=false;S.vs='arch'")});
 test('Alte Versionen: Kennzeichnung und Ausblenden',()=>{
   const A='1AAAAAAAAAAAAAAAAAAAAAAAAAAAA',N='1NNNNNNNNNNNNNNNNNNNNNNNNNNNN';
   const l='Choral|https://drive.google.com/file/d/'+A+'/view ; Choral neu|https://drive.google.com/file/d/'+N+'/view';
