@@ -136,6 +136,13 @@ test('Verwaltung: alle Unterseiten lassen sich aufbauen, Mitglieder sehen nur Hi
   assert.ok(!r.includes('data-vs')&&r.includes('So funktioniert es'));
   assert.equal(run(ctx,"vsCur()"),'hilfe');
   run(ctx,"READONLY=false;S.vs='arch'")});
+test('Testumgebung: Mitglieder-Vorschau schaltet nur die Oberfläche um',()=>{
+  run(ctx,"READONLY=false;REAL_RO=false;SIM=false");
+  assert.ok(run(ctx,"simCard()").includes('Als Mitglied ansehen'));
+  run(ctx,"simSet=function(on){SIM=!!on;READONLY=SIM?true:REAL_RO};simSet(true)");
+  assert.equal(run(ctx,"canEdit()"),false);assert.equal(run(ctx,"simCard()"),'');
+  run(ctx,"simSet(false)");assert.equal(run(ctx,"canEdit()"),true);
+  run(ctx,"SIM=false;READONLY=false")});
 test('Alte Versionen: Kennzeichnung und Ausblenden',()=>{
   const A='1AAAAAAAAAAAAAAAAAAAAAAAAAAAA',N='1NNNNNNNNNNNNNNNNNNNNNNNNNNNN';
   const l='Choral|https://drive.google.com/file/d/'+A+'/view ; Choral neu|https://drive.google.com/file/d/'+N+'/view';

@@ -24,7 +24,7 @@ function viewVerw(){
   if(cur==='arch') body=viewArch()+`<div style="height:18px"></div>`+viewAbg()+vdZu();
   else if(cur==='pruef') body=viewChk()+vdSammel();
   else if(cur==='daten') body=`<div class="grid2"><div>${vdStand()}${verlaufCard()}</div><div>${offlineCard()}${pvCard()}${altCard()}${kjCard()}</div></div>`;
-  else if(cur==='mitgl') body=onboardCard()+(READONLY?'':onboardHelp());
+  else if(cur==='mitgl') body=simCard()+onboardCard()+(READONLY?'':onboardHelp());
   else body=`<div class="grid2"><div>${vdHilfe()}${READONLY?offlineCard():''}</div><div>${vdLuecken()}</div></div>`;
   return nav+body;
 }
@@ -33,7 +33,7 @@ function bindVerw(){
   const cur=vsCur();
   if(cur==='arch'){bindArch();bindAbg()}
   else if(cur==='pruef'){bindChk();bindDaten()}
-  else{bindDaten();bindAlt();bindPv()}
+  else{bindDaten();bindAlt();bindPv();bindSim()}
 }
 function bindDaten(){
   const lnb=$('#lnksplit'); if(lnb) lnb.onclick=async()=>{lnb.disabled=true;try{await linkFolderFiles($('#lnkres'))}catch(e){$('#lnkres').innerHTML+='<b style="color:#a8322d">Fehler: '+esc(e&&e.message||e)+'</b>'}lnb.disabled=false};
@@ -91,3 +91,20 @@ function bindVerlauf(){
     catch(e){r.innerHTML='<b style="color:#a8322d">Fehler: '+esc(e&&e.message||e)+'</b>'}bl.disabled=false};
 }
 
+
+/* --- Testumgebung: Ansicht eines Mitglieds simulieren (Build 98). Nur die Oberfläche wird umgeschaltet, Daten und Drive-Rechte bleiben unverändert. --- */
+function simSet(on){
+  if(on&&READONLY)return;
+  SIM=!!on;READONLY=SIM?true:REAL_RO;
+  if(SIM){S.tab='kj';S.vs='hilfe'}
+  render();scrollTo(0,0)}
+function simBar(){
+  let b=document.getElementById('simbar');
+  if(!SIM){if(b)b.remove();document.body.classList.remove('sim');return}
+  if(!b){b=document.createElement('div');b.id='simbar';document.body.appendChild(b)}
+  b.innerHTML='<span>👁 Vorschau: Ansicht eines Mitglieds mit «Nur lesen» – nur die Oberfläche, Drive-Rechte werden nicht simuliert.</span><button class="btn sm" id="simx">Vorschau beenden</button>';
+  document.getElementById('simx').onclick=()=>simSet(false);document.body.classList.add('sim')}
+function simCard(){
+  if(READONLY)return '';
+  return `<div class="card"><h2>Testumgebung: Ansicht eines Mitglieds</h2><p class="small">Zeigt die App so, wie sie ein Mitglied mit Zugriff «Nur lesen» sieht (keine Bearbeitung, keine Verwaltung, nur Hilfe). Es wird nichts verändert; die Drive-Berechtigungen selbst werden nicht simuliert – dafür ein zweites Google-Konto verwenden.</p><button class="btn pri" id="simgo">Als Mitglied ansehen</button></div>`}
+function bindSim(){const b=$('#simgo');if(b)b.onclick=()=>simSet(true)}

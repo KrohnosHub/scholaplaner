@@ -97,6 +97,8 @@ async function checkRole(){
     if(!ZID) return;
     const j=await (await GD.fetch('https://www.googleapis.com/drive/v3/files/'+ZID+'?fields=capabilities(canEdit)',{},false)).json();
     const ro=!!(j.capabilities&&j.capabilities.canEdit===false);
+    REAL_RO=ro;
+    if(SIM)return;
     if(ro!==READONLY){READONLY=ro;LS.set('sp.ro',ro);if(ro){dirty.clear();LS.set('sp.dirty',[])}render()}
   }catch(e){}
 }

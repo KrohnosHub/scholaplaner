@@ -70,5 +70,6 @@ function render(){
   else if(S.tab==='ges') v.innerHTML=viewGes(), bindGes();
   else if(S.tab==='lb') v.innerHTML=viewLB(), bindLB();
   else v.innerHTML=viewVerw(), bindVerw();
+  simBar();
 }
 
