@@ -206,7 +206,7 @@ function matchDriveFiles(files){
     const linked=reg.find(r=>[r.nt,r.cn,r.on].some(v=>v&&String(v).includes(f.id)));
     return {f,c,kind,sim,linked}});
 }
-function applyDriveLink(r,c){const ob=S.reg[c.key]=S.reg[c.key]||{};const T=r.f.type;
+function applyDriveLink(r,c){const ob=S.reg[c.key]=S.reg[c.key]||{};const T=r.f.type==='cn'&&c.art===ART_CHOR?'on':r.f.type; /* Chor-Stücke: Noten unter «Organistennoten» */
   const cur=REG().find(x=>x.key===c.key), pt=r.f.part||'';
   if(T==='nt'){
     /* Build 67: bestehende Links nie verwerfen. Vorher fiel beim Anhängen eines Teils («Messe XII – Ite missa est») jeder Link ohne
@@ -231,7 +231,7 @@ async function driveSync(){
         const p=await (await GD.fetch(u,{},true)).json();
         (p.files||[]).forEach(f=>{const T=f.name||'';
           if(type==='nt'){if(/\.notator$/i.test(T))files.push({id:f.id,title:T,base:T.replace(/\.notator$/i,''),type:'nt'})}
-          else if(type==='chor'){const b=T.replace(/\.pdf$/i,'').replace(/[\s_(]*(choral)\)?$/i,'').replace(/[\s_]+$/,'');if(b)files.push({id:f.id,title:T,base:b,type:'cn'})}
+          else if(type==='chor'){const b=T.replace(/\.pdf$/i,'').replace(/[\s_(]*(choral)\)?$/i,'').replace(/[\s_]+$/,'');if(b)files.push({id:f.id,title:T,base:b,type:'on'})}
           else{const pt=pdfType(T);if(pt)files.push({id:f.id,title:T,base:pt.base,type:pt.type})}});
         tok=p.nextPageToken; if(!tok) break}}
   }catch(e){
