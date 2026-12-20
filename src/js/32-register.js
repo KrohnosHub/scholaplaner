@@ -19,7 +19,21 @@ const parseLinks=s=>String(s||'').split(/\s*;\s*/).map(x=>x.trim()).filter(Boole
 const partOf=p=>{const m=/(?:^|[^A-Za-z])(Kyrie|Gloria|Sanctus|Agnus|Ite\b)/i.exec(String(p||'').trim());return m?m[1].toLowerCase():''};
 const lnkStr=l=>l.map(x=>(x.l?x.l+'|':'')+x.u).join(' ; ');
 /* Links eines Gesangs; bei Messteilen (Kyrie, Gloria …) nur die Links mit passender Teil-Bezeichnung */
-const linksFor=(s,pos)=>{const l=parseLinks(s),pp=partOf(pos);if(!pp)return l;if(!l.some(x=>partOf(x.l)))return l;return l.filter(x=>!partOf(x.l)||partOf(x.l)===pp)};
+/* Alte Versionen (Build 91): Dateien im Drive-Ordner «alt» (ohne Unterordner). Kategorie «Notator» = alles andere. */
+const ALT_FOLDER='1na4i6KGlePisA8ENF0tQU6mOdrBnd_PO';
+let ALT_IDS=new Set(LS.get('sp.altids',[]));
+const isAlt=u=>{const id=ntMid(u);return !!id&&ALT_IDS.has(id)};
+const altOn=()=>!!S.alt;
+const altVis=x=>altOn()||!isAlt(x.u);
+async function altLoad(force){
+  try{if(!GD.cached())return false;
+    if(!force&&Date.now()-LS.get('sp.altt',0)<6*36e5)return false;
+    const ids=[];let tok='';
+    do{const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"'"+ALT_FOLDER+"' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'",fields:'nextPageToken,files(id)',pageSize:'1000',...(tok?{pageToken:tok}:{})});
+      const j=await (await GD.fetch(u,{},false)).json();(j.files||[]).forEach(f=>ids.push(f.id));tok=j.nextPageToken||''}while(tok);
+    const ch=ids.length!==ALT_IDS.size||ids.some(i=>!ALT_IDS.has(i));
+    ALT_IDS=new Set(ids);LS.set('sp.altids',ids);LS.set('sp.altt',Date.now());return ch}catch(e){console.warn('altLoad',e);return false}}
+const linksFor=(s,pos)=>{const l=parseLinks(s).filter(altVis),pp=partOf(pos);if(!pp)return l;if(!l.some(x=>partOf(x.l)))return l;return l.filter(x=>!partOf(x.l)||partOf(x.l)===pp)};
 
 /* ---- Notator-Dateien (nt) und Link-Bereinigung ---- */
 const ntMid=u=>{const m=/\/d\/([\w-]{15,})|[?&]id=([\w-]{15,})|^([\w-]{25,})$/.exec(String(u||'').trim());return m&&(m[1]||m[2]||m[3])};
@@ -53,8 +67,9 @@ function persistNorm(){let n=0;
     const ob=S.reg[r.key]=S.reg[r.key]||{};ob.cn=r.cn||(w.cn?'-':'');ob.on=r.on||(w.on?'-':'');ob.nt=r.nt||'';save();regPut(r.key);n++});
   return n}
 /* Anzeigename: eigene Bezeichnung, sonst «Orgel»; nur mehrere unbenannte Links werden nummeriert */
-const lnkName=(a,i,lab)=>{const x=a[i];if(x.l)return x.l;const u=a.filter(y=>!y.l);return u.length>1?lab+' '+(u.indexOf(x)+1):lab};
-const lnkHtml=(s,lab)=>parseLinks(s).map((x,i,a)=>`<a class="l1" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(lnkName(a,i,lab))}</a>`).join('');
+const lnkName0=(a,i,lab)=>{const x=a[i];if(x.l)return x.l;const u=a.filter(y=>!y.l);return u.length>1?lab+' '+(u.indexOf(x)+1):lab};
+const lnkName=(a,i,lab)=>lnkName0(a,i,lab)+(isAlt(a[i].u)?' (alt)':'');
+const lnkHtml=(s,lab)=>parseLinks(s).filter(altVis).map((x,i,a)=>`<a class="l1" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(lnkName(a,i,lab))}</a>`).join('');
 const ntTitle=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\(.*?\)/g,' ').replace(/\b(Männerschola|Maennerschola|Frauenschola|Männerchor|Chörli|Chor|Schola)\b/gi,' ').replace(/\bSR\s*\d+/gi,' ').replace(/[….:;*]+/g,' ').replace(/\s+/g,' ').trim().split(/\s+/).slice(0,6).join(' ');
 const ntLink=(n,x)=>'https://krohnoshub.github.io/notator/#drive='+ntMid(x.u)+'&song='+encodeURIComponent(ntTitle(n));
 const NT_PART_NAME={kyrie:'Kyrie',gloria:'Gloria',sanctus:'Sanctus',agnus:'Agnus Dei',ite:'Ite missa est'};

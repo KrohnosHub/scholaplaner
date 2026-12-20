@@ -125,6 +125,16 @@ test('lookupChant: Schola-Zeile bevorzugt Titel vor veralteter Nr.',()=>{
 test('Frauenschola: Lieder bleiben, Proprium-Schola-Gesänge entfallen, Ordinarium bleibt',()=>{
   const o=JSON.parse(run(ctx,`(()=>{const rows=[{p:'Introitus',k:'L',t:'Macht hoch'},{p:'Kyrie',k:'G',t:'Messe XVII'},{p:'Graduale',k:'G',t:'Tractus'},{p:'Credo',k:'G',t:'Credo I'},{p:'Communio',k:'G',t:'Dicite'},{p:'Danklied',k:'L',t:'Lobt'},{p:'Gloria',k:'O',t:'Orgel'}];const r=frauenRows(rows,{c:'__keine__'});return JSON.stringify({t:r.rows.map(x=>x.t),e:r.info.entfallen})})()`));
   assert.deepEqual(o.t,['Macht hoch','Messe XVII','Credo I','Lobt','Orgel']);assert.deepEqual(o.e,['Graduale','Communio'])});
+test('Alte Versionen: Kennzeichnung und Ausblenden',()=>{
+  const A='1AAAAAAAAAAAAAAAAAAAAAAAAAAAA',N='1NNNNNNNNNNNNNNNNNNNNNNNNNNNN';
+  const l='Choral|https://drive.google.com/file/d/'+A+'/view ; Choral neu|https://drive.google.com/file/d/'+N+'/view';
+  run(ctx,"ALT_IDS=new Set(['"+A+"']);S.alt=false");
+  assert.equal(run(ctx,"linksFor('"+l+"','').length"),1);
+  assert.equal(run(ctx,"lnkHtml('"+l+"','Choral').includes('(alt)')"),false);
+  run(ctx,"S.alt=true");
+  assert.equal(run(ctx,"linksFor('"+l+"','').length"),2);
+  assert.equal(run(ctx,"lnkHtml('"+l+"','Choral').includes('Choral (alt)')"),true);
+  run(ctx,"S.alt=false;ALT_IDS=new Set()")});
 test('lookupChant: «Ave Maria» (Offertorium) vs. «Ave María, grátia pléna» (SR 483)',()=>{
   run(ctx,`S.custom=[{art:'Choral',name:'Ave Maria',nr:''},{art:'Choral',name:'Ave María, grátia pléna',nr:'SR 483'}];S.reg={};`);
   assert.equal(run(ctx,"lookupChant({k:'G',b:'SR',n:'483',t:'Ave María, grátia pléna'},REG()).nr"),'SR 483');
