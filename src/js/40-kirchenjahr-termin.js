@@ -90,7 +90,7 @@ function viewTermin(){
         <button data-prev="lieder" aria-pressed="${S.prev==='lieder'}">Liederplan</button>
         ${canSchola()?`<button data-prev="schola" aria-pressed="${S.prev==='schola'}">Scholaplan</button>`:''}
       </div>
-      ${S.prev==='schola'?`<span style="display:flex;gap:12px;flex-wrap:wrap">${canOrgan()?`<label class="small"><input type="checkbox" id="organ" ${S.organ?'checked':''}> Orgelnoten</label>`:''}<label class="small"><input type="checkbox" id="showyt" ${showYt()?'checked':''}> YouTube</label><label class="small"><input type="checkbox" id="nver" ${showNt()?'checked':''}> Notator-Versionen</label><label class="small"><input type="checkbox" id="showalt" ${S.alt?'checked':''}> Alte Versionen</label></span>`:''}
+      ${S.prev==='schola'?`<span style="display:flex;gap:12px;flex-wrap:wrap">${canOrgan()?`<label class="small"><input type="checkbox" id="organ" ${showOrgan()?'checked':''}> Orgelnoten</label>`:''}<label class="small"><input type="checkbox" id="showyt" ${showYt()?'checked':''}> YouTube</label><label class="small"><input type="checkbox" id="nver" ${showNt()?'checked':''}> Notator-Versionen</label><label class="small"><input type="checkbox" id="showalt" ${S.alt?'checked':''}> Alte Versionen</label></span>`:''}
      </div>
      <div id="prev" style="margin-top:12px"></div>
      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
@@ -224,11 +224,11 @@ function previewHTML(ev,t){
       if(!c) lk.push('<span style="color:#a8322d">nicht im Register</span>');
       else if(!c.cn&&!(c.yt&&showYt())) lk.push('<span style="color:#888">Links fehlen</span>');
       extra=`<span class="lk">${lk.join('')}</span>`;
-      if(S.organ&&canOrgan()){
+      if(showOrgan()&&canOrgan()){
         if(c&&c.on) extra+=`<span class="org">${lnkHtml(lnkStr(linksFor(c.on,r.p)),'Orgel')}</span>`;
       }
     }
-    if(sch&&S.organ&&canOrgan()&&r.o) extra+=`<span class="org">Orgel: ${esc(r.o)}</span>`;
+    if(sch&&showOrgan()&&canOrgan()&&r.o) extra+=`<span class="org">Orgel: ${esc(r.o)}</span>`;
     h+=`<tr><td class="p">${pBreak(r.p)}</td><td class="n">${esc(rowNr(r))}</td><td>${esc(rowTitle(r))}${extra}</td></tr>`;
   });
   return h+'</table></div>';
@@ -351,10 +351,10 @@ function bindTermin(){
       save();regPut(r.key);for(const k in AUTO)delete AUTO[k];
       const r2=REG().find(x=>x.key===r.key);insertChant(t.rows,r2);if(t.status==='offen'||t.status==='Vorschlag')t.status='Entwurf';commit();drawRows(ev,t);pv();drawRegc();toast('«'+r.name+'» ist jetzt «'+ev.c+'» zugeordnet')})}
   document.querySelectorAll('[data-prev]').forEach(b=>b.onclick=()=>{S.prev=b.dataset.prev;render()});
-  const og=$('#organ'); if(og) og.onchange=e=>{S.organ=e.target.checked;LS.set('sp.organ',S.organ);pv()};
+  const og=$('#organ'); if(og) og.onchange=e=>{S.organ=e.target.checked;LS.set('sp.organ2',S.organ);pv()};
   const sa=$('#showalt'); if(sa) sa.onchange=e=>{S.alt=e.target.checked;LS.set('sp.showalt',S.alt);pv()};
   const sy=$('#showyt'); if(sy) sy.onchange=e=>{S.yt=e.target.checked;LS.set('sp.showyt',S.yt);pv()};
-  const nv=$('#nver'); if(nv) nv.onchange=e=>{S.nver=e.target.checked;LS.set('sp.nv2',S.nver);pv()};
+  const nv=$('#nver'); if(nv) nv.onchange=e=>{S.nver=e.target.checked;LS.set('sp.nv3',S.nver);pv()};
   $('#copy').onclick=async()=>{const tx=planText(ev,t);try{await navigator.clipboard.writeText(tx);toast('Liederplan kopiert')}catch(e){const ta=document.createElement('textarea');ta.value=tx;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Liederplan kopiert')}catch(_){toast('Kopieren nicht möglich')}ta.remove()}};
   $('#pdf').onclick=()=>makePdf(ev,t,S.prev==='schola'&&canSchola());
   const pl=$('#play');if(pl)pl.onclick=()=>playOpen(ev.key);
@@ -422,8 +422,8 @@ async function makePdf(ev,t,intern){
     const lines=doc.setFont('times','normal').setFontSize(12).splitTextToSize(title,W-M-M-62);
     const c=intern&&isChant(r)?lookupChant(r,reg):null;
     const extra=[];
-    if(intern&&isChant(r)){ if(c&&c.cn)linksFor(c.cn,r.p).forEach((x,i,a)=>extra.push([lnkName(a,i,'Choral'),x.u]));if(c&&showNt())extra.push(['Notator',ntUrl(c.name,c,r.p)]); if(c&&c.yt&&showYt())parseLinks(c.yt).forEach(x=>extra.push([x.l||'YouTube',x.u])); if(S.organ&&canOrgan()&&c&&c.on)linksFor(c.on,r.p).forEach((x,i,a)=>extra.push([x.l||'Orgel',x.u]));}
-    const orgn=intern&&S.organ&&canOrgan()&&r.o;
+    if(intern&&isChant(r)){ if(c&&c.cn)linksFor(c.cn,r.p).forEach((x,i,a)=>extra.push([lnkName(a,i,'Choral'),x.u]));if(c&&showNt())extra.push(['Notator',ntUrl(c.name,c,r.p)]); if(c&&c.yt&&showYt())parseLinks(c.yt).forEach(x=>extra.push([x.l||'YouTube',x.u])); if(showOrgan()&&canOrgan()&&c&&c.on)linksFor(c.on,r.p).forEach((x,i,a)=>extra.push([x.l||'Orgel',x.u]));}
+    const orgn=intern&&showOrgan()&&canOrgan()&&r.o;
     /* Position: bei Bedarf auf bis zu 2 Zeilen umbrechen (Spalte 36 mm), Nummer: Schrift verkleinern, bis sie in die Spalte (23 mm) passt */
     const ptxt=lat(r.p).toUpperCase();let pfs=8;doc.setFont('helvetica','bold');doc.setFontSize(pfs);
     while(pfs>6.5&&doc.getTextWidth(ptxt)>36){pfs-=.25;doc.setFontSize(pfs)}
