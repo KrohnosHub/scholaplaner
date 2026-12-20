@@ -96,7 +96,7 @@ function viewTermin(){
      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
        <button class="btn pri" id="pdf">PDF ${S.prev==='lieder'?'Liederplan':'Scholaplan'}</button>
        <button class="btn" id="copy">Text kopieren</button>
-       ${ro?'':'<button class="btn" id="play">▶ Spielmodus</button>'}
+       <button class="btn" id="play">▶ Auftrittsmodus</button>
      </div>
      <p class="hint" style="margin-top:8px">Der Liederplan enthält nie YouTube-Links und ist zum Weitergeben gedacht.</p>
     </div><div id="abg"></div></div></div>`;

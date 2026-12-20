@@ -19,7 +19,7 @@ const pvIsOpen=()=>!!document.getElementById('pv');
 function pvHide(){
   const el=document.getElementById('pv');if(el)el.remove();
   PV.gen++;if(PV.doc){try{PV.doc.destroy()}catch(e){}PV.doc=null}
-  document.body.style.overflow=$('#pm')?'hidden':'';
+  document.body.style.overflow=$('#au')?'hidden':'';
   try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen()}catch(e){}}
 function pvClose(){if(history.state&&history.state.pv){history.back();return}pvHide()}
 async function pvRender(){

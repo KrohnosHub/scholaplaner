@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-OKYBhSBSRX+eZhEC+lgHmearALeqcsg90/azyobdYYc=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-plVBGGyFa93i12IZ8Mfh6ssq/Yj0CJN1JYpl/Q1az8E=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 100 -->
+<!-- Build 101 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -175,23 +175,6 @@ tr.hid td{opacity:.45}tr.dup td:first-child{box-shadow:inset 3px 0 var(--lr,#b34
 #gs .gi:hover,#gs .gi:focus{background:var(--surface2);outline:0}
 #gs .gi small{display:block;color:var(--muted)}
 
-#pm{position:fixed;inset:0;z-index:8500;background:var(--bg);color:var(--ink);overflow:auto;padding:max(env(safe-area-inset-top,0px),12px) 16px 40px}
-#pm>*{max-width:900px;margin-left:auto;margin-right:auto}
-#pm .ph{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
-#pm .pnav{display:flex;gap:8px}
-#pm .btn{padding:12px 18px;font-size:18px}
-#pm h2{font-size:30px;margin:6px auto 2px}
-#pm .psub{color:var(--muted);font-size:16px}
-#pm .pr{border-bottom:1px solid var(--line);padding:14px 4px;cursor:pointer}
-#pm .pr.done{opacity:.35}
-#pm .pp{font:600 13px var(--f-ui);text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-#pm .pt{font-size:26px;line-height:1.25;margin-top:2px}
-#pm .pn{display:inline-block;min-width:2.4em;margin-right:10px;padding:0 8px;border-radius:6px;background:var(--surface2);font-weight:700;text-align:center}
-#pm .pn:empty{display:none}
-#pm .po{font-size:20px;margin-top:4px}
-#pm .pl{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
-#pm .pmb{display:inline-block;padding:12px 20px;border:2px solid var(--line);border-radius:8px;font-size:20px;font-weight:600;text-decoration:none;color:var(--ink);background:var(--surface)}
-#pm .pmb.org{border-color:#2b3a67;background:#2b3a67;color:#fff}
 
 /* Ablauf: Listen-/Detail-Ansicht */
 .rlw{display:none}
@@ -277,6 +260,45 @@ body[data-gv="cards"] #rcards+.tw{display:none}
 #simbar{position:fixed;left:0;right:0;bottom:0;z-index:8800;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 14px;background:#7a1f1f;color:#fff;font:600 14px var(--f-ui)}
 body.sim{padding-bottom:64px}
 
+/* Auftrittsmodus (Build 101) */
+#au{position:fixed;inset:0;z-index:8600;display:flex;flex-direction:column;background:#c9ccd4;color:#111}
+#au .btn{padding:10px 14px;font-size:18px;min-height:46px;min-width:46px}
+#au .auh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:max(env(safe-area-inset-top,0px),6px) 10px 6px;background:#fff;border-bottom:3px solid #2b3a67}
+#au .aut{flex:1;min-width:120px;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#au .aus{margin-left:10px;color:#555;font-weight:600}
+#au .aum,#au .auz{display:flex;gap:6px}
+#au .pvx{background:#2b3a67;color:#fff;border-color:#2b3a67;font-weight:700}
+#au .btn.pri{background:#2b3a67;color:#fff;border-color:#2b3a67}
+#au .aui{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 12px;background:#eef0f6;border-bottom:1px solid #aab}
+#au .aup{font:700 13px var(--f-ui);text-transform:uppercase;letter-spacing:.05em;color:#555}
+#au .aunr{font-weight:700;background:#2b3a67;color:#fff;border-radius:6px;padding:1px 9px;font-size:18px}
+#au .aut2{font-size:20px;font-weight:600}
+#au .aufb{font-size:14px;color:#8a4b00;font-weight:600}
+#au .aufl{display:flex;gap:6px;margin-left:auto}
+#au .aub{flex:1;overflow:auto;padding:8px;text-align:center;touch-action:pan-x pan-y pinch-zoom}
+#au .aub canvas{display:block;margin:0 auto 10px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.35)}
+#au .autp{max-width:760px;margin:8vh auto 0;background:#fff;border-radius:14px;padding:34px 28px;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+#au .autpp{font:700 16px var(--f-ui);text-transform:uppercase;letter-spacing:.08em;color:#555}
+#au .autpn{display:inline-block;margin-top:12px;font-size:54px;font-weight:700;background:#2b3a67;color:#fff;border-radius:12px;padding:0 22px}
+#au .autpt{font-size:38px;line-height:1.2;margin-top:14px}
+#au .autpo{font-size:22px;margin-top:14px;color:#333}
+#au .autpm{margin-top:18px;font-size:15px;color:#777}
+#au .auf{display:flex;gap:0;background:#fff;border-top:3px solid #2b3a67;padding-bottom:env(safe-area-inset-bottom,0px)}
+#au .aun{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 14px;border:0;border-right:1px solid #ccd;background:#fff;color:#111;text-align:left;cursor:pointer}
+#au .aun:last-child{border-right:0;align-items:flex-end;text-align:right}
+#au .aun:disabled{opacity:.4}
+#au .aun:active:not(:disabled){background:#e3e7f3}
+#au .aul1{font:700 14px var(--f-ui);color:#2b3a67}
+#au .aul2{font-size:18px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#au .aul{position:absolute;inset:0;background:#fff;overflow:auto;z-index:2}
+#au .aulh{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#fff;border-bottom:2px solid #2b3a67;font-size:20px}
+#au .aulr{display:flex;gap:12px;align-items:baseline;width:100%;padding:14px;border:0;border-bottom:1px solid #dde;background:#fff;color:#111;text-align:left;font-size:20px;cursor:pointer}
+#au .aulr.cur{background:#e3e7f3;font-weight:700}
+#au .aulp{flex:0 0 7.5em;font:600 13px var(--f-ui);text-transform:uppercase;color:#555}
+#au .aulnr{flex:0 0 3.5em;font-weight:700;color:#2b3a67}
+#au .ault{flex:1}
+#au .aulm{color:#2b3a67}
+
 #login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10000}
 #login[hidden]{display:none}
 #login .box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px;max-width:420px;width:100%}
@@ -289,7 +311,7 @@ body.sim{padding-bottom:64px}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 100</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 101</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -1090,7 +1112,7 @@ function viewTermin(){
      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
        <button class="btn pri" id="pdf">PDF ${S.prev==='lieder'?'Liederplan':'Scholaplan'}</button>
        <button class="btn" id="copy">Text kopieren</button>
-       ${ro?'':'<button class="btn" id="play">▶ Spielmodus</button>'}
+       <button class="btn" id="play">▶ Auftrittsmodus</button>
      </div>
      <p class="hint" style="margin-top:8px">Der Liederplan enthält nie YouTube-Links und ist zum Weitergeben gedacht.</p>
     </div><div id="abg"></div></div></div>`;
@@ -2097,10 +2119,10 @@ const vdSammel=()=>`   ${canEdit()?`<div class="card"><h2>Sammel-PDFs aufteilen<
 const vdZu=()=>{const nT=Object.keys(S.termine).length,unsure=EV.filter(e=>/UNSICHER/.test(e.note)); return `   <div class="card"><h2>Noch zu bestätigen</h2><div class="small">${unsure.filter(e=>e.kj==='2026/27'||e.gen).map(e=>`<p style="margin:6px 0"><b>${fmtD(e.d)} ${esc(e.n)}</b><br><span class="muted">${esc(e.note)}</span></p>`).join('')||'–'}</div></div>`};
 const vdHilfe=()=>`   <div class="card"><h2>So funktioniert es</h2>
     <p class="small"><b>Kirchenjahr</b>: alle Termine des Kirchenjahrs (beim Öffnen passend zum heutigen Datum) mit dem Farbstreifen der liturgischen Farbe. Ein Klick öffnet den Termin.</p>
-    <p class="small"><b>Termin</b>: Die Vorschau zeigt den <i>Liederplan</i> (ohne Links, zum Weitergeben) oder den <i>Scholaplan</i> (mit Links zu den Noten). Mit den Schaltern wählst du, was angezeigt wird: <i>YouTube</i>, <i>Notator-Versionen</i> und <i>Alte Versionen</i> sind standardmässig aus${canOrgan()?'; <i>Orgelnoten</i> blendet die Organistennoten ein':''}. PDF-Export und Text kopieren stehen darunter. Noten öffnen direkt im Planer im Vollbild; oben rechts schliesst «✕ Schliessen».</p>
+    <p class="small"><b>Termin</b>: Die Vorschau zeigt den <i>Liederplan</i> (ohne Links, zum Weitergeben) oder den <i>Scholaplan</i> (mit Links zu den Noten). Mit den Schaltern wählst du, was angezeigt wird: <i>YouTube</i>, <i>Notator-Versionen</i> und <i>Alte Versionen</i> sind standardmässig aus${canOrgan()?'; <i>Orgelnoten</i> blendet die Organistennoten ein':''}. PDF-Export und Text kopieren stehen darunter. Der <i>Auftrittsmodus</i> zeigt die Noten aller Stücke des Festes im Vollbild; unten siehst du das vorherige und das nächste Stück, «≡ Ablauf» springt direkt zu einem Stück${canOrgan()?'; oben wechselst du zwischen Orgel- und Choralnoten':''}. Noten öffnen direkt im Planer im Vollbild; oben rechts schliesst «✕ Schliessen».</p>
     <p class="small"><b>Gesänge (Schola / Chor)</b>: Register aller Gesänge mit den Links zu den Noten. «Alte Versionen» und «Notator» blenden die jeweiligen Links ein.</p>
     <p class="small"><b>Liederbuch</b>: alle Liednummern, Standard Salve Regina.</p>
-    ${READONLY?'':`<p class="small"><b>Nur für Bearbeiter</b>: Im Termin stehen zusätzlich <i>Ablauf</i> (Zeilen bearbeiten) und <i>Schola</i> sowie «Vorlage laden» und der <i>Spielmodus</i> bereit. Das Archiv, die Prüfungen und die Mitgliederverwaltung findest du in der Verwaltung.</p>`}
+    ${READONLY?'':`<p class="small"><b>Nur für Bearbeiter</b>: Im Termin stehen zusätzlich <i>Ablauf</i> (Zeilen bearbeiten) und <i>Schola</i> sowie «Vorlage laden» bereit. Das Archiv, die Prüfungen und die Mitgliederverwaltung findest du in der Verwaltung.</p>`}
    </div>`;
 function viewVerw(){
   const cur=vsCur(),nav=vsubs().length>1?`<div class="subnav" role="tablist">${vsubs().map(([k,l])=>`<button class="btn sm${cur===k?' pri':''}" role="tab" data-vs="${k}" aria-selected="${cur===k}">${l}</button>`).join('')}</div>`:'';
@@ -2554,7 +2576,7 @@ const pvIsOpen=()=>!!document.getElementById('pv');
 function pvHide(){
   const el=document.getElementById('pv');if(el)el.remove();
   PV.gen++;if(PV.doc){try{PV.doc.destroy()}catch(e){}PV.doc=null}
-  document.body.style.overflow=$('#pm')?'hidden':'';
+  document.body.style.overflow=$('#au')?'hidden':'';
   try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen()}catch(e){}}
 function pvClose(){if(history.state&&history.state.pv){history.back();return}pvHide()}
 async function pvRender(){
@@ -2597,6 +2619,105 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pvIsOpen()){e.stopI
 window.addEventListener('popstate',()=>{if(pvIsOpen())pvHide()});
 function pvCard(){return `<div class="card"><h2>PDF-Ansicht</h2><label class="small"><input type="checkbox" id="pvon" ${LS.get('sp.pdfv',true)===false?'':'checked'}> Noten-PDFs im Planer anzeigen (Vollbild, ohne Drive-App)</label><p class="small muted">Aus: Links öffnen wie bisher in Drive.</p></div>`}
 function bindPv(){const c=$('#pvon');if(c)c.onchange=()=>LS.set('sp.pdfv',c.checked)}
+/* --- Auftrittsmodus (Build 101): Noten aller Stücke eines Festes im Vollbild, Fusszeile mit Vorher/Nächstes, Ablaufliste.
+   Organisten/Admin: Orgelnoten oder Choralnoten (umschaltbar); Mitglieder: Choralnoten. Stücke ohne Noten erscheinen als Titelseite. --- */
+const AU={ev:null,items:[],i:0,mode:'on',alt:0,zoom:1,gen:0,cache:new Map()};
+function auItems(ev){
+  const t=getTermin(ev),reg=REG();
+  return t.rows.filter(r=>r.t||r.n||r.k==='O').map(r=>{
+    const c=(isChant(r)||r.k==='C')?lookupChant(r,reg):null;
+    const pick=f=>c&&c[f]?linksFor(c[f],r.p).map((x,i,a)=>({u:x.u,n:lnkName(a,i,f==='on'?'Orgel':'Choral')})):[];
+    return {r,pos:r.p||'',nr:rowNr(r),title:rowTitle(r),org:r.o||'',chant:!!c||isChant(r)||r.k==='C',on:canOrgan()?pick('on'):[],cn:pick('cn')}})}
+/* Dateien des Stücks im gewählten Modus; Rückfall auf die andere Sorte (mit Hinweis) */
+function auFiles(it){
+  const first=AU.mode==='on'&&canOrgan()?'on':'cn',second=first==='on'?'cn':(canOrgan()?'on':'');
+  if(it[first].length)return {files:it[first],kind:first,fb:false};
+  if(second&&it[second].length)return {files:it[second],kind:second,fb:true};
+  return {files:[],kind:first,fb:false}}
+const auIsOpen=()=>!!document.getElementById('au');
+async function auBytes(id){
+  if(AU.cache.has(id))return AU.cache.get(id).slice(0);
+  const b=await pvBytes(id);AU.cache.set(id,b.slice(0));
+  if(AU.cache.size>8)AU.cache.delete(AU.cache.keys().next().value);
+  return b}
+function auPre(i){const it=AU.items[i];if(!it)return;const f=auFiles(it).files[0];const id=f&&driveId(f.u);if(id&&!AU.cache.has(id))auBytes(id).catch(()=>{})}
+function auTitleOf(it){return (it.pos?it.pos+': ':'')+(it.nr?it.nr+' ':'')+it.title}
+async function auRender(it,fl){
+  const my=++AU.gen,box=$('#aub');if(!box)return;box.innerHTML='';box.scrollTop=0;
+  const f=fl.files[AU.alt]||fl.files[0],id=driveId(f.u);
+  const fail=m=>{box.innerHTML=`<p class="pvmsg">${esc(m)}<br><a class="btn" href="${esc(f.u)}" target="_blank" rel="noopener">In Drive öffnen</a></p>`};
+  if(!id){fail('Keine Drive-Datei.');return}
+  box.innerHTML='<p class="pvmsg">Lade …</p>';
+  try{
+    const [lib,buf]=await Promise.all([pvLib(),auBytes(id)]);if(my!==AU.gen)return;
+    if(String.fromCharCode(...new Uint8Array(buf.slice(0,5)))!=='%PDF-'){fail('Keine PDF-Datei.');return}
+    const doc=await lib.getDocument({data:buf,isEvalSupported:false}).promise;if(my!==AU.gen){doc.destroy();return}
+    box.innerHTML='';const w=Math.max(200,box.clientWidth-16),dpr=Math.min(window.devicePixelRatio||1,2.5);
+    for(let n=1;n<=doc.numPages;n++){
+      const pg=await doc.getPage(n);if(my!==AU.gen){doc.destroy();return}
+      const v0=pg.getViewport({scale:1}),cssW=w*AU.zoom,sc=cssW/v0.width,vp=pg.getViewport({scale:sc*dpr});
+      const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
+      c.style.width=cssW+'px';c.style.height=(vp.height/dpr)+'px';box.appendChild(c);
+      await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
+    setTimeout(()=>{try{doc.destroy()}catch(e){}},0)
+  }catch(e){if(my===AU.gen)fail('PDF nicht ladbar ('+(e&&e.message||e)+')')}}
+function auShow(i,keepAlt){
+  if(i<0||i>=AU.items.length)return;
+  AU.i=i;if(!keepAlt)AU.alt=0;
+  const it=AU.items[i],fl=auFiles(it),prev=AU.items[i-1],next=AU.items[i+1];
+  $('#aut').innerHTML=`<b>${esc(AU.ev.n)}</b><span class="aus">${i+1} / ${AU.items.length}</span>`;
+  const tabs=fl.files.length>1?`<span class="aufl">${fl.files.map((f,k)=>`<button class="btn sm${k===AU.alt?' pri':''}" data-alt="${k}">${esc(f.n)}</button>`).join('')}</span>`:'';
+  $('#aui').innerHTML=`<span class="aup">${esc(it.pos)}</span>${it.nr?`<span class="aunr">${esc(it.nr)}</span>`:''}<span class="aut2">${esc(it.title)}</span>${fl.fb?`<span class="aufb">${fl.kind==='on'?'Orgelnoten':'Choralnoten'} (keine ${AU.mode==='on'?'Orgel':'Choral'}noten hinterlegt)</span>`:''}${tabs}`;
+  const nb=(b,o,lab)=>{b.disabled=!o;b.innerHTML=o?`<span class="aul1">${lab}</span><span class="aul2">${esc(auTitleOf(o))}</span>`:`<span class="aul1">${lab}</span><span class="aul2">–</span>`};
+  nb($('#aup'),prev,'◀ Vorher');nb($('#aun'),next,'Nächstes ▶');
+  document.querySelectorAll('#aum [data-m]').forEach(b=>b.classList.toggle('pri',b.dataset.m===AU.mode));
+  if(fl.files.length)auRender(it,fl);
+  else{AU.gen++;$('#aub').innerHTML=`<div class="autp"><div class="autpp">${esc(it.pos)}</div>${it.nr?`<div class="autpn">${esc(it.nr)}</div>`:''}<div class="autpt">${esc(it.title)}</div>${it.org?`<div class="autpo">Orgel: ${esc(it.org)}</div>`:''}${it.chant?'<div class="autpm">Keine Noten hinterlegt</div>':''}</div>`}
+  auPre(i+1);auPre(i-1)}
+function auList(){
+  const l=$('#aul');if(!l)return;
+  if(!l.hidden){l.hidden=true;return}
+  l.innerHTML=`<div class="aulh"><b>Ablauf</b><button class="btn sm" id="aulx">✕</button></div>`+AU.items.map((it,k)=>{const fl=auFiles(it);return `<button class="aulr${k===AU.i?' cur':''}" data-k="${k}"><span class="aulp">${esc(it.pos)}</span><span class="aulnr">${esc(it.nr)}</span><span class="ault">${esc(it.title)}</span><span class="aulm">${fl.files.length?'♪':''}</span></button>`}).join('');
+  l.hidden=false;const c=l.querySelector('.cur');if(c)c.scrollIntoView({block:'center'})}
+function auHide(){
+  const el=document.getElementById('au');if(el)el.remove();AU.gen++;
+  document.body.style.overflow='';playWake(false);
+  try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen()}catch(e){}}
+function auClose(){if(history.state&&history.state.au){history.back();return}auHide()}
+function playOpen(key){
+  const ev=evByKey[key];if(!ev)return;
+  AU.ev=ev;AU.items=auItems(ev);AU.i=0;AU.alt=0;AU.zoom=1;AU.cache.clear();
+  AU.mode=canOrgan()?LS.get('sp.aumode','on'):'cn';
+  let el=document.getElementById('au');if(el)el.remove();
+  el=document.createElement('div');el.id='au';
+  el.innerHTML=`<div class="auh"><button class="btn pvx" id="aux">✕ Schliessen</button><div class="aut" id="aut"></div>
+    ${canOrgan()?`<span class="aum" id="aum"><button class="btn" data-m="on">Orgel</button><button class="btn" data-m="cn">Choral</button></span>`:''}
+    <span class="auz"><button class="btn" id="aum1" aria-label="Verkleinern">−</button><button class="btn" id="auw" aria-label="Breite anpassen">↔</button><button class="btn" id="aup1" aria-label="Vergrössern">+</button><button class="btn" id="aulb">≡ Ablauf</button></span></div>
+    <div class="aui" id="aui"></div><div class="aub" id="aub"></div>
+    <div class="auf"><button class="aun" id="aup"></button><button class="aun" id="aun"></button></div><div class="aul" id="aul" hidden></div>`;
+  document.body.appendChild(el);document.body.style.overflow='hidden';
+  if(!AU.items.length){$('#aub').innerHTML='<p class="pvmsg">Noch keine Zeilen im Plan.</p>';$('#aux').onclick=auClose;return}
+  try{history.pushState({au:1},'')}catch(e){}
+  try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}
+  playWake(true);
+  el.onclick=e=>{
+    const t=e.target;
+    if(t.closest('#aux')){auClose();return}
+    if(t.closest('#aup')){auShow(AU.i-1);return}
+    if(t.closest('#aun')){auShow(AU.i+1);return}
+    if(t.closest('#aulb')||t.closest('#aulx')){auList();return}
+    const m=t.closest('[data-m]');if(m){AU.mode=m.dataset.m;LS.set('sp.aumode',AU.mode);auShow(AU.i);return}
+    const a=t.closest('[data-alt]');if(a){AU.alt=+a.dataset.alt;auShow(AU.i,true);return}
+    const r=t.closest('.aulr');if(r){$('#aul').hidden=true;auShow(+r.dataset.k);return}
+    const z=z=>{AU.zoom=Math.min(4,Math.max(.5,z));auShow(AU.i,true)};
+    if(t.closest('#aum1'))z(AU.zoom-.25);else if(t.closest('#aup1'))z(AU.zoom+.25);else if(t.closest('#auw'))z(1)};
+  /* beim Start: erstes Stück mit Noten */
+  const s=AU.items.findIndex(it=>auFiles(it).files.length);auShow(s<0?0:s)}
+document.addEventListener('keydown',e=>{if(!auIsOpen())return;
+  if(e.key==='Escape'){e.stopImmediatePropagation();const l=$('#aul');if(l&&!l.hidden)l.hidden=true;else auClose()}
+  else if(e.key==='ArrowRight'){auShow(AU.i+1)}else if(e.key==='ArrowLeft'){auShow(AU.i-1)}},true);
+window.addEventListener('popstate',()=>{if(auIsOpen())auHide()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&auIsOpen())playWake(true)});
 /* ---------- Globale Suche: Termine, Gesänge, Liederbuch, Pläne (Titel und Plan-Zeilen) ---------- */
 function gsSearch(qs){
   const q=norm(qs.trim());if(q.length<2)return [];
@@ -2690,36 +2811,6 @@ function bindOffline(){
 /* ---------- Spielmodus für den Organisten: grosse Ansicht, Orgelnoten-Links, Vor/Zurück, Bildschirm bleibt an ---------- */
 let _wl=null;
 async function playWake(on){try{if(on){if(navigator.wakeLock&&!_wl){_wl=await navigator.wakeLock.request('screen');_wl.addEventListener('release',()=>{_wl=null})}}else if(_wl){await _wl.release();_wl=null}}catch(e){}}
-function playClose(){const el=$('#pm');if(el)el.remove();playWake(false);document.body.style.overflow=''}
-function playOpen(key){
-  const ev=evByKey[key];if(!ev)return;
-  const t=getTermin(ev),reg=REG();
-  const rows=t.rows.filter(r=>r.t||r.n||r.k==='O');
-  const i=EV.indexOf(ev),prev=EV[i-1],next=EV[i+1];
-  let el=$('#pm');if(!el){el=document.createElement('div');el.id='pm';document.body.appendChild(el)}
-  const rh=rows.map((r,n)=>{
-    const c=isChant(r)?lookupChant(r,reg):null;
-    const lk=[];
-    if(c&&c.on)lk.push(lnkHtml(lnkStr(linksFor(c.on,r.p)),'Orgel').replace(/class="l1"/g,'class="pmb org"'));
-    if(c&&c.cn)lk.push(lnkHtml(lnkStr(linksFor(c.cn,r.p)),'Choral').replace(/class="l1"/g,'class="pmb"'));
-    return `<div class="pr" data-n="${n}"><div class="pp">${esc(r.p)}</div><div class="pt"><span class="pn">${esc(rowNr(r))}</span>${esc(rowTitle(r))}</div>${r.o?`<div class="po">Orgel: ${esc(r.o)}</div>`:''}${lk.length?`<div class="pl">${lk.join('')}</div>`:''}</div>`}).join('');
-  el.innerHTML=`<div class="ph"><button class="btn" id="pmx">✕ Schliessen</button><div class="pnav"><button class="btn" id="pmp" ${prev?'':'disabled'} title="${prev?esc(prev.n):''}">←</button><button class="btn" id="pmn" ${next?'':'disabled'} title="${next?esc(next.n):''}">→</button></div></div>
-   <h2>${esc(ev.n)}</h2><div class="psub">${wdOf(ev.d)}, ${fmtD(ev.d)}${t.sch&&t.sch!=='keine'?' · Schola: '+esc(t.sch):''}</div>
-   ${rows.length?rh:'<p class="psub">Noch keine Zeilen.</p>'}
-   <p class="psub" style="margin-top:18px">Zeile antippen = abhaken.${_wl?' Bildschirm bleibt an.':''}</p>`;
-  el.onclick=e=>{
-    if(e.target.closest('#pmx')){playClose();return}
-    if(e.target.closest('#pmp')&&prev){playOpen(prev.key);return}
-    if(e.target.closest('#pmn')&&next){playOpen(next.key);return}
-    if(e.target.closest('a'))return;
-    const r=e.target.closest('.pr');if(r)r.classList.toggle('done')};
-  el.scrollTop=0;document.body.style.overflow='hidden';playWake(true);offlineLinks(el);
-}
-document.addEventListener('keydown',e=>{const el=$('#pm');if(!el)return;
-  if(e.key==='Escape')playClose();
-  else if(e.key==='ArrowRight'){const b=$('#pmn');if(b&&!b.disabled)b.click()}
-  else if(e.key==='ArrowLeft'){const b=$('#pmp');if(b&&!b.disabled)b.click()}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#pm'))playWake(true)});
 
 /* --- Start --- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){S.tab=b.dataset.tab;render();scrollTo(0,0)}});
