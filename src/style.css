@@ -72,7 +72,7 @@ tr.month td{background:var(--surface2);font:600 13px var(--f-head);color:var(--m
 .rowsw{overflow-x:auto}
 .ed td{padding:4px 4px;border-top:1px solid var(--line)}
 .ed input,.ed select{width:100%;padding:4px 6px}
-.ed{min-width:820px}.ed td.c-pos{min-width:140px}.ed td.c-book{width:104px}.ed td.c-nr{width:80px}.ed td.c-v{width:96px}.ed td.c-t{min-width:220px}.ed td.c-k{width:112px}.ed td.c-o{min-width:130px}.ed td.c-x{white-space:nowrap}
+.ed{min-width:820px}.ed td.c-pos{min-width:140px}.ed td.c-book{width:104px}.ed td.c-nr{width:80px}.ed td.c-v{width:96px}.ed td.c-t{min-width:220px}.ed td.c-k{width:112px}.ed td.c-o{min-width:130px}.ed td.c-h{min-width:130px}.ed td.c-x{white-space:nowrap}
 .ed tr.g td{background:var(--accent-soft)}
 .paper{background:#fff;color:#111;border:1px solid var(--line);border-radius:4px;padding:22px 24px;font-family:var(--f-head);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .paper h3{font-size:19px;color:#111}
@@ -102,7 +102,7 @@ tr.hid td{opacity:.45}tr.dup td:first-child{box-shadow:inset 3px 0 var(--lr,#b34
 .bk{display:inline-block;min-width:26px;font:600 11px var(--f-ui);text-align:center;border-radius:3px;background:var(--surface2);color:var(--muted);padding:1px 4px}
 @media (max-width:560px){.brand{font-size:19px}main{padding-block:12px}}
 @media (max-width:560px){.paper{padding:16px 10px;min-width:0;overflow-wrap:anywhere}.paper table{table-layout:auto;width:100%}.paper td.p{white-space:normal;width:auto;max-width:96px;overflow-wrap:normal;word-break:normal;hyphens:manual}.paper td.n{width:auto}.paper .lk,.paper .org{display:flex;flex-wrap:wrap;margin-left:0;gap:2px 8px}.paper td:last-child{min-width:0}.card{min-width:0}.grid2>*{min-width:0}}
-@media (max-width:560px){.rowsw{overflow-x:visible}.ed{min-width:0!important;display:block}.ed thead{display:none}.ed tbody{display:block}.ed tbody tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 6px;padding:6px 0;border-top:1px solid var(--line)}.ed tbody td{display:block;border:0;padding:0;width:auto!important;min-width:0!important}.ed td.c-pos{grid-column:span 3;order:1}.ed td.c-k{grid-column:span 2;order:2}.ed td.c-x{grid-column:span 1;order:3;text-align:right}.ed td.c-t{grid-column:1/-1;order:4}.ed td.c-book{grid-column:span 2;order:5}.ed td.c-nr{grid-column:span 2;order:6}.ed td.c-v{grid-column:span 2;order:7}.ed td.c-o{grid-column:1/-1;order:8}.ed input,.ed select{width:100%;min-width:0!important}}
+@media (max-width:560px){.rowsw{overflow-x:visible}.ed{min-width:0!important;display:block}.ed thead{display:none}.ed tbody{display:block}.ed tbody tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 6px;padding:6px 0;border-top:1px solid var(--line)}.ed tbody td{display:block;border:0;padding:0;width:auto!important;min-width:0!important}.ed td.c-pos{grid-column:span 3;order:1}.ed td.c-k{grid-column:span 2;order:2}.ed td.c-x{grid-column:span 1;order:3;text-align:right}.ed td.c-t{grid-column:1/-1;order:4}.ed td.c-book{grid-column:span 2;order:5}.ed td.c-nr{grid-column:span 2;order:6}.ed td.c-v{grid-column:span 2;order:7}.ed td.c-h{grid-column:1/-1;order:8}.ed td.c-o{grid-column:1/-1;order:9}.ed input,.ed select{width:100%;min-width:0!important}}
 @media (prefers-reduced-motion:no-preference){.btn,tr.row-ev td{transition:background .12s,border-color .12s}}
 .tw.stk{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px);overflow:auto}
 .tw.stk{overscroll-behavior:contain}
@@ -183,7 +183,7 @@ tr.hid td{opacity:.45}tr.dup td:first-child{box-shadow:inset 3px 0 var(--lr,#b34
 #rsheet .ed td.c-pos{grid-column:span 4;order:1}#rsheet .ed td.c-k{grid-column:span 2;order:2}
 #rsheet .ed td.c-t{grid-column:1/-1;order:3}
 #rsheet .ed td.c-book{grid-column:span 2;order:4}#rsheet .ed td.c-nr{grid-column:span 2;order:5}#rsheet .ed td.c-v{grid-column:span 2;order:6}
-#rsheet .ed td.c-o{grid-column:1/-1;order:7}
+#rsheet .ed td.c-h{grid-column:1/-1;order:7}#rsheet .ed td.c-o{grid-column:1/-1;order:8}
 #rsheet .ed input,#rsheet .ed select{font-size:16px;padding:9px 10px}
 #rsheet .rsa{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 @media (max-width:560px){.gsl{display:none}}

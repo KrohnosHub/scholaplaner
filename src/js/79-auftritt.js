@@ -6,7 +6,7 @@ function auItems(ev){
   return t.rows.filter(r=>(r.t||r.n||r.k==='O')&&okind(r)!=='OX').map(r=>{
     const c=(isChant(r)||r.k==='C')?lookupChant(r,reg):null;
     const pick=f=>c&&c[f]?linksFor(c[f],r.p).map((x,i,a)=>({u:x.u,n:lnkName(a,i,f==='on'?'Orgel':'Choral')})):[];
-    return {r,pos:r.p||'',nr:rowNr(r),title:rowTitle(r),org:r.o||'',chant:!!c||isChant(r)||r.k==='C',on:canOrgan()?pick('on'):[],cn:pick('cn')}})}
+    return {r,pos:r.p||'',nr:rowNr(r),title:rowTitle(r),org:r.o||'',hint:r.h||'',chant:!!c||isChant(r)||r.k==='C',on:canOrgan()?pick('on'):[],cn:pick('cn')}})}
 /* Dateien des Stücks im gewählten Modus; Rückfall auf die andere Sorte (mit Hinweis) */
 function auFiles(it){
   const first=AU.mode==='on'&&canOrgan()?'on':'cn',second=first==='on'?'cn':(canOrgan()?'on':'');
@@ -51,7 +51,7 @@ function auShow(i,keepAlt){
   nb($('#aup'),prev,'◀ Vorher');nb($('#aun'),next,'Nächstes ▶');
   document.querySelectorAll('#aum [data-m]').forEach(b=>b.classList.toggle('pri',b.dataset.m===AU.mode));
   if(fl.files.length)auRender(it,fl);
-  else{AU.gen++;$('#aub').innerHTML=`<div class="autp"><div class="autpp">${esc(it.pos)}</div>${it.nr?`<div class="autpn">${esc(it.nr)}</div>`:''}<div class="autpt">${esc(it.title)}</div>${it.org?`<div class="autpo">Orgel: ${esc(it.org)}</div>`:''}${it.chant?'<div class="autpm">Keine Noten hinterlegt</div>':''}</div>`}
+  else{AU.gen++;$('#aub').innerHTML=`<div class="autp"><div class="autpp">${esc(it.pos)}</div>${it.nr?`<div class="autpn">${esc(it.nr)}</div>`:''}<div class="autpt">${esc(it.title)}</div>${it.hint?`<div class="autpo">${esc(it.hint)}</div>`:''}${it.org?`<div class="autpo">Orgel: ${esc(it.org)}</div>`:''}${it.chant?'<div class="autpm">Keine Noten hinterlegt</div>':''}</div>`}
   auPre(i+1);auPre(i-1)}
 function auList(){
   const l=$('#aul');if(!l)return;

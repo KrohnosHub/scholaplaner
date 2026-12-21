@@ -80,7 +80,7 @@ function viewTermin(){
    </div>
    ${ro?'':`<div class="seg tsw" role="tablist" aria-label="Bereich">${[['vorschau','Vorschau'],['ablauf','Ablauf'],['schola','Schola'+(ev.c?' ('+assignedTo(ev.c).length+')':'')]].map(([k,l])=>`<button data-tsub="${k}" aria-pressed="${(S.tsub||'vorschau')===k}">${l}</button>`).join('')}</div>`}
    <div class="card" data-sec="ablauf"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3>Ablauf</h3><span><button class="btn sm" id="rvt" title="Ansicht wechseln">Tabelle</button> ${ro?'':`<button class="btn sm" id="addrow">+ Zeile</button> <button class="btn sm" id="addg">+ Schola-Gesang</button>`}</span></div>
-    <div class="rlw" id="edl"></div><div class="rowsw"><table class="ed" id="ed"><thead><tr><th>Position</th><th>Buch</th><th>Nr.</th><th>Strophen</th><th>Titel / Incipit</th><th>Typ</th>${canOrgan()?'<th>Orgel</th>':''}<th></th></tr></thead><tbody id="edb"></tbody></table></div>
+    <div class="rlw" id="edl"></div><div class="rowsw"><table class="ed" id="ed"><thead><tr><th>Position</th><th>Buch</th><th>Nr.</th><th>Strophen</th><th>Titel / Incipit</th><th>Typ</th><th>Hinweis</th>${canOrgan()?'<th>Orgel-Hinweis</th>':''}<th></th></tr></thead><tbody id="edb"></tbody></table></div>
     <p class="hint">Typ «Schola» = Choralgesang (erscheint im Liederplan nur als Titel (mit Nr., falls eingetragen), im Scholaplan zusätzlich mit Links). Typ «Chor» = Stück, das ein Chor singt (nicht Volk, nicht Choral-Schola): wie «Lied» frei eintragbar, im Plan mit «(Chor)». Buch SR = Salve Regina (Standard).</p>
    </div><div id="regc" data-sec="schola"></div></div>
    <div data-sec="vorschau">
@@ -164,7 +164,7 @@ function drawRows(ev,t){
   buildCat();
   const trHtml=(r,i,sh)=>{
     const d=ro?'disabled':'';
-    const hnr=r.k==='G'&&!r.b&&!r.n&&!r.v, ho=!r.o;
+    const hnr=r.k==='G'&&!r.b&&!r.n&&!r.v, ho=!r.o, hh=!r.h;
     const mh=hnr&&!sh?' mhid':'';
     return `<tr class="${r.k==='G'?'g':''}" data-i="${i}">
      <td class="c-pos"><input type="text" data-f="p" value="${esc(r.p)}" ${d}></td>
@@ -173,14 +173,15 @@ function drawRows(ev,t){
      <td class="c-v${mh}"><input type="text" data-f="v" value="${esc(r.v)}" ${d}></td>
      <td class="c-t"><input type="text" data-f="t" value="${esc(r.t)}" ${r.k==='O'?'':'autocomplete="off" placeholder="Tippen zum Suchen im Katalog oder frei eintippen"'} ${d}></td>
      <td class="c-k"><select data-f="k" ${d}><option value="L" ${r.k==='L'?'selected':''}>Lied</option><option value="G" ${r.k==='G'?'selected':''}>Schola</option><option value="C" ${r.k==='C'?'selected':''}>Chor</option><option value="O" ${okind(r)==='O'?'selected':''}>Orgel</option><option value="OS" ${okind(r)==='OS'?'selected':''}>Stille</option><option value="OX" ${okind(r)==='OX'?'selected':''}>Entfällt (–)</option></select></td>
-     ${canOrgan()?`<td class="c-o${ho&&!sh?' mhid':''}"><input type="text" data-f="o" value="${esc(r.o)}" placeholder="Hinweis" ${d}></td>`:''}
-     ${sh?'':`<td class="c-x">${ro?'':`<span class="act-full"><button class="btn sm" data-rm="${i}" title="Zeile darüber/darunter einfügen" aria-label="Zeile einfügen">＋</button> <button class="btn sm" data-a="up" title="nach oben">↑</button> <button class="btn sm" data-a="dn" title="nach unten">↓</button> <button class="btn sm" data-a="del" title="Zeile löschen">✕</button></span><details class="rmenu"><summary class="btn sm" aria-label="Zeilenmenü">⋯</summary><div class="rmp"><button class="btn sm" data-ins="${i}">＋ darüber</button><button class="btn sm" data-ins="${i+1}">＋ darunter</button>${canOrgan()&&ho?'<button class="btn sm" data-a="sho">+ Hinweis</button>':''}${hnr?'<button class="btn sm" data-a="shnr">+ Nr.</button>':''}<button class="btn sm" data-a="up" title="nach oben">↑</button><button class="btn sm" data-a="dn" title="nach unten">↓</button><button class="btn sm" data-a="del" title="Zeile löschen">✕</button></div></details>`}</td>`}</tr>`;
+     <td class="c-h${hh&&!sh?' mhid':''}"><input type="text" data-f="h" value="${esc(r.h)}" placeholder="Hinweis" ${d}></td>
+     ${canOrgan()?`<td class="c-o${ho&&!sh?' mhid':''}"><input type="text" data-f="o" value="${esc(r.o)}" placeholder="Orgel-Hinweis" ${d}></td>`:''}
+     ${sh?'':`<td class="c-x">${ro?'':`<span class="act-full"><button class="btn sm" data-rm="${i}" title="Zeile darüber/darunter einfügen" aria-label="Zeile einfügen">＋</button> <button class="btn sm" data-a="up" title="nach oben">↑</button> <button class="btn sm" data-a="dn" title="nach unten">↓</button> <button class="btn sm" data-a="del" title="Zeile löschen">✕</button></span><details class="rmenu"><summary class="btn sm" aria-label="Zeilenmenü">⋯</summary><div class="rmp"><button class="btn sm" data-ins="${i}">＋ darüber</button><button class="btn sm" data-ins="${i+1}">＋ darunter</button>${hh?'<button class="btn sm" data-a="shh">+ Hinweis</button>':''}${canOrgan()&&ho?'<button class="btn sm" data-a="sho">+ Orgel-Hinweis</button>':''}${hnr?'<button class="btn sm" data-a="shnr">+ Nr.</button>':''}<button class="btn sm" data-a="up" title="nach oben">↑</button><button class="btn sm" data-a="dn" title="nach unten">↓</button><button class="btn sm" data-a="del" title="Zeile löschen">✕</button></div></details>`}</td>`}</tr>`;
   };
   window._trHtml=trHtml;
   const insTr=i=>ro?'':`<tr class="ins"><td colspan="9"><button type="button" class="insb" data-ins="${i}" aria-label="Zeile einfügen" title="Hier einfügen">＋</button></td></tr>`;
   $('#edb').innerHTML=(t.rows.length?t.rows.map((r,i)=>insTr(i)+trHtml(r,i,false)).join('')+insTr(t.rows.length):'')||`<tr><td colspan="8" class="muted" style="padding:10px">Keine Zeilen. Vorlage laden oder Zeile hinzufügen.</td></tr>`;
   const el=$('#edl');const lIns=i=>ro?'':`<button type="button" class="rli" data-ins="${i}" aria-label="Zeile einfügen">＋</button>`;
-  if(el)el.innerHTML=(t.rows.length?t.rows.map((r,i)=>{const nr=rowNr(r);return lIns(i)+`<div class="rlr"><button type="button" class="rl${r.k==='G'?' g':''}" data-i="${i}"><span class="rlp">${esc(r.p)||'–'}${r.k==='G'?' · Schola':r.k==='C'?' · Chor':r.k==='O'?' · '+({O:'Orgel',OS:'Stille',OX:'entfällt'}[okind(r)]):''}</span><span class="rlt">${nr?`<b class="rln">${esc(nr)}</b>`:''}${esc(r.t||'')||'<i class="muted">(leer)</i>'}</span>${r.o?`<span class="rlo">Orgel: ${esc(r.o)}</span>`:''}</button>${ro?'':`<button type="button" class="rlm" data-rm="${i}" aria-label="Zeilenmenü">⋯</button>`}</div>`}).join('')+lIns(t.rows.length):'')||'<p class="muted" style="margin:8px 0">Keine Zeilen. Vorlage laden oder Zeile hinzufügen.</p>';
+  if(el)el.innerHTML=(t.rows.length?t.rows.map((r,i)=>{const nr=rowNr(r);return lIns(i)+`<div class="rlr"><button type="button" class="rl${r.k==='G'?' g':''}" data-i="${i}"><span class="rlp">${esc(r.p)||'–'}${r.k==='G'?' · Schola':r.k==='C'?' · Chor':r.k==='O'?' · '+({O:'Orgel',OS:'Stille',OX:'entfällt'}[okind(r)]):''}</span><span class="rlt">${nr?`<b class="rln">${esc(nr)}</b>`:''}${esc(r.t||'')||'<i class="muted">(leer)</i>'}</span>${r.h?`<span class="rlo">Hinweis: ${esc(r.h)}</span>`:''}${r.o?`<span class="rlo">Orgel: ${esc(r.o)}</span>`:''}</button>${ro?'':`<button type="button" class="rlm" data-rm="${i}" aria-label="Zeilenmenü">⋯</button>`}</div>`}).join('')+lIns(t.rows.length):'')||'<p class="muted" style="margin:8px 0">Keine Zeilen. Vorlage laden oder Zeile hinzufügen.</p>';
   if(window._rsI!=null)drawSheet(ev,t);
   let dl=document.getElementById('catdl'); if(!dl){dl=document.createElement('div');dl.id='catdl';document.body.appendChild(dl)}
   dl.innerHTML=`<datalist id="catG">${catOpts('G')}</datalist><datalist id="catL">${catOpts('L')}</datalist>`;
@@ -228,6 +229,7 @@ function previewHTML(ev,t){
         if(c&&c.on) extra+=`<span class="org">${lnkHtml(lnkStr(linksFor(c.on,r.p)),'Orgel')}</span>`;
       }
     }
+    if(sch&&r.h) extra+=`<span class="org" style="color:#555">${esc(r.h)}</span>`;
     if(sch&&showOrgan()&&canOrgan()&&r.o) extra+=`<span class="org">Orgel: ${esc(r.o)}</span>`;
     h+=`<tr><td class="p">${pBreak(r.p)}</td><td class="n">${esc(rowNr(r))}</td><td>${esc(rowTitle(r))}${extra}</td></tr>`;
   });
@@ -323,7 +325,7 @@ function bindTermin(){
           if(!String(r.t||'').trim()){if(c.length===1)r.t=c[0]}
           else if(c.length&&!c.some(z=>sameT(z,r.t))){const x=(CAT.G||new Map()).get(r.t);r.n=x&&x.n?x.n:'';r.v='';if(r.n)r.b='SR';toast(r.n?'Nr. auf SR '+r.n+' angepasst (passend zum Titel)':'Nr. entfernt – passte nicht zum Titel')}}commit();drawRows(ev,t);pv()}};
     $('#edb').onclick=e=>{const mb=e.target.closest('[data-rm]');if(mb&&window._rowMenu){window._rowMenu(mb,+mb.dataset.rm);return}const ib=e.target.closest('[data-ins]');if(ib){const dt=ib.closest('details');if(dt)dt.open=false;window._insAt(ib,+ib.dataset.ins);return}const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.closest('tr').dataset.i;
-      if(b.dataset.a==='sho'||b.dataset.a==='shnr'){const tr=b.closest('tr');tr.querySelectorAll(b.dataset.a==='sho'?'.c-o':'.c-book,.c-nr,.c-v').forEach(x=>x.classList.remove('mhid'));b.closest('details').open=false;const f=tr.querySelector(b.dataset.a==='sho'?'.c-o input':'.c-nr input');if(f)f.focus();return}
+      if(b.dataset.a==='sho'||b.dataset.a==='shh'||b.dataset.a==='shnr'){const tr=b.closest('tr');tr.querySelectorAll(b.dataset.a==='sho'?'.c-o':b.dataset.a==='shh'?'.c-h':'.c-book,.c-nr,.c-v').forEach(x=>x.classList.remove('mhid'));b.closest('details').open=false;const f=tr.querySelector(b.dataset.a==='sho'?'.c-o input':b.dataset.a==='shh'?'.c-h input':'.c-nr input');if(f)f.focus();return}
       if(b.dataset.a==='del')t.rows.splice(i,1);
       if(b.dataset.a==='up'&&i>0)[t.rows[i-1],t.rows[i]]=[t.rows[i],t.rows[i-1]];
       if(b.dataset.a==='dn'&&i<t.rows.length-1)[t.rows[i+1],t.rows[i]]=[t.rows[i],t.rows[i+1]];
@@ -429,7 +431,7 @@ async function makePdf(ev,t,intern){
     while(pfs>6.5&&doc.getTextWidth(ptxt)>36){pfs-=.25;doc.setFontSize(pfs)}
     const plines=doc.splitTextToSize(ptxt,36).slice(0,2);
     let nfs=11;doc.setFontSize(nfs);while(nfs>6&&doc.getTextWidth(nr)>23){nfs-=.5;doc.setFontSize(nfs)}
-    pageBreak(Math.max(lines.length*5.2,plines.length*3.4)+(orgn?5:0)+6);
+    pageBreak(Math.max(lines.length*5.2,plines.length*3.4)+(orgn?5:0)+(intern&&r.h?5:0)+6);
     doc.setFont('helvetica','bold');doc.setFontSize(pfs);doc.setTextColor(100);doc.text(plines,M,y,{lineHeightFactor:1.25});
     doc.setFont('helvetica','bold');doc.setFontSize(nfs);doc.setTextColor(20);doc.text(nr,M+38,y);
     doc.setFont('times','normal');doc.setFontSize(12);doc.text(lines,M+62,y);
@@ -437,6 +439,7 @@ async function makePdf(ev,t,intern){
     if(extra.length){let x=M+62;doc.setFont('helvetica','normal');doc.setFontSize(9);
       extra.forEach(([l,u])=>{doc.setTextColor(28,60,156);doc.textWithLink(l,x,y,{url:u});x+=doc.getTextWidth(l)+6});y+=4.5;}
     if(intern&&r.k==='G'&&!c){doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(168,50,45);doc.text('nicht im Register',M+62,y);y+=4.5}
+    if(intern&&r.h){doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(90);doc.text(doc.splitTextToSize(lat(r.h),W-M-M-62),M+62,y);y+=4.5*Math.max(1,doc.splitTextToSize(lat(r.h),W-M-M-62).length)}
     if(orgn){doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(106,63,158);doc.text(lat('Orgel: '+r.o),M+62,y);y+=4.5}
     y+=2.2;
   });
