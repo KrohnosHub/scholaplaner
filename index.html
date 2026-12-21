@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-2sBUar20cEM22DAWzTvQn2RlPXgYiGAPTDL2IG0pu60=' 'sha256-M2JvLmzRvUE8L+MKf/Vii59CfUwz81sq7Q0Wu8tUgfo=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-mLlPckpZlxTz/+G9v10IgplDpbcI9tTJgpj33y4QY88=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 105 -->
+<!-- Build 106 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -311,7 +311,7 @@ body.sim{padding-bottom:64px}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 105</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 106</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -419,15 +419,18 @@ async function idbGet(k){try{const d=await idb();return await new Promise((res,r
 async function idbSet(k,v){try{const d=await idb();await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})}catch(e){}}
 const GD=(()=>{
   const CID='689606502893-na74rng5bet9477m4pkuvpmdvtcl7aug.apps.googleusercontent.com';
-  const FOLDER='144wHwMFQUFhNxcpun6CO9fXtewhFcLe3', SCOPE='https://www.googleapis.com/auth/drive';
+  const FOLDER='1uXJOWDV1J2Oq-JTbKvV2OFD_FRws-5CV', OLD='144wHwMFQUFhNxcpun6CO9fXtewhFcLe3', SCOPE='https://www.googleapis.com/auth/drive';
   const TK='notatorGdToken', HK='notatorGdHint';
   /* Anmeldung, Token und Fehlerbehandlung: gemeinsamer Kern mit Notator (src/gd-core.js, Quelle notator/shared/gd-core.js) */
   const core=gdCoreCreate({clientId:()=>CID,scope:SCOPE,tokenKey:TK,hintKey:HK});
   const cached=core.cached, api=core.fetch;
   const token=(interactive,silent)=>core.token(interactive,{silent:!!silent});
   const Q=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
-  async function find(name){const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"name='"+Q(name)+"' and '"+FOLDER+"' in parents and trashed=false",fields:'files(id,name,modifiedTime)',pageSize:'5',orderBy:'modifiedTime desc'});
+  const inF=(d)=>"'"+d+"' in parents and trashed=false";
+  async function findIn(name,dir){const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"name='"+Q(name)+"' and "+inF(dir),fields:'files(id,name,modifiedTime)',pageSize:'5',orderBy:'modifiedTime desc'});
     const j=await (await api(u,{},false)).json();return (j.files||[])[0]||null}
+  /* neuer Ordner zuerst, sonst alter Ort (bis die Dateien verschoben sind) */
+  async function find(name){return (await findIn(name,FOLDER))||(await findIn(name,OLD))}
   const readJson=async id=>(await api('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{},false)).json();
   async function writeJson(name,obj,id){
     const body=JSON.stringify(obj);
@@ -436,9 +439,17 @@ const GD=(()=>{
     const mp='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name,parents:[FOLDER],mimeType:'application/json'})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--';
     const r=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp},false);
     return (await r.json()).id}
-  async function list(part){const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"name contains '"+Q(part)+"' and '"+FOLDER+"' in parents and trashed=false",fields:'files(id,name,modifiedTime)',pageSize:'100',orderBy:'modifiedTime desc'});
+  async function listIn(part,dir){const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"name contains '"+Q(part)+"' and "+inF(dir),fields:'files(id,name,modifiedTime)',pageSize:'100',orderBy:'modifiedTime desc'});
     return (await (await api(u,{},false)).json()).files||[]}
-  return {cached,token,fetch:api,find,readJson,writeJson,list,FOLDER};
+  async function list(part){const a=await listIn(part,FOLDER);let b=[];try{b=await listIn(part,OLD)}catch(e){}
+    const ids=new Set(a.map(x=>x.id));return a.concat(b.filter(x=>!ids.has(x.id))).sort((x,y)=>String(y.modifiedTime).localeCompare(String(x.modifiedTime)))}
+  /* Build 106: Daten aus dem Notator-Ordner in den Datenordner verschieben (Admin, ID bleibt gleich) */
+  async function moveOld(){
+    const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"name contains 'Schola-Planer-' and "+inF(OLD),fields:'files(id,name)',pageSize:'200'});
+    const fs=((await (await api(u,{},false)).json()).files||[]).filter(f=>/^Schola-Planer-(Zustand|Basis|Rollen|Backup-)/.test(f.name));
+    let n=0;for(const f of fs){await api('https://www.googleapis.com/drive/v3/files/'+f.id+'?addParents='+FOLDER+'&removeParents='+OLD+'&fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:'{}'},false);n++}
+    return n}
+  return {cached,token,fetch:api,find,readJson,writeJson,list,moveOld,FOLDER,OLD};
 })();
 (async()=>{
   const ov=document.getElementById('login'),msg=document.getElementById('lmsg'),btn=document.getElementById('lbtn');
@@ -566,7 +577,7 @@ async function flush(){
   if(dirty.size){clearTimeout(flushT);flushT=setTimeout(flush,4000)}
 }
 async function checkNtAccess(){
-  try{const r=await fetch('https://www.googleapis.com/drive/v3/files/'+GD.FOLDER+'?fields=id',{headers:{Authorization:'Bearer '+await GD.token(false)}});
+  try{const r=await fetch('https://www.googleapis.com/drive/v3/files/'+NT_FOLDER+'?fields=id',{headers:{Authorization:'Bearer '+await GD.token(false)}});
     if(r.status===404||r.status===403){if(HASNT){HASNT=false;LS.set('sp.hasnt',false);render()}}
     else if(r.ok&&!HASNT){HASNT=true;LS.set('sp.hasnt',true);render()}}catch(e){}}
 async function checkRole(){
@@ -600,7 +611,7 @@ async function initDb(){
   initDb.auto=autoLogin;
   document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(GD.cached()){pull().then(flush)}else autoLogin()});
   setInterval(()=>{if(!document.hidden&&!busy()&&GD.cached())pull().then(flush)},120000);
-  initDb.go=async()=>{setSync('verbinde …');await checkRole();roleLoad();await pull();window._pulled=true;altLoad().then(ch=>{if(ch&&!busy())render()});if(!READONLY){try{const b0=JSON.stringify(S.reg)+S.custom.length;regFixes();chorTwinFix();folderLinks(()=>{});const pf=posFixes();if(pf||b0!==JSON.stringify(S.reg)+S.custom.length)render()}catch(e){console.warn('regFixes',e)}}await flush();checkBasis();autoBackup();autoTrashCheck()};
+  initDb.go=async()=>{setSync('verbinde …');await checkRole();roleLoad();await pull();window._pulled=true;altLoad().then(ch=>{if(ch&&!busy())render()});if(!READONLY){if(!LS.get('sp.moved106',false))GD.moveOld().then(n=>{LS.set('sp.moved106',true);if(n)toast(n+' Datei(en) in den Ordner «Schola-Planer-Daten» verschoben')}).catch(e=>console.warn('moveOld',e));try{const b0=JSON.stringify(S.reg)+S.custom.length;regFixes();chorTwinFix();folderLinks(()=>{});const pf=posFixes();if(pf||b0!==JSON.stringify(S.reg)+S.custom.length)render()}catch(e){console.warn('regFixes',e)}}await flush();checkBasis();autoBackup();autoTrashCheck()};
   if(GD.cached()) initDb.go(); else{setSync('Nicht angemeldet',true,true);autoLogin()}
 }
 function toast(t,undo){const e=$('#toast');e.textContent=t;if(undo){const b=document.createElement('button');b.className='btn sm';b.style.marginLeft='12px';b.textContent='Rückgängig';b.onclick=()=>{undo();e.hidden=true};e.appendChild(b)}e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,undo?9000:3200)}
@@ -2396,7 +2407,7 @@ const obApi=(p,o)=>GD.fetch('https://www.googleapis.com/drive/v3/files'+(p[0]===
 async function obTargets(){
   if(OB.tg)return OB.tg;
   const pl=[];for(const n of [ZNAME,BNAME]){try{const f=await GD.find(n);if(f)pl.push(f.id)}catch(e){}}
-  return OB.tg={lit:[OB_LIT],pl,nt:[GD.FOLDER]}}
+  return OB.tg={lit:[OB_LIT],pl,nt:[NT_FOLDER]}}
 async function obIsOwner(){
   if(OB.own!==null)return OB.own;
   try{const j=await (await obApi(OB_LIT+'?fields=capabilities(canShare),ownedByMe')).json();OB.own=!!(j.ownedByMe&&j.capabilities&&j.capabilities.canShare)}catch(e){OB.own=false}

@@ -11,7 +11,7 @@ const obApi=(p,o)=>GD.fetch('https://www.googleapis.com/drive/v3/files'+(p[0]===
 async function obTargets(){
   if(OB.tg)return OB.tg;
   const pl=[];for(const n of [ZNAME,BNAME]){try{const f=await GD.find(n);if(f)pl.push(f.id)}catch(e){}}
-  return OB.tg={lit:[OB_LIT],pl,nt:[GD.FOLDER]}}
+  return OB.tg={lit:[OB_LIT],pl,nt:[NT_FOLDER]}}
 async function obIsOwner(){
   if(OB.own!==null)return OB.own;
   try{const j=await (await obApi(OB_LIT+'?fields=capabilities(canShare),ownedByMe')).json();OB.own=!!(j.ownedByMe&&j.capabilities&&j.capabilities.canShare)}catch(e){OB.own=false}

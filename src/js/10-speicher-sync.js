@@ -87,7 +87,7 @@ async function flush(){
   if(dirty.size){clearTimeout(flushT);flushT=setTimeout(flush,4000)}
 }
 async function checkNtAccess(){
-  try{const r=await fetch('https://www.googleapis.com/drive/v3/files/'+GD.FOLDER+'?fields=id',{headers:{Authorization:'Bearer '+await GD.token(false)}});
+  try{const r=await fetch('https://www.googleapis.com/drive/v3/files/'+NT_FOLDER+'?fields=id',{headers:{Authorization:'Bearer '+await GD.token(false)}});
     if(r.status===404||r.status===403){if(HASNT){HASNT=false;LS.set('sp.hasnt',false);render()}}
     else if(r.ok&&!HASNT){HASNT=true;LS.set('sp.hasnt',true);render()}}catch(e){}}
 async function checkRole(){
@@ -121,7 +121,7 @@ async function initDb(){
   initDb.auto=autoLogin;
   document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(GD.cached()){pull().then(flush)}else autoLogin()});
   setInterval(()=>{if(!document.hidden&&!busy()&&GD.cached())pull().then(flush)},120000);
-  initDb.go=async()=>{setSync('verbinde …');await checkRole();roleLoad();await pull();window._pulled=true;altLoad().then(ch=>{if(ch&&!busy())render()});if(!READONLY){try{const b0=JSON.stringify(S.reg)+S.custom.length;regFixes();chorTwinFix();folderLinks(()=>{});const pf=posFixes();if(pf||b0!==JSON.stringify(S.reg)+S.custom.length)render()}catch(e){console.warn('regFixes',e)}}await flush();checkBasis();autoBackup();autoTrashCheck()};
+  initDb.go=async()=>{setSync('verbinde …');await checkRole();roleLoad();await pull();window._pulled=true;altLoad().then(ch=>{if(ch&&!busy())render()});if(!READONLY){if(!LS.get('sp.moved106',false))GD.moveOld().then(n=>{LS.set('sp.moved106',true);if(n)toast(n+' Datei(en) in den Ordner «Schola-Planer-Daten» verschoben')}).catch(e=>console.warn('moveOld',e));try{const b0=JSON.stringify(S.reg)+S.custom.length;regFixes();chorTwinFix();folderLinks(()=>{});const pf=posFixes();if(pf||b0!==JSON.stringify(S.reg)+S.custom.length)render()}catch(e){console.warn('regFixes',e)}}await flush();checkBasis();autoBackup();autoTrashCheck()};
   if(GD.cached()) initDb.go(); else{setSync('Nicht angemeldet',true,true);autoLogin()}
 }
 function toast(t,undo){const e=$('#toast');e.textContent=t;if(undo){const b=document.createElement('button');b.className='btn sm';b.style.marginLeft='12px';b.textContent='Rückgängig';b.onclick=()=>{undo();e.hidden=true};e.appendChild(b)}e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,undo?9000:3200)}

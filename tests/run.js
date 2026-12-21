@@ -5,7 +5,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
 const root=path.join(__dirname,'..');
 const files=fs.readdirSync(path.join(root,'src/js')).filter(f=>f.endsWith('.js')).sort();
 let ok=0,fail=0;
-const test=(n,f)=>{try{f();ok++;console.log('  ✓',n)}catch(e){fail++;console.log('  ✗',n,'\n    ',e&&e.message)}};
+const pend=[];const test=(n,f)=>{const okF=()=>{ok++;console.log('  ✓',n)},bad=e=>{fail++;console.log('  ✗',n,'\n    ',e&&e.message)};try{const r=f();if(r&&r.then)pend.push(r.then(okF,bad));else okF()}catch(e){bad(e)}};
 
 /* Syntaxprüfung des gesamten Skripts */
 const all=files.map(f=>fs.readFileSync(path.join(root,'src/js',f),'utf8')).join('');
@@ -191,6 +191,28 @@ test('gd-core.js gleich wie Notator (shared/gd-core.js), falls ../notator vorhan
   if(!fs.existsSync(src)){console.log('    (übersprungen: '+src+' nicht vorhanden)');return}
   assert.ok(fs.readFileSync(src,'utf8')===fs.readFileSync(path.join(root,'src/gd-core.js'),'utf8'),'src/gd-core.js ist veraltet – aus notator/shared/gd-core.js kopieren');
 });
+test('boot.js: find mit Rückfall auf alten Ort, moveOld verschiebt nur Planer-Dateien',async()=>{
+  const store={notatorGdToken:JSON.stringify({token:'T',exp:Date.now()+3600000})},calls=[];
+  const fetchStub=async(u,o)=>{u=String(u);calls.push((o&&o.method||'GET')+' '+decodeURIComponent(u.replace(/\+/g,' ')));
+    const ok=j=>({ok:true,status:200,json:async()=>j});
+    if(/files\?/.test(u)){const q=decodeURIComponent(u.replace(/\+/g,' '));
+      if(q.includes("'144wHwMFQUFhNxcpun6CO9fXtewhFcLe3' in parents")){
+        if(q.includes("name='Schola-Planer-Zustand.json'"))return ok({files:[{id:'Z1',name:'Schola-Planer-Zustand.json',modifiedTime:'x'}]});
+        return ok({files:[{id:'Z1',name:'Schola-Planer-Zustand.json'},{id:'B1',name:'Schola-Planer-Backup-2026.json'},{id:'N1',name:'Messe XVII.notator'},{id:'M1',name:'Schola-Planer-Mitglieder.json'}]})}
+      return ok({files:[]})}
+    return ok({id:'x'})};
+  const c={console,Date,JSON,Promise,Object,String,Error,URLSearchParams,setTimeout:()=>0,
+    localStorage:{getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]}},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},
+    indexedDB:{open:()=>({})},document:{getElementById:()=>({hidden:true,textContent:'',onclick:null}),createElement:()=>({}),head:{appendChild(){}},body:{appendChild(){}}},fetch:fetchStub};
+  c.window=c;vm.createContext(c);
+  vm.runInContext(fs.readFileSync(path.join(root,'src/gd-core.js'),'utf8')+fs.readFileSync(path.join(root,'src/boot.js'),'utf8').replace(/\(async\(\)=>\{[\s\S]*$/,'')+';this.__GD=GD',c);
+  const G=c.__GD,f=await G.find('Schola-Planer-Zustand.json');
+  assert.equal(f&&f.id,'Z1','Rückfall auf alten Ort');
+  calls.length=0;const n=await G.moveOld();
+  assert.equal(n,2);const mv=calls.filter(x=>x.startsWith('PATCH'));
+  assert.equal(mv.length,2);assert.ok(mv.every(x=>x.includes('addParents=1uXJOWDV1J2Oq-JTbKvV2OFD_FRws-5CV')&&x.includes('removeParents=144wHwMFQUFhNxcpun6CO9fXtewhFcLe3')));
+  assert.ok(!mv.some(x=>x.includes('/N1')||x.includes('/M1')),'Notator-Dateien und Mitglieder bleiben');
+});
 test('boot.js: GD-Schnittstelle unverändert (cached, token, fetch, find, readJson, writeJson, list, FOLDER)',()=>{
   const store={};const c={console,Date,JSON,Promise,Object,String,Error,URLSearchParams,setTimeout:()=>0,
     localStorage:{getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)},removeItem:k=>{delete store[k]}},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},
@@ -199,7 +221,7 @@ test('boot.js: GD-Schnittstelle unverändert (cached, token, fetch, find, readJs
   vm.runInContext(fs.readFileSync(path.join(root,'src/gd-core.js'),'utf8')+fs.readFileSync(path.join(root,'src/boot.js'),'utf8').replace(/\(async\(\)=>\{[\s\S]*$/,'')+';this.__GD=GD',c);
   const G=c.__GD;
   for(const k of ['cached','token','fetch','find','readJson','writeJson','list'])assert.equal(typeof G[k],'function',k);
-  assert.equal(G.FOLDER,'144wHwMFQUFhNxcpun6CO9fXtewhFcLe3');
+  assert.equal(G.FOLDER,'1uXJOWDV1J2Oq-JTbKvV2OFD_FRws-5CV');assert.equal(G.OLD,'144wHwMFQUFhNxcpun6CO9fXtewhFcLe3');assert.equal(typeof G.moveOld,'function');
   assert.equal(G.cached(),null);
   store.notatorGdToken=JSON.stringify({token:'T',exp:Date.now()+3600000});
   assert.equal(G.cached(),'T','gemeinsamer Token-Schlüssel mit Notator');
@@ -244,5 +266,4 @@ test('Offline: offlineWant liefert PDF- und Notator-Listen (Messen + nächste 4 
   const r=run(ctx,`(()=>{S.reg['Schola|1|Messe XVII']={cn:'Kyrie|https://drive.google.com/file/d/1ZO7Ydl4LZLDimJjz-ooi1oIgYmJ_NDkC/view',nt:'Kyrie|https://drive.google.com/file/d/1oUOQeBkEE2uDvuFm88PAPGPYAjG1ljwe/view'};S.custom.push({art:'Schola',nr:'1',name:'Messe XVII'});const w=offlineWant();return JSON.stringify([w.pdf.has('1ZO7Ydl4LZLDimJjz-ooi1oIgYmJ_NDkC'),w.nt.has('1oUOQeBkEE2uDvuFm88PAPGPYAjG1ljwe')])})()`);
   assert.equal(r,'[true,true]');
 });
-console.log(`\n${ok} bestanden, ${fail} fehlgeschlagen`);
-process.exit(fail?1:0);
+Promise.all(pend).then(()=>{console.log(`\n${ok} bestanden, ${fail} fehlgeschlagen`);process.exit(fail?1:0)});
