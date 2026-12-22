@@ -216,13 +216,13 @@ function previewHTML(ev,t){
   rows.forEach(r=>{
     if(sch&&r.k==='L'&&!/Kyrie|Gloria|Credo|Sanctus|Agnus|Asperges|Vidi|Introit|Graduale|Communio|Offert/i.test(r.p)) {}
     let extra='';
-    if(sch&&isChant(r)){
+    if(sch&&(isChant(r)||r.k==='C')){
       const c=lookupChant(r,reg);
       const lk=[];
       if(c&&c.cn) lk.push(lnkHtml(lnkStr(linksFor(c.cn,r.p)),'Choral'));
       if(c&&c.yt&&showYt()) lk.push(lnkHtml(c.yt,'YouTube'));
       if(c&&showNt()) lk.push(`<a href="${esc(ntUrl(c.name,c,r.p))}" target="_blank" rel="noopener">Notator</a>`);
-      if(!c) lk.push('<span style="color:#a8322d">nicht im Register</span>');
+      if(!c){if(r.k!=='C')lk.push('<span style="color:#a8322d">nicht im Register</span>')}
       else if(!c.cn&&!(c.yt&&showYt())) lk.push('<span style="color:#888">Links fehlen</span>');
       extra=`<span class="lk">${lk.join('')}</span>`;
       if(showOrgan()&&canOrgan()){
@@ -422,9 +422,9 @@ async function makePdf(ev,t,intern){
   rows.forEach(r=>{
     const title=lat(rowTitle(r)); const nr=lat(rowNr(r));
     const lines=doc.setFont('times','normal').setFontSize(12).splitTextToSize(title,W-M-M-62);
-    const c=intern&&isChant(r)?lookupChant(r,reg):null;
+    const c=intern&&(isChant(r)||r.k==='C')?lookupChant(r,reg):null;
     const extra=[];
-    if(intern&&isChant(r)){ if(c&&c.cn)linksFor(c.cn,r.p).forEach((x,i,a)=>extra.push([lnkName(a,i,'Choral'),x.u]));if(c&&showNt())extra.push(['Notator',ntUrl(c.name,c,r.p)]); if(c&&c.yt&&showYt())parseLinks(c.yt).forEach(x=>extra.push([x.l||'YouTube',x.u])); if(showOrgan()&&canOrgan()&&c&&c.on)linksFor(c.on,r.p).forEach((x,i,a)=>extra.push([x.l||'Orgel',x.u]));}
+    if(intern&&(isChant(r)||r.k==='C')){ if(c&&c.cn)linksFor(c.cn,r.p).forEach((x,i,a)=>extra.push([lnkName(a,i,'Choral'),x.u]));if(c&&showNt())extra.push(['Notator',ntUrl(c.name,c,r.p)]); if(c&&c.yt&&showYt())parseLinks(c.yt).forEach(x=>extra.push([x.l||'YouTube',x.u])); if(showOrgan()&&canOrgan()&&c&&c.on)linksFor(c.on,r.p).forEach((x,i,a)=>extra.push([x.l||'Orgel',x.u]));}
     const orgn=intern&&showOrgan()&&canOrgan()&&r.o;
     /* Position: bei Bedarf auf bis zu 2 Zeilen umbrechen (Spalte 36 mm), Nummer: Schrift verkleinern, bis sie in die Spalte (23 mm) passt */
     const ptxt=lat(r.p).toUpperCase();let pfs=8;doc.setFont('helvetica','bold');doc.setFontSize(pfs);
