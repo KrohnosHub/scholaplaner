@@ -162,6 +162,13 @@ test('Alte Versionen: Kennzeichnung und Ausblenden',()=>{
   assert.equal(run(ctx,"linksFor('"+l+"','').length"),2);
   assert.equal(run(ctx,"lnkHtml('"+l+"','Choral').includes('Choral (alt)')"),true);
   run(ctx,"S.alt=false;ALT_IDS=new Set()")});
+test('Alte Versionen: «#aktuell» hebt «alt» auf',()=>{
+  const A='1AAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  const l='Choral|https://drive.google.com/file/d/'+A+'/view#aktuell';
+  run(ctx,"ALT_IDS=new Set(['"+A+"']);S.alt=false");
+  assert.equal(run(ctx,"linksFor('"+l+"','').length"),1);
+  assert.equal(run(ctx,"lnkHtml('"+l+"','Choral').includes('(alt)')"),false);
+  run(ctx,"ALT_IDS=new Set()")});
 test('lookupChant: «Ave Maria» (Offertorium) vs. «Ave María, grátia pléna» (SR 483)',()=>{
   run(ctx,`S.custom=[{art:'Choral',name:'Ave Maria',nr:''},{art:'Choral',name:'Ave María, grátia pléna',nr:'SR 483'}];S.reg={};`);
   assert.equal(run(ctx,"lookupChant({k:'G',b:'SR',n:'483',t:'Ave María, grátia pléna'},REG()).nr"),'SR 483');

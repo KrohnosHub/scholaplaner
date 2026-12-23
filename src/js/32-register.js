@@ -22,7 +22,8 @@ const lnkStr=l=>l.map(x=>(x.l?x.l+'|':'')+x.u).join(' ; ');
 /* Alte Versionen (Build 91): Dateien im Drive-Ordner «alt» (ohne Unterordner). Kategorie «Notator» = alles andere. */
 const ALT_FOLDER='1na4i6KGlePisA8ENF0tQU6mOdrBnd_PO';
 let ALT_IDS=new Set(LS.get('sp.altids',[]));
-const isAlt=u=>{const id=ntMid(u);return !!id&&ALT_IDS.has(id)};
+/* «#aktuell» am Link (im Link-Editor gesetzt) hebt die Kennzeichnung «alt» für diese Datei auf (Build 110) */
+const isAlt=u=>{const id=ntMid(u);return !!id&&ALT_IDS.has(id)&&!/#aktuell\s*$/.test(String(u||''))};
 const altOn=()=>!!S.alt;
 const altVis=x=>altOn()||!isAlt(x.u);
 let ALT_ERR='';

@@ -132,23 +132,24 @@ function drivePicker(){
 function editLinks(key,f){
   const r=REG().find(x=>x.key===key); if(!r) return;
   const lab={cn:'Choralnoten',yt:'YouTube',on:'Organistennoten',nt:'Notator-Dateien'}[f], dlab={cn:'Choral',yt:'YouTube',on:'Orgel',nt:'Datei'}[f];
-  let rows=(f==='nt'?ntParse(r.nt):parseLinks(r[f])).map(x=>({l:x.l,u:x.u})); if(!rows.length) rows=[{l:'',u:''}];
+  let rows=(f==='nt'?ntParse(r.nt):parseLinks(r[f])).map(x=>({l:x.l,u:String(x.u||'').replace(/#aktuell\s*$/,''),cur:/#aktuell\s*$/.test(String(x.u||''))})); if(!rows.length) rows=[{l:'',u:''}];
   const o=document.createElement('div');
   o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
   const b=document.createElement('div');b.style.cssText='background:var(--surface);color:var(--ink);max-width:620px;width:100%;max-height:90vh;display:flex;flex-direction:column;border-radius:10px;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.3);border:1px solid #8884';
   b.innerHTML=`<h3 style="margin:0 0 4px">${esc(lab)}</h3><p class="small muted" style="margin:0 0 10px">${esc(r.name)}<br>${f==='nt'?'Google-Drive-Link oder Datei-ID der .notator-Datei. Bei Messen pro Teil eine Zeile (Titel z.B. «Kyrie»). ':''}Titel (optional) und Link. Leerer Titel = «${esc(dlab)}».</p><div id="lkr" style="overflow:auto;flex:1"></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="lka">＋ Weiterer Link</button><span style="flex:1"></span><button class="btn pri" id="lks">Speichern</button><button class="btn" id="lkc">Abbrechen</button></div>`;
   o.appendChild(b);document.body.appendChild(o);
-  const draw=()=>{$('#lkr').innerHTML=rows.map((x,i)=>`<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center"><input type="text" data-i="${i}" data-p="l" value="${esc(x.l)}" placeholder="Titel / Bezeichnung" style="flex:1;min-width:130px"><input type="text" data-i="${i}" data-p="u" value="${esc(x.u)}" placeholder="https://…" style="flex:2;min-width:180px">${f==='yt'?'':`<button class="btn sm" data-pk="${i}" title="Datei in Google Drive suchen oder auswählen">📁 Drive</button>`}<button class="btn sm" data-d="${i}" title="Link löschen">🗑</button></div>`).join('')||'<p class="muted small">Keine Links.</p>'};
+  const draw=()=>{$('#lkr').innerHTML=rows.map((x,i)=>`<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center"><input type="text" data-i="${i}" data-p="l" value="${esc(x.l)}" placeholder="Titel / Bezeichnung" style="flex:1;min-width:130px"><input type="text" data-i="${i}" data-p="u" value="${esc(x.u)}" placeholder="https://…" style="flex:2;min-width:180px">${f==='yt'?'':`<button class="btn sm" data-pk="${i}" title="Datei in Google Drive suchen oder auswählen">📁 Drive</button>`}<button class="btn sm" data-d="${i}" title="Link löschen">🗑</button>${(f==='cn'||f==='on')&&(x.cur||ALT_IDS.has(ntMid(x.u)))?`<label class="small" style="flex-basis:100%"><input type="checkbox" data-cur="${i}" ${x.cur?'checked':''}> aktuell (nicht als «alt» kennzeichnen)</label>`:''}</div>`).join('')||'<p class="muted small">Keine Links.</p>'};
   draw();
   const first=$('#lkr input[data-p="u"]'); if(first) first.focus();
+  $('#lkr').onchange=e=>{const c=e.target.dataset&&e.target.dataset.cur;if(c!=null)rows[+c].cur=e.target.checked};
   $('#lkr').oninput=e=>{const i=e.target.dataset.i;if(i!=null)rows[+i][e.target.dataset.p]=e.target.value};
   $('#lkr').onclick=async e=>{const d=e.target.closest('[data-d]');if(d){rows.splice(+d.dataset.d,1);draw();return}
     const p=e.target.closest('[data-pk]');if(p){const i=+p.dataset.pk;const f=await drivePicker();if(f&&rows[i]){rows[i].u=f.url;draw()}}};
   $('#lka').onclick=()=>{rows.push({l:'',u:''});draw();const ins=document.querySelectorAll('#lkr input[data-p="u"]');ins[ins.length-1].focus()};
   const done=()=>o.remove(); $('#lkc').onclick=done; o.onclick=e=>{if(e.target===o)done()};
   $('#lks').onclick=()=>{
-    const out=[]; for(const x of rows){const u=x.u.trim(),l=x.l.trim().replace(/[;|]/g,' ');if(!u&&!l)continue;if(f==='nt'?!ntMid(u):!/^https?:\/\/\S+$/i.test(u)){toast(f==='nt'?'Kein gültiger Drive-Link oder Datei-ID':'Link muss mit http:// oder https:// beginnen');return}out.push((l?l+'|':'')+u.replace(/;/g,'%3B'))}
+    const out=[]; for(const x of rows){const u=x.u.trim(),l=x.l.trim().replace(/[;|]/g,' ');if(!u&&!l)continue;if(f==='nt'?!ntMid(u):!/^https?:\/\/\S+$/i.test(u)){toast(f==='nt'?'Kein gültiger Drive-Link oder Datei-ID':'Link muss mit http:// oder https:// beginnen');return}out.push((l?l+'|':'')+u.replace(/;/g,'%3B')+(x.cur&&(f==='cn'||f==='on')?'#aktuell':''))}
     const ob=S.reg[key]=S.reg[key]||{}; ob[f]=out.length?out.join(' ; '):(f==='nt'?'':'-'); save();regPut(key);for(const k in AUTO)delete AUTO[k];done();drawGes();toast(out.length?'Links gespeichert':'Links gelöscht')};
 }
 function editFeste(key){
