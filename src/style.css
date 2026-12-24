@@ -264,7 +264,13 @@ body.sim{padding-bottom:64px}
 #au .aufb{font-size:14px;color:#8a4b00;font-weight:600}
 #au .aufl{display:flex;gap:6px;margin-left:auto}
 #au .aub{flex:1;overflow:auto;padding:8px;text-align:center;touch-action:pan-x pan-y pinch-zoom}
-#au .aub canvas{display:block;margin:0 auto 10px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.35)}
+#au .aur{display:flex;justify-content:safe center;gap:10px;margin:0 auto 10px}
+#au .aub.dbl{scroll-snap-type:y proximity}
+#au .aub.dbl .aur{scroll-snap-align:start;scroll-margin-top:8px}
+#au .audi{display:inline-flex;gap:3px;vertical-align:middle}
+#au .audi i{width:11px;height:16px;border:2px solid currentColor;border-radius:2px}
+#au .btn[hidden]{display:none}
+#au .aub canvas{display:block;flex:none;margin:0;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.35)}
 #au .autp{max-width:760px;margin:8vh auto 0;background:#fff;border-radius:14px;padding:34px 28px;box-shadow:0 2px 10px rgba(0,0,0,.2)}
 #au .autpp{font:700 16px var(--f-ui);text-transform:uppercase;letter-spacing:.08em;color:#555}
 #au .autpn{display:inline-block;margin-top:12px;font-size:54px;font-weight:700;background:#2b3a67;color:#fff;border-radius:12px;padding:0 22px}

@@ -280,4 +280,9 @@ test('Offline: offlineWant liefert PDF- und Notator-Listen (Messen + nächste 4 
   const r=run(ctx,`(()=>{S.reg['Schola|1|Messe XVII']={cn:'Kyrie|https://drive.google.com/file/d/1ZO7Ydl4LZLDimJjz-ooi1oIgYmJ_NDkC/view',nt:'Kyrie|https://drive.google.com/file/d/1oUOQeBkEE2uDvuFm88PAPGPYAjG1ljwe/view'};S.custom.push({art:'Schola',nr:'1',name:'Messe XVII'});const w=offlineWant();return JSON.stringify([w.pdf.has('1ZO7Ydl4LZLDimJjz-ooi1oIgYmJ_NDkC'),w.nt.has('1oUOQeBkEE2uDvuFm88PAPGPYAjG1ljwe')])})()`);
   assert.equal(r,'[true,true]');
 });
+test('Auftritt: Doppelseite paart Hochformatseiten 1–2, 3–4; Querformatseite und Rest stehen allein',()=>{
+  const r=run(ctx,`(()=>{const h={w:595,h:842},q={w:842,h:595};
+    return JSON.stringify([auPairs([h,h,h],true),auPairs([h,q,h,h],true),auPairs([h,h],false),auPairs([h],true)])})()`);
+  assert.equal(r,'[[[0,1],[2]],[[0],[1],[2,3]],[[0],[1]],[[0]]]');
+});
 Promise.all(pend).then(()=>{console.log(`\n${ok} bestanden, ${fail} fehlgeschlagen`);process.exit(fail?1:0)});

@@ -1,6 +1,17 @@
 /* --- Auftrittsmodus (Build 101): Noten aller Stücke eines Festes im Vollbild, Fusszeile mit Vorher/Nächstes, Ablaufliste.
+   Build 112: im Querformat zwei Seiten nebeneinander (Knopf ▯▯, je Gerät gemerkt).
    Organisten/Admin: Orgelnoten oder Choralnoten (umschaltbar); Mitglieder: Choralnoten. Stücke ohne Noten erscheinen als Titelseite. --- */
-const AU={ev:null,items:[],i:0,mode:'on',alt:0,zoom:1,gen:0,cache:new Map()};
+const AU={ev:null,items:[],i:0,mode:'on',alt:0,zoom:1,gen:0,cache:new Map(),dbl:true,n:0,size:''};
+/* Doppelseite: nur im Querformat; Paare 1–2, 3–4 …; eine querformatige Seite steht allein */
+const auLand=()=>{const b=$('#aub');return !!b&&window.innerWidth>window.innerHeight&&b.clientWidth>=560};
+const auDouble=()=>AU.dbl&&auLand();
+function auPairs(sizes,dbl){
+  const rows=[];
+  sizes.forEach((s,i)=>{const last=rows[rows.length-1];
+    if(dbl&&last&&last.length===1&&!last.wide&&s.w<=s.h)last.push(i);
+    else{const r=[i];if(s.w>s.h)r.wide=true;rows.push(r)}});
+  return rows.map(r=>r.slice())}
+function auDblBtn(){const b=$('#audb');if(!b)return;b.hidden=!auLand()||AU.n<2;b.classList.toggle('pri',AU.dbl);b.setAttribute('aria-pressed',AU.dbl)}
 function auItems(ev){
   const t=getTermin(ev),reg=REG();
   return t.rows.filter(r=>(r.t||r.n||r.k==='O')&&okind(r)!=='OX').map(r=>{
@@ -21,8 +32,8 @@ async function auBytes(id){
   return b}
 function auPre(i){const it=AU.items[i];if(!it)return;const f=auFiles(it).files[0];const id=f&&driveId(f.u);if(id&&!AU.cache.has(id))auBytes(id).catch(()=>{})}
 function auTitleOf(it){return (it.pos?it.pos+': ':'')+(it.nr?it.nr+' ':'')+it.title}
-async function auRender(it,fl){
-  const my=++AU.gen,box=$('#aub');if(!box)return;box.innerHTML='';box.scrollTop=0;
+async function auRender(it,fl,keep){
+  const my=++AU.gen,box=$('#aub');if(!box)return;const at=keep&&box.scrollHeight?box.scrollTop/box.scrollHeight:0;box.innerHTML='';box.scrollTop=0;AU.n=0;AU.size=box.clientWidth+'x'+box.clientHeight;auDblBtn();
   const f=fl.files[AU.alt]||fl.files[0],id=driveId(f.u);
   const fail=m=>{box.innerHTML=`<p class="pvmsg">${esc(m)}<br><a class="btn" href="${esc(f.u)}" target="_blank" rel="noopener">In Drive öffnen</a></p>`};
   if(!id){fail('Keine Drive-Datei.');return}
@@ -31,16 +42,25 @@ async function auRender(it,fl){
     const [lib,buf]=await Promise.all([pvLib(),auBytes(id)]);if(my!==AU.gen)return;
     if(String.fromCharCode(...new Uint8Array(buf.slice(0,5)))!=='%PDF-'){fail('Keine PDF-Datei.');return}
     const doc=await lib.getDocument({data:buf,isEvalSupported:false}).promise;if(my!==AU.gen){doc.destroy();return}
-    box.innerHTML='';const w=Math.max(200,box.clientWidth-16),hh=Math.max(200,box.clientHeight-20),dpr=Math.min(window.devicePixelRatio||1,2.5);
-    for(let n=1;n<=doc.numPages;n++){
-      const pg=await doc.getPage(n);if(my!==AU.gen){doc.destroy();return}
-      const v0=pg.getViewport({scale:1}),fit=Math.min(w/v0.width,hh/v0.height),sc=fit*AU.zoom,cssW=v0.width*sc,vp=pg.getViewport({scale:sc*dpr});
-      const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);
-      c.style.width=cssW+'px';c.style.height=(vp.height/dpr)+'px';box.appendChild(c);
-      await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}
+    AU.n=doc.numPages;auDblBtn();
+    const pages=[],sizes=[];
+    for(let n=1;n<=doc.numPages;n++){const pg=await doc.getPage(n);if(my!==AU.gen){doc.destroy();return}
+      const v=pg.getViewport({scale:1});pages.push(pg);sizes.push({w:v.width,h:v.height})}
+    const dbl=auDouble(),rows=auPairs(sizes,dbl);
+    box.innerHTML='';box.classList.toggle('dbl',dbl&&AU.zoom<=1&&rows.length>1);
+    const w=Math.max(200,box.clientWidth-16),hh=Math.max(200,box.clientHeight-20),dpr=Math.min(window.devicePixelRatio||1,2.5);
+    /* zuerst alle Seiten in richtiger Grösse anlegen, damit beim Zeichnen nichts springt */
+    const jobs=[];
+    rows.forEach(r=>{
+      const row=document.createElement('div');row.className='aur';box.appendChild(row);
+      const gap=10*(r.length-1),fit=Math.min((w-gap)/r.reduce((a,i)=>a+sizes[i].w,0),hh/Math.max(...r.map(i=>sizes[i].h)));
+      r.forEach(i=>{const sc=fit*AU.zoom,vp=pages[i].getViewport({scale:sc*dpr}),c=document.createElement('canvas');
+        c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);c.style.width=(sizes[i].w*sc)+'px';c.style.height=(vp.height/dpr)+'px';row.appendChild(c);jobs.push([pages[i],c,vp])})});
+    if(at)box.scrollTop=at*box.scrollHeight;
+    for(const [pg,c,vp] of jobs){await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;if(my!==AU.gen){doc.destroy();return}}
     setTimeout(()=>{try{doc.destroy()}catch(e){}},0)
   }catch(e){if(my===AU.gen)fail('PDF nicht ladbar ('+(e&&e.message||e)+')')}}
-function auShow(i,keepAlt){
+function auShow(i,keepAlt,keepPos){
   if(i<0||i>=AU.items.length)return;
   AU.i=i;if(!keepAlt)AU.alt=0;
   const it=AU.items[i],fl=auFiles(it),prev=AU.items[i-1],next=AU.items[i+1];
@@ -50,8 +70,8 @@ function auShow(i,keepAlt){
   const nb=(b,o,lab)=>{b.disabled=!o;b.innerHTML=o?`<span class="aul1">${lab}</span><span class="aul2">${esc(auTitleOf(o))}</span>`:`<span class="aul1">${lab}</span><span class="aul2">–</span>`};
   nb($('#aup'),prev,'◀ Vorher');nb($('#aun'),next,'Nächstes ▶');
   document.querySelectorAll('#aum [data-m]').forEach(b=>b.classList.toggle('pri',b.dataset.m===AU.mode));
-  if(fl.files.length)auRender(it,fl);
-  else{AU.gen++;$('#aub').innerHTML=`<div class="autp"><div class="autpp">${esc(it.pos)}</div>${it.nr?`<div class="autpn">${esc(it.nr)}</div>`:''}<div class="autpt">${esc(it.title)}</div>${it.hint?`<div class="autpo">${esc(it.hint)}</div>`:''}${it.org?`<div class="autpo">Orgel: ${esc(it.org)}</div>`:''}${it.chant?'<div class="autpm">Keine Noten hinterlegt</div>':''}</div>`}
+  if(fl.files.length)auRender(it,fl,keepPos);
+  else{AU.gen++;AU.n=0;auDblBtn();$('#aub').classList.remove('dbl');$('#aub').innerHTML=`<div class="autp"><div class="autpp">${esc(it.pos)}</div>${it.nr?`<div class="autpn">${esc(it.nr)}</div>`:''}<div class="autpt">${esc(it.title)}</div>${it.hint?`<div class="autpo">${esc(it.hint)}</div>`:''}${it.org?`<div class="autpo">Orgel: ${esc(it.org)}</div>`:''}${it.chant?'<div class="autpm">Keine Noten hinterlegt</div>':''}</div>`}
   auPre(i+1);auPre(i-1)}
 function auList(){
   const l=$('#aul');if(!l)return;
@@ -66,12 +86,12 @@ function auClose(){if(history.state&&history.state.au){history.back();return}auH
 function playOpen(key){
   const ev=evByKey[key];if(!ev)return;
   AU.ev=ev;AU.items=auItems(ev);AU.i=0;AU.alt=0;AU.zoom=1;AU.cache.clear();
-  AU.mode=canOrgan()?LS.get('sp.aumode','on'):'cn';
+  AU.mode=canOrgan()?LS.get('sp.aumode','on'):'cn';AU.dbl=LS.get('sp.audbl','1')!=='0';
   let el=document.getElementById('au');if(el)el.remove();
   el=document.createElement('div');el.id='au';
   el.innerHTML=`<div class="auh"><button class="btn pvx" id="aux">✕ Schliessen</button><div class="aut" id="aut"></div>
     ${canOrgan()?`<span class="aum" id="aum"><button class="btn" data-m="on">Orgel</button><button class="btn" data-m="cn">Choral</button></span>`:''}
-    <span class="auz"><button class="btn" id="aum1" aria-label="Verkleinern">−</button><button class="btn" id="auw" aria-label="Ganze Seite">⤢</button><button class="btn" id="aup1" aria-label="Vergrössern">+</button><button class="btn" id="aulb">≡ Ablauf</button></span></div>
+    <span class="auz"><button class="btn" id="audb" title="Zwei Seiten nebeneinander (Querformat)" aria-label="Zwei Seiten nebeneinander" hidden><span class="audi"><i></i><i></i></span></button><button class="btn" id="aum1" aria-label="Verkleinern">−</button><button class="btn" id="auw" aria-label="Ganze Seite">⤢</button><button class="btn" id="aup1" aria-label="Vergrössern">+</button><button class="btn" id="aulb">≡ Ablauf</button></span></div>
     <div class="aui" id="aui"></div><div class="aub" id="aub"></div>
     <div class="auf"><button class="aun" id="aup"></button><button class="aun" id="aun"></button></div><div class="aul" id="aul" hidden></div>`;
   document.body.appendChild(el);document.body.style.overflow='hidden';
@@ -85,6 +105,7 @@ function playOpen(key){
     if(t.closest('#aup')){auShow(AU.i-1);return}
     if(t.closest('#aun')){auShow(AU.i+1);return}
     if(t.closest('#aulb')||t.closest('#aulx')){auList();return}
+    if(t.closest('#audb')){AU.dbl=!AU.dbl;LS.set('sp.audbl',AU.dbl?'1':'0');auShow(AU.i,true,true);return}
     const m=t.closest('[data-m]');if(m){AU.mode=m.dataset.m;LS.set('sp.aumode',AU.mode);auShow(AU.i);return}
     const a=t.closest('[data-alt]');if(a){AU.alt=+a.dataset.alt;auShow(AU.i,true);return}
     const r=t.closest('.aulr');if(r){$('#aul').hidden=true;auShow(+r.dataset.k);return}
@@ -97,3 +118,8 @@ document.addEventListener('keydown',e=>{if(!auIsOpen())return;
   else if(e.key==='ArrowRight'){auShow(AU.i+1)}else if(e.key==='ArrowLeft'){auShow(AU.i-1)}},true);
 window.addEventListener('popstate',()=>{if(auIsOpen())auHide()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&auIsOpen())playWake(true)});
+/* Tablet gedreht oder Vollbild gewechselt: Noten neu einpassen (Stelle bleibt ungefähr) */
+let _auRs=null;
+window.addEventListener('resize',()=>{if(!auIsOpen())return;clearTimeout(_auRs);_auRs=setTimeout(()=>{
+  const b=$('#aub');if(!b||!AU.items.length)return;auDblBtn();
+  if(b.clientWidth+'x'+b.clientHeight!==AU.size)auShow(AU.i,true,true)},250)});
