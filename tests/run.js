@@ -285,4 +285,19 @@ test('Auftritt: Doppelseite paart Hochformatseiten 1–2, 3–4; Querformatseite
     return JSON.stringify([auPairs([h,h,h],true),auPairs([h,q,h,h],true),auPairs([h,h],false),auPairs([h],true)])})()`);
   assert.equal(r,'[[[0,1],[2]],[[0],[1],[2,3]],[[0],[1]],[[0]]]');
 });
+test('PDF-Ansicht: ersetzte Drive-Datei (gleiche ID) kommt neu, unveränderte und Offline-Kopie vom Gerät (Build 113)',async()=>{
+  const st=ctx.setTimeout;ctx.setTimeout=setTimeout;
+  const r=await run(ctx,`(async()=>{
+    const enc=t=>({size:t.length,arrayBuffer:async()=>t}),store={'pdf:x':enc('alt')},o={g:idbGet,s:idbSet,f:GD.fetch,c:GD.cached},mod=LS.get('sp.offmod',{});let log=[],netz='ok';
+    idbGet=async k=>store[k];idbSet=async(k,v)=>{store[k]=v};GD.cached=()=>'t';LS.set('sp.offmod',{x:'1'});
+    let mt='2';GD.fetch=async u=>{if(netz==='aus')throw new Error('Netz');if(netz==='langsam')await new Promise(r=>setTimeout(r,2600));log.push(/alt=media/.test(u)?'datei':'datum');return {json:async()=>({modifiedTime:mt}),blob:async()=>enc('neu'+mt),arrayBuffer:async()=>'neu'}};
+    const out=[];
+    out.push(await pvBytes('x'));                                  // ersetzt → neu, Kopie aktualisiert
+    out.push(await pvBytes('x'));                                  // kurz danach: keine weitere Abfrage
+    pvChecked.clear();out.push(await pvBytes('x'));                // unverändert → nur Datum abgefragt
+    pvChecked.clear();mt='3';netz='aus';out.push(await pvBytes('x')); // kein Netz → Kopie
+    pvChecked.clear();netz='langsam';out.push(await pvBytes('x'));    // langsam → Kopie sofort
+    const n=log.length;idbGet=o.g;idbSet=o.s;GD.fetch=o.f;GD.cached=o.c;LS.set('sp.offmod',mod);return JSON.stringify([out,log.slice(0,3)])})()`);ctx.setTimeout=st;
+  assert.equal(r,'[["neu2","neu2","neu2","neu2","neu2"],["datum","datei","datum"]]');
+});
 Promise.all(pend).then(()=>{console.log(`\n${ok} bestanden, ${fail} fehlgeschlagen`);process.exit(fail?1:0)});

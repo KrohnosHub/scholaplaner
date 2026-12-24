@@ -10,9 +10,23 @@ function pvLib(){
     s.onload=()=>{if(!window.pdfjsLib){_pvLib=null;return rej(new Error('PDF-Bibliothek fehlt'))}window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+'pdf.worker.min.js';res(window.pdfjsLib)};
     s.onerror=()=>{_pvLib=null;rej(new Error('PDF-Bibliothek nicht erreichbar (offline?)'))};
     document.head.appendChild(s)}))}
+/* Build 113: Die Kopie auf dem Gerät gilt nur, solange die Datei in Drive nicht neuer ist (Notator ersetzt PDFs unter gleicher ID).
+   Ohne Netz, ohne Anmeldung oder bei langsamer Verbindung (> 2 s) sofort die Kopie – der Abgleich läuft dann im Hintergrund fertig. */
+const pvChecked=new Map(),PV_FRESH_MS=60000;
+async function pvFresh(id){
+  const u='https://www.googleapis.com/drive/v3/files/'+id;
+  const mt=(await (await GD.fetch(u+'?fields=modifiedTime',{},false)).json()).modifiedTime||'';
+  if(!mt)return null;
+  if((LS.get('sp.offmod',{}))[id]===mt){pvChecked.set(id,Date.now());return null}
+  const b=await (await GD.fetch(u+'?alt=media',{},false)).blob();if(!b.size)return null;
+  await idbSet('pdf:'+id,b);const m=LS.get('sp.offmod',{});m[id]=mt;LS.set('sp.offmod',m);pvChecked.set(id,Date.now());
+  return b}
 async function pvBytes(id){
   const b=await idbGet('pdf:'+id);
-  if(b&&b.size)return await b.arrayBuffer();
+  if(b&&b.size){
+    if(Date.now()-(pvChecked.get(id)||0)<PV_FRESH_MS||!GD.cached()||navigator.onLine===false||(typeof NET!=='undefined'&&!NET.ok))return await b.arrayBuffer();
+    const n=await Promise.race([pvFresh(id).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),2000))]);
+    return await (n||b).arrayBuffer()}
   const r=await GD.fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{},false);
   return await r.arrayBuffer()}
 const pvIsOpen=()=>!!document.getElementById('pv');

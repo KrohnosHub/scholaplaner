@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-xzx4K9S+xTDM6vd5/XBK4y/UZeiiQefLnBk0jj0zBbs=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-Ly/sAUvj+5UBE8EaG768NDSawZRPPS4Fdwjnz0q1ues=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 112 -->
+<!-- Build 113 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -320,7 +320,7 @@ body.sim{padding-bottom:64px}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 112</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 113</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -2664,9 +2664,23 @@ function pvLib(){
     s.onload=()=>{if(!window.pdfjsLib){_pvLib=null;return rej(new Error('PDF-Bibliothek fehlt'))}window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_BASE+'pdf.worker.min.js';res(window.pdfjsLib)};
     s.onerror=()=>{_pvLib=null;rej(new Error('PDF-Bibliothek nicht erreichbar (offline?)'))};
     document.head.appendChild(s)}))}
+/* Build 113: Die Kopie auf dem Gerät gilt nur, solange die Datei in Drive nicht neuer ist (Notator ersetzt PDFs unter gleicher ID).
+   Ohne Netz, ohne Anmeldung oder bei langsamer Verbindung (> 2 s) sofort die Kopie – der Abgleich läuft dann im Hintergrund fertig. */
+const pvChecked=new Map(),PV_FRESH_MS=60000;
+async function pvFresh(id){
+  const u='https://www.googleapis.com/drive/v3/files/'+id;
+  const mt=(await (await GD.fetch(u+'?fields=modifiedTime',{},false)).json()).modifiedTime||'';
+  if(!mt)return null;
+  if((LS.get('sp.offmod',{}))[id]===mt){pvChecked.set(id,Date.now());return null}
+  const b=await (await GD.fetch(u+'?alt=media',{},false)).blob();if(!b.size)return null;
+  await idbSet('pdf:'+id,b);const m=LS.get('sp.offmod',{});m[id]=mt;LS.set('sp.offmod',m);pvChecked.set(id,Date.now());
+  return b}
 async function pvBytes(id){
   const b=await idbGet('pdf:'+id);
-  if(b&&b.size)return await b.arrayBuffer();
+  if(b&&b.size){
+    if(Date.now()-(pvChecked.get(id)||0)<PV_FRESH_MS||!GD.cached()||navigator.onLine===false||(typeof NET!=='undefined'&&!NET.ok))return await b.arrayBuffer();
+    const n=await Promise.race([pvFresh(id).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),2000))]);
+    return await (n||b).arrayBuffer()}
   const r=await GD.fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{},false);
   return await r.arrayBuffer()}
 const pvIsOpen=()=>!!document.getElementById('pv');
@@ -2890,7 +2904,7 @@ let _offBusy=false;
 async function offlinePack(log,quiet){
   if(_offBusy)return null;_offBusy=true;
   try{
-  const w=offlineWant(),ids=w.pdf;let ok=0,skip=0,fail=0,bytes=0,i=0;
+  const t00=Date.now(),w=offlineWant(),ids=w.pdf;let ok=0,skip=0,fail=0,bytes=0,i=0;
   /* Liste der Notator-Dateien für Notator (gleiche Origin, gleicher localStorage) */
   LS.set('sp.needNt',[...w.nt].map(([id,t])=>({id,t})));
   const have=new Set(LS.get('sp.off',[])),mods=LS.get('sp.offmod',{});
@@ -2903,17 +2917,26 @@ async function offlinePack(log,quiet){
       await idbSet('pdf:'+id,b);have.add(id);if(mt)mods[id]=mt;bytes+=b.size;ok++}catch(e){fail++;console.warn('offline',id,e)}}
   let del=0;if(ids.size)for(const id of [...have]){if(!ids.has(id)){await idbSet('pdf:'+id,null);have.delete(id);del++}}
   let mb=0;for(const id of have){const b=await idbGet('pdf:'+id);if(b&&b.size)mb+=b.size}
-  LS.set('sp.off',[...have]);LS.set('sp.offmod',mods);LS.set('sp.offms',Date.now());LS.set('sp.offmb',+(mb/1048576).toFixed(1));
+  LS.set('sp.off',[...have]);LS.set('sp.offmod',mods);LS.set('sp.offms',Date.now());LS.set('sp.offchk',t00);LS.set('sp.offmb',+(mb/1048576).toFixed(1));
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   return {n:ids.size,nt:w.nt.size,ok,skip,fail,del,mb:(bytes/1048576).toFixed(1)}
   }finally{_offBusy=false}}
+/* Build 113: Zwischen den vollen Abgleichen alle 5 Minuten in einer einzigen Abfrage prüfen, ob gespeicherte PDFs in Drive ersetzt wurden */
+let _offNew=0;
+async function offlineNews(){
+  if(_offBusy||Date.now()-_offNew<5*60*1000)return 0;_offNew=Date.now();
+  const have=new Set(LS.get('sp.off',[])),since=LS.get('sp.offchk',0)||LS.get('sp.offms',0);if(!have.size||!since)return 0;
+  const t0=Date.now(),q=encodeURIComponent("mimeType = 'application/pdf' and trashed = false and modifiedTime > '"+new Date(since-10*60*1000).toISOString()+"'");
+  const j=await (await GD.fetch('https://www.googleapis.com/drive/v3/files?q='+q+'&pageSize=200&fields=files(id,modifiedTime)',{},false)).json();
+  let n=0,bad=0;for(const f of j.files||[])if(have.has(f.id)&&LS.get('sp.offmod',{})[f.id]!==f.modifiedTime){try{if(await pvFresh(f.id))n++}catch(e){bad++}}
+  if(!bad)LS.set('sp.offchk',t0);return n}
 /* automatisch im Hintergrund: höchstens alle 6 Stunden, nur mit Netz und Anmeldung, ohne Rückfragen */
 async function offlineAuto(force){
   try{if(!force&&LS.get('sp.offauto',true)===false)return;
     if(!GD.cached()||!window._pulled||(typeof NET!=='undefined'&&!NET.ok))return;
-    if(!force&&Date.now()-LS.get('sp.offms',0)<6*3600*1000)return;
+    if(!force&&Date.now()-LS.get('sp.offms',0)<6*3600*1000){await offlineNews();return}
     const r=await offlinePack(()=>{},true);if(r&&$('#offst'))offlineStatus()}catch(e){console.warn('offlineAuto',e)}}
-async function offlineClear(){const h=LS.get('sp.off',[]);for(const id of h)await idbSet('pdf:'+id,null);LS.set('sp.off',[])}
+async function offlineClear(){const h=LS.get('sp.off',[]);LS.set('sp.offmod',{});for(const id of h)await idbSet('pdf:'+id,null);LS.set('sp.off',[])}
 /* Links im Spielmodus auf lokale Kopie umbiegen, wo vorhanden */
 async function offlineLinks(root){
   const have=new Set(LS.get('sp.off',[]));if(!have.size)return;

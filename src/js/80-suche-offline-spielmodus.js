@@ -47,7 +47,7 @@ let _offBusy=false;
 async function offlinePack(log,quiet){
   if(_offBusy)return null;_offBusy=true;
   try{
-  const w=offlineWant(),ids=w.pdf;let ok=0,skip=0,fail=0,bytes=0,i=0;
+  const t00=Date.now(),w=offlineWant(),ids=w.pdf;let ok=0,skip=0,fail=0,bytes=0,i=0;
   /* Liste der Notator-Dateien für Notator (gleiche Origin, gleicher localStorage) */
   LS.set('sp.needNt',[...w.nt].map(([id,t])=>({id,t})));
   const have=new Set(LS.get('sp.off',[])),mods=LS.get('sp.offmod',{});
@@ -60,17 +60,26 @@ async function offlinePack(log,quiet){
       await idbSet('pdf:'+id,b);have.add(id);if(mt)mods[id]=mt;bytes+=b.size;ok++}catch(e){fail++;console.warn('offline',id,e)}}
   let del=0;if(ids.size)for(const id of [...have]){if(!ids.has(id)){await idbSet('pdf:'+id,null);have.delete(id);del++}}
   let mb=0;for(const id of have){const b=await idbGet('pdf:'+id);if(b&&b.size)mb+=b.size}
-  LS.set('sp.off',[...have]);LS.set('sp.offmod',mods);LS.set('sp.offms',Date.now());LS.set('sp.offmb',+(mb/1048576).toFixed(1));
+  LS.set('sp.off',[...have]);LS.set('sp.offmod',mods);LS.set('sp.offms',Date.now());LS.set('sp.offchk',t00);LS.set('sp.offmb',+(mb/1048576).toFixed(1));
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
   return {n:ids.size,nt:w.nt.size,ok,skip,fail,del,mb:(bytes/1048576).toFixed(1)}
   }finally{_offBusy=false}}
+/* Build 113: Zwischen den vollen Abgleichen alle 5 Minuten in einer einzigen Abfrage prüfen, ob gespeicherte PDFs in Drive ersetzt wurden */
+let _offNew=0;
+async function offlineNews(){
+  if(_offBusy||Date.now()-_offNew<5*60*1000)return 0;_offNew=Date.now();
+  const have=new Set(LS.get('sp.off',[])),since=LS.get('sp.offchk',0)||LS.get('sp.offms',0);if(!have.size||!since)return 0;
+  const t0=Date.now(),q=encodeURIComponent("mimeType = 'application/pdf' and trashed = false and modifiedTime > '"+new Date(since-10*60*1000).toISOString()+"'");
+  const j=await (await GD.fetch('https://www.googleapis.com/drive/v3/files?q='+q+'&pageSize=200&fields=files(id,modifiedTime)',{},false)).json();
+  let n=0,bad=0;for(const f of j.files||[])if(have.has(f.id)&&LS.get('sp.offmod',{})[f.id]!==f.modifiedTime){try{if(await pvFresh(f.id))n++}catch(e){bad++}}
+  if(!bad)LS.set('sp.offchk',t0);return n}
 /* automatisch im Hintergrund: höchstens alle 6 Stunden, nur mit Netz und Anmeldung, ohne Rückfragen */
 async function offlineAuto(force){
   try{if(!force&&LS.get('sp.offauto',true)===false)return;
     if(!GD.cached()||!window._pulled||(typeof NET!=='undefined'&&!NET.ok))return;
-    if(!force&&Date.now()-LS.get('sp.offms',0)<6*3600*1000)return;
+    if(!force&&Date.now()-LS.get('sp.offms',0)<6*3600*1000){await offlineNews();return}
     const r=await offlinePack(()=>{},true);if(r&&$('#offst'))offlineStatus()}catch(e){console.warn('offlineAuto',e)}}
-async function offlineClear(){const h=LS.get('sp.off',[]);for(const id of h)await idbSet('pdf:'+id,null);LS.set('sp.off',[])}
+async function offlineClear(){const h=LS.get('sp.off',[]);LS.set('sp.offmod',{});for(const id of h)await idbSet('pdf:'+id,null);LS.set('sp.off',[])}
 /* Links im Spielmodus auf lokale Kopie umbiegen, wo vorhanden */
 async function offlineLinks(root){
   const have=new Set(LS.get('sp.off',[]));if(!have.size)return;
