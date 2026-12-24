@@ -7,10 +7,12 @@ function tblApply(rows,get,cols,st,fl){
     return String(x??'').localeCompare(String(y??''),'de',{numeric:true})*st.d}).map(z=>z[0])}
   return l;
 }
-function tblVals(rows,get,cols){return cols.map((c,i)=>{if(c.nofilter||c.nodl)return null;const set=new Set();rows.forEach(r=>{const x=String(get(r)[i]??'').trim();if(x&&x.length<=60)set.add(x)});if(set.size>150)return null;const a=[...set].sort((x,y)=>x.localeCompare(y,'de',{numeric:true}));return c.link?['(vorhanden)','(leer)']:a})}
+function tblVals(rows,get,cols){return cols.map((c,i)=>{if(c.nofilter||c.nodl)return null;const set=new Set();rows.forEach(r=>{const x=String(get(r)[i]??'').trim();if(x&&x.length<=60)set.add(x)});const a=[...set].sort((x,y)=>x.localeCompare(y,'de',{numeric:true}));return c.link?['(vorhanden)','(leer)']:a})}
 function tblHead(cols,st,fl,pre,vals){
+  tfHide();TFV[pre||'t']=vals||[]; /* Auswahlliste: 36-filterliste.js */
   return '<tr>'+cols.map((c,i)=>c.nosort?`<th>${c.l}</th>`:`<th class="sortable" data-c="${i}" role="button" tabindex="0" title="Sortieren">${c.l}<span class="ar">${st.c===i?(st.d>0?' ▲':' ▼'):''}</span></th>`).join('')+'</tr>'
-   +'<tr class="fr">'+cols.map((c,i)=>c.nofilter?'<th></th>':`<th><input class="cf" data-c="${i}" type="search" list="dl-${pre||'t'}-${i}" placeholder="wählen / tippen" value="${esc(fl[i]||'')}" aria-label="Filter ${esc(c.l)}">${(vals&&vals[i]&&vals[i].length)?`<datalist id="dl-${pre||'t'}-${i}">${vals[i].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`:''}</th>`).join('')+'</tr>';
+   +'<tr class="fr">'+cols.map((c,i)=>{if(c.nofilter)return '<th></th>';const n=(vals&&vals[i]||[]).length;
+     return `<th><input class="cf${n?' dd':''}" data-c="${i}" data-p="${pre||'t'}" type="search" autocomplete="off"${n?' role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="tfbox"':''}${tfNoKb(n)?' inputmode="none"':''} placeholder="${n?'wählen':'tippen'}" value="${esc(fl[i]||'')}" aria-label="Filter ${esc(c.l)}"></th>`}).join('')+'</tr>';
 }
 function tblBind(root,st,fl,redraw,rehead){
   root.onclick=e=>{const th=e.target.closest('th.sortable');if(!th)return;const c=+th.dataset.c;if(st.c===c)st.d=-st.d;else{st.c=c;st.d=1}rehead();redraw()};

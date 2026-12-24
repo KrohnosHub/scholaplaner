@@ -233,6 +233,13 @@ test('boot.js: GD-Schnittstelle unverändert (cached, token, fetch, find, readJs
   store.notatorGdToken=JSON.stringify({token:'T',exp:Date.now()+3600000});
   assert.equal(G.cached(),'T','gemeinsamer Token-Schlüssel mit Notator');
 });
+console.log('Spaltenfilter');
+test('Filter: eigene Auswahlliste statt <datalist>, Werte vollständig, Suche ohne Akzente',()=>{
+  const h=run(ctx,`tblHead([{l:'Art'},{l:'Titel'}],{c:-1,d:1},[],'x',[['Hymnus','Ordinarium / Credo'],null])`);
+  assert.ok(!/datalist|list=/.test(h));assert.ok(/class="cf dd" data-c="0" data-p="x"/.test(h));assert.ok(/class="cf" data-c="1"/.test(h));
+  assert.equal(run(ctx,`TFV.x[0].join('|')`),'Hymnus|Ordinarium / Credo');
+  assert.equal(run(ctx,`tfMatches(['Levávi','Kyrie'],'levavi').join()`),'Levávi');
+  assert.equal(run(ctx,`tblVals(Array.from({length:300},(_,i)=>i),r=>['SR '+r],[{l:'Nr.'}])[0].length`),300)});
 console.log('Sicherheit (CSP)');
 test('index.html: CSP vorhanden, Hashes passen zu den Inline-Skripten, keine Inline-Handler',()=>{
   const crypto=require('crypto');const h=fs.readFileSync(path.join(root,'index.html'),'utf8');

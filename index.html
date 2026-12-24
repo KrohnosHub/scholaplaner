@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-KmS+PBRx33KiP0pWLEoHuZp91xEo9Eir4SL1J12W9dw=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-+CS88mljHpLXYvsXe4CW/xS1lkQWswmv3V5y+0ybou8=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 110 -->
+<!-- Build 111 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -225,6 +225,9 @@ body[data-gv="cards"] #rcards+.tw{display:none}
 .aci:hover,.aci:focus{background:var(--surface2);outline:0}
 .aci b{display:block;font-weight:600}
 .aci small{display:block;color:var(--muted);margin-top:1px}
+.tfbox{width:max-content;overscroll-behavior:contain}.tfbox .aci{font-size:14px;overflow-wrap:anywhere}.tfbox .aci.on{background:var(--surface2)}.tfbox .aci[aria-selected=true]{background:var(--accent-soft);font-weight:600}.tfbox .tfall{color:var(--accent);font-weight:600}
+tr.fr input.dd{padding-right:20px;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:right 10px center,right 5px center;background-size:5px 5px;background-repeat:no-repeat}
+@media (pointer:coarse){tr.fr input{font-size:16px;min-width:84px;min-height:38px}.tfbox .aci{font-size:16px;padding:12px 14px}}
 
 /* Zeilen zwischen Ablaufzeilen einfügen (Build 65) */
 .ed tbody tr.ins td{padding:0;border-top:0;height:0}
@@ -311,7 +314,7 @@ body.sim{padding-bottom:64px}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 110</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 111</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -960,10 +963,12 @@ function tblApply(rows,get,cols,st,fl){
     return String(x??'').localeCompare(String(y??''),'de',{numeric:true})*st.d}).map(z=>z[0])}
   return l;
 }
-function tblVals(rows,get,cols){return cols.map((c,i)=>{if(c.nofilter||c.nodl)return null;const set=new Set();rows.forEach(r=>{const x=String(get(r)[i]??'').trim();if(x&&x.length<=60)set.add(x)});if(set.size>150)return null;const a=[...set].sort((x,y)=>x.localeCompare(y,'de',{numeric:true}));return c.link?['(vorhanden)','(leer)']:a})}
+function tblVals(rows,get,cols){return cols.map((c,i)=>{if(c.nofilter||c.nodl)return null;const set=new Set();rows.forEach(r=>{const x=String(get(r)[i]??'').trim();if(x&&x.length<=60)set.add(x)});const a=[...set].sort((x,y)=>x.localeCompare(y,'de',{numeric:true}));return c.link?['(vorhanden)','(leer)']:a})}
 function tblHead(cols,st,fl,pre,vals){
+  tfHide();TFV[pre||'t']=vals||[]; /* Auswahlliste: 36-filterliste.js */
   return '<tr>'+cols.map((c,i)=>c.nosort?`<th>${c.l}</th>`:`<th class="sortable" data-c="${i}" role="button" tabindex="0" title="Sortieren">${c.l}<span class="ar">${st.c===i?(st.d>0?' ▲':' ▼'):''}</span></th>`).join('')+'</tr>'
-   +'<tr class="fr">'+cols.map((c,i)=>c.nofilter?'<th></th>':`<th><input class="cf" data-c="${i}" type="search" list="dl-${pre||'t'}-${i}" placeholder="wählen / tippen" value="${esc(fl[i]||'')}" aria-label="Filter ${esc(c.l)}">${(vals&&vals[i]&&vals[i].length)?`<datalist id="dl-${pre||'t'}-${i}">${vals[i].map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`:''}</th>`).join('')+'</tr>';
+   +'<tr class="fr">'+cols.map((c,i)=>{if(c.nofilter)return '<th></th>';const n=(vals&&vals[i]||[]).length;
+     return `<th><input class="cf${n?' dd':''}" data-c="${i}" data-p="${pre||'t'}" type="search" autocomplete="off"${n?' role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="tfbox"':''}${tfNoKb(n)?' inputmode="none"':''} placeholder="${n?'wählen':'tippen'}" value="${esc(fl[i]||'')}" aria-label="Filter ${esc(c.l)}"></th>`}).join('')+'</tr>';
 }
 function tblBind(root,st,fl,redraw,rehead){
   root.onclick=e=>{const th=e.target.closest('th.sortable');if(!th)return;const c=+th.dataset.c;if(st.c===c)st.d=-st.d;else{st.c=c;st.d=1}rehead();redraw()};
@@ -1027,6 +1032,61 @@ function render(){
   else v.innerHTML=viewVerw(), bindVerw();
   simBar();
 }
+
+/* ---------- Eigene Auswahlliste für die Spaltenfilter (statt <datalist>: Handy-Browser zeigen sie gar nicht oder nur als leere Chips über der Tastatur) ---------- */
+const TFV={};            /* Werte je Tabelle: TFV['g'][Spalte] */
+const TF_MAX=200;        /* so viele Einträge höchstens auf einmal zeigen */
+let _tfBox=null,_tfInp=null,_tfAll=true;
+/* Kurze Listen am Touchgerät ohne Bildschirmtastatur öffnen */
+const tfNoKb=n=>n>0&&n<=25&&typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
+function tfMatches(vals,q){const n=norm(q);return n?vals.filter(v=>norm(v).includes(n)):vals}
+function tfHide(){if(_tfInp)_tfInp.setAttribute('aria-expanded','false');if(_tfBox){_tfBox.remove();_tfBox=null}_tfInp=null}
+function tfPick(v){const i=_tfInp;if(!i)return;tfHide();i.value=v;i.dispatchEvent(new CustomEvent('input',{bubbles:true,detail:'tf'}));
+  if(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)i.blur();else i.focus()}
+function tfPos(){
+  if(!_tfBox||!_tfInp)return;
+  if(!_tfInp.isConnected)return tfHide();
+  const r=_tfInp.getBoundingClientRect(),vv=window.visualViewport,vh=vv?vv.height:innerHeight,off=vv?vv.offsetTop:0,W=document.documentElement.clientWidth;
+  /* Feld (noch) ausserhalb des sichtbaren Bereichs, z. B. während die Tastatur aufgeht: nur ausblenden */
+  const s=_tfBox.style,aus=r.bottom<off||r.top>off+vh||r.right<0||r.left>W;s.visibility=aus?'hidden':'';if(aus)return;
+  const below=off+vh-r.bottom-8,above=r.top-off-8;
+  s.minWidth=Math.min(Math.max(r.width,150),W-8)+'px';s.maxWidth=(W-8)+'px';s.maxHeight='none';
+  const need=_tfBox.scrollHeight+2,down=below>=Math.min(need,220)||below>=above;
+  s.maxHeight=Math.max(90,Math.min(down?below:above,420))+'px';
+  const h=_tfBox.offsetHeight;
+  s.top=(down?r.bottom+2:Math.max(off+4,r.top-h-2))+'px';
+  s.left=Math.max(4,Math.min(r.left,W-_tfBox.offsetWidth-4))+'px'}
+function tfShow(inp,all){
+  const vals=(TFV[inp.dataset.p]||[])[+inp.dataset.c];if(!vals||!vals.length)return tfHide();
+  _tfAll=all;const l=tfMatches(vals,all?'':inp.value);
+  if(_tfInp&&_tfInp!==inp)tfHide();
+  if(!l.length)return tfHide();
+  if(!_tfBox){_tfBox=document.createElement('div');_tfBox.className='acbox tfbox';_tfBox.id='tfbox';_tfBox.setAttribute('role','listbox');document.body.appendChild(_tfBox);
+    const keep=e=>e.preventDefault();_tfBox.addEventListener('pointerdown',keep);_tfBox.addEventListener('mousedown',keep);
+    _tfBox.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)tfPick(b.dataset.v)})}
+  _tfInp=inp;inp.setAttribute('aria-expanded','true');
+  const cur=inp.value;
+  _tfBox.innerHTML=(cur?'<button type="button" class="aci tfall" role="option" tabindex="-1" data-v="">✕ Filter löschen</button>':'')
+    +l.slice(0,TF_MAX).map(v=>`<button type="button" class="aci" role="option" tabindex="-1" aria-selected="${v===cur}" data-v="${esc(v)}">${esc(v)}</button>`).join('')
+    +(l.length>TF_MAX?`<div class="aci muted small">… ${l.length-TF_MAX} weitere – tippen zum Eingrenzen</div>`:'');
+  _tfBox.scrollTop=0;tfPos()}
+const tfIs=t=>!!(t&&t.classList&&t.classList.contains('cf'));
+document.addEventListener('focusin',e=>{if(tfIs(e.target))tfShow(e.target,true);else if(!(e.target.closest&&e.target.closest('.tfbox')))tfHide()});
+document.addEventListener('click',e=>{if(tfIs(e.target)&&!_tfBox)tfShow(e.target,true)});
+document.addEventListener('input',e=>{if(tfIs(e.target)&&e.detail!=='tf')tfShow(e.target,false)});
+document.addEventListener('pointerdown',e=>{if(_tfBox&&!tfIs(e.target)&&!(e.target.closest&&e.target.closest('.tfbox')))tfHide()},true);
+document.addEventListener('keydown',e=>{
+  if(!tfIs(e.target))return;
+  if(!_tfBox){if(e.key==='ArrowDown'){e.preventDefault();tfShow(e.target,true)}return}
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();tfHide();return}
+  if(e.key==='Tab'){tfHide();return}
+  const bs=[..._tfBox.querySelectorAll('[data-v]')],i=bs.findIndex(b=>b.classList.contains('on'));
+  if(e.key==='Enter'){if(i>=0){e.preventDefault();tfPick(bs[i].dataset.v)}else tfHide();return}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=e.key==='ArrowDown'?(i+1)%bs.length:(i<=0?bs.length:i)-1;
+    bs.forEach((b,k)=>b.classList.toggle('on',k===n));bs[n].scrollIntoView({block:'nearest'})}},true);
+document.addEventListener('scroll',e=>{if(_tfBox&&e.target!==_tfBox)tfPos()},true);
+window.addEventListener('resize',()=>tfPos());
+if(window.visualViewport){visualViewport.addEventListener('resize',tfPos);visualViewport.addEventListener('scroll',tfPos)}
 
 /* --- Kirchenjahr --- */
 function viewKJ(){
