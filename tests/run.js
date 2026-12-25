@@ -163,6 +163,14 @@ test('Alte Versionen: Kennzeichnung und Ausblenden',()=>{
   assert.equal(run(ctx,"linksFor('"+l+"','').length"),2);
   assert.equal(run(ctx,"lnkHtml('"+l+"','Choral').includes('Choral (alt)')"),true);
   run(ctx,"S.alt=false;ALT_IDS=new Set()")});
+test('Alte Versionen: nur alte Fassung vorhanden → linksOrOld liefert sie mit Kennzeichen, auFiles bevorzugt aktuelle (Build 119)',()=>{
+  const A='1AAAAAAAAAAAAAAAAAAAAAAAAAAAA',N='1NNNNNNNNNNNNNNNNNNNNNNNNNNNN';
+  const u=k=>'x|https://drive.google.com/file/d/'+k+'/view';
+  run(ctx,"ALT_IDS=new Set(['"+A+"']);S.alt=false");
+  assert.equal(run(ctx,"JSON.stringify([linksOrOld('"+u(A)+"','').old,linksOrOld('"+u(A)+"','').l.length,linksOrOld('"+u(N)+"','').old,linksOrOld('"+u(A)+" ; "+u(N)+"','').old])"),'[true,1,false,false]');
+  const r=run(ctx,"JSON.stringify([auFiles({on:[{u:'a',old:true}],cn:[{u:'c'}]}).kind,auFiles({on:[{u:'a',old:true}],cn:[{u:'c'}]}).old,auFiles({on:[{u:'a',old:true}],cn:[]}).old,auFiles({on:[{u:'a',old:true}],cn:[]}).files.length])");
+  assert.equal(r,'["cn",false,true,1]');
+  run(ctx,"ALT_IDS=new Set()")});
 test('Alte Versionen: «#aktuell» hebt «alt» auf',()=>{
   const A='1AAAAAAAAAAAAAAAAAAAAAAAAAAAA';
   const l='Choral|https://drive.google.com/file/d/'+A+'/view#aktuell';

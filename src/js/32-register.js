@@ -35,7 +35,17 @@ async function altLoad(force){
       const j=await (await GD.fetch(u,{},false)).json();(j.files||[]).forEach(f=>ids.push(f.id));tok=j.nextPageToken||''}while(tok);
     const ch=ids.length!==ALT_IDS.size||ids.some(i=>!ALT_IDS.has(i));
     ALT_IDS=new Set(ids);LS.set('sp.altids',ids);LS.set('sp.altt',Date.now());return ch}catch(e){ALT_ERR=String(e&&e.message||e);console.warn('altLoad',e);return false}}
-const linksFor=(s,pos)=>{const l=parseLinks(s).filter(altVis),pp=partOf(pos);if(!pp)return l;if(!l.some(x=>partOf(x.l)))return l;const own=l.filter(x=>partOf(x.l)===pp);return own.length?own:l.filter(x=>!partOf(x.l))}; /* Build 105: hat ein Messteil eigene Links, gelten nur diese – unbezeichnete Links erscheinen nur bei Teilen ohne eigenen Link */
+const linksSel=(s,pos,pred)=>{const l=parseLinks(s).filter(pred),pp=partOf(pos);if(!pp)return l;if(!l.some(x=>partOf(x.l)))return l;const own=l.filter(x=>partOf(x.l)===pp);return own.length?own:l.filter(x=>!partOf(x.l))}; const linksFor=(s,pos)=>linksSel(s,pos,altVis); /* Build 105: hat ein Messteil eigene Links, gelten nur diese – unbezeichnete Links erscheinen nur bei Teilen ohne eigenen Link */
+/* Build 119: gibt es nur «alte» Versionen (Ordner Liturgie, nicht als «aktuell» markiert), gelten diese – mit Kennzeichen old, damit Termin und Auftrittsmodus warnen können */
+function linksOrOld(s,pos){const cur=linksFor(s,pos);if(cur.length||altOn())return {l:cur,old:false};
+  const o=linksSel(s,pos,x=>isAlt(x.u));return {l:o,old:o.length>0}}
+/* Stücke eines Termins, zu denen nur eine alte Version vorliegt: [{t,kind}] */
+function oldOnlyList(ev){const out=[],reg=REG();
+  getTermin(ev).rows.filter(r=>(r.t||r.n)&&okind(r)!=='OX'&&(isChant(r)||r.k==='C')).forEach(r=>{const c=lookupChant(r,reg);if(!c)return;
+    [['cn','Choral'],...(canOrgan()?[['on','Orgel']]:[])].forEach(([k,n])=>{if(c[k]&&linksOrOld(c[k],r.p).old)out.push({t:rowTitle(r)||c.name,kind:n})})});
+  return out}
+function oldBanner(ev){const l=oldOnlyList(ev);if(!l.length)return '';
+  return `<div class="card" style="border-left:4px solid #c77c00;background:#fff7e6"><b>⚠ Nur alte Version vorhanden</b><p class="small" style="margin:4px 0 0">${l.map(x=>esc(x.t)+' <span class="muted">('+x.kind+')</span>').join(' · ')}<br>Im Auftrittsmodus werden die alten Noten angezeigt, solange es keine aktuelle Fassung gibt.</p></div>`}
 
 /* ---- Notator-Dateien (nt) und Link-Bereinigung ---- */
 const ntMid=u=>{const m=/\/d\/([\w-]{15,})|[?&]id=([\w-]{15,})|^([\w-]{25,})$/.exec(String(u||'').trim());return m&&(m[1]||m[2]||m[3])};

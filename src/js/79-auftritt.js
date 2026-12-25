@@ -16,13 +16,17 @@ function auItems(ev){
   const t=getTermin(ev),reg=REG();
   return t.rows.filter(r=>(r.t||r.n||r.k==='O')&&okind(r)!=='OX').map(r=>{
     const c=(isChant(r)||r.k==='C')?lookupChant(r,reg):null;
-    const pick=f=>c&&c[f]?linksFor(c[f],r.p).map((x,i,a)=>({u:x.u,n:lnkName(a,i,f==='on'?'Orgel':'Choral')})):[];
+    const pick=f=>{if(!(c&&c[f]))return [];const o=linksOrOld(c[f],r.p);return o.l.map((x,i,a)=>({u:x.u,n:lnkName(a,i,f==='on'?'Orgel':'Choral'),old:o.old}))};
     return {r,pos:r.p||'',nr:rowNr(r),title:rowTitle(r),org:r.o||'',hint:r.h||'',chant:!!c||isChant(r)||r.k==='C',on:canOrgan()?pick('on'):[],cn:pick('cn')}})}
 /* Dateien des Stücks im gewählten Modus; Rückfall auf die andere Sorte (mit Hinweis) */
 function auFiles(it){
   const first=AU.mode==='on'&&canOrgan()?'on':'cn',second=first==='on'?'cn':(canOrgan()?'on':'');
-  if(it[first].length)return {files:it[first],kind:first,fb:false};
-  if(second&&it[second].length)return {files:it[second],kind:second,fb:true};
+  const cur=a=>a.length&&!a[0].old;
+  if(cur(it[first]))return {files:it[first],kind:first,fb:false,old:false};
+  if(second&&cur(it[second]))return {files:it[second],kind:second,fb:true,old:false};
+  /* Build 119: keine aktuelle Fassung → alte Version anzeigen (mit Warnung) */
+  if(it[first].length)return {files:it[first],kind:first,fb:false,old:true};
+  if(second&&it[second].length)return {files:it[second],kind:second,fb:true,old:true};
   return {files:[],kind:first,fb:false}}
 const auIsOpen=()=>!!document.getElementById('au');
 async function auBytes(id){
@@ -66,7 +70,7 @@ function auShow(i,keepAlt,keepPos){
   const it=AU.items[i],fl=auFiles(it),prev=AU.items[i-1],next=AU.items[i+1];
   $('#aut').innerHTML=`<b>${esc(AU.ev.n)}</b><span class="aus">${i+1} / ${AU.items.length}</span>`;
   const tabs=fl.files.length>1?`<span class="aufl">${fl.files.map((f,k)=>`<button class="btn sm${k===AU.alt?' pri':''}" data-alt="${k}">${esc(f.n)}</button>`).join('')}</span>`:'';
-  $('#aui').innerHTML=`<span class="aup">${esc(it.pos)}</span>${it.nr?`<span class="aunr">${esc(it.nr)}</span>`:''}<span class="aut2">${esc(it.title)}</span>${fl.fb?`<span class="aufb">${fl.kind==='on'?'Orgelnoten':'Choralnoten'} (keine ${AU.mode==='on'?'Orgel':'Choral'}noten hinterlegt)</span>`:''}${tabs}`;
+  $('#aui').innerHTML=`<span class="aup">${esc(it.pos)}</span>${it.nr?`<span class="aunr">${esc(it.nr)}</span>`:''}<span class="aut2">${esc(it.title)}</span>${fl.fb?`<span class="aufb">${fl.kind==='on'?'Orgelnoten':'Choralnoten'} (keine ${AU.mode==='on'?'Orgel':'Choral'}noten hinterlegt)</span>`:''}${fl.old?`<span class="aufb" style="background:#fff0d6;padding:2px 8px;border-radius:6px">⚠ nur alte Version vorhanden</span>`:''}${tabs}`;
   const nb=(b,o,lab)=>{b.disabled=!o;b.innerHTML=o?`<span class="aul1">${lab}</span><span class="aul2">${esc(auTitleOf(o))}</span>`:`<span class="aul1">${lab}</span><span class="aul2">–</span>`};
   nb($('#aup'),prev,'◀ Vorher');nb($('#aun'),next,'Nächstes ▶');
   document.querySelectorAll('#aum [data-m]').forEach(b=>b.classList.toggle('pri',b.dataset.m===AU.mode));

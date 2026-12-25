@@ -62,7 +62,7 @@ function viewTermin(){
   const tplOpts=(sugg.length?`<optgroup label="Passend zum Fest (${esc(ev.c||'')})">${sugg.map(p=>`<option value="${p.id}" ${t.tpl===p.id?'selected':''}>${esc(planLabel(p))}</option>`).join('')}</optgroup>`:'')
     +`<optgroup label="Anderer Festtyp"><option value="">– Festtyp wählen –</option>${CANONS.map(c=>`<option value="c:${esc(c)}">${esc(c)}</option>`).join('')}</optgroup>`;
   return `<div class="grid2 tv" data-tsub="${ro?'vorschau':(S.tsub||'vorschau')}" data-rv="${LS.get('sp.rv',innerWidth<=900?'list':'table')}"><div>
-   <div class="card">
+   ${oldBanner(ev)}<div class="card">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn sm" id="back">← Kirchenjahr</button>
      <h2 style="flex:1;min-width:200px"><span class="sw" style="--lc:${lcolor(ev)}"></span>${esc(ev.n)}</h2></div>
     <div class="muted" style="margin-top:4px">${wdOf(ev.d)}, ${fmtD(ev.d)} · ${esc(ev.a)}</div>
@@ -192,7 +192,7 @@ function drawRows(ev,t){
 const POSS=['Introitus','Graduale/Alleluia','Offertorium','Communio','Einzug','Sonstiges'];
 function schPlanCard(ev,t){
   const reg=REG(),g=t.rows.map((r,i)=>[r,i]).filter(x=>x[0].k==='G'&&(x[0].t||'').trim()).sort((a,b)=>messRank(a[0].p)-messRank(b[0].p)||a[1]-b[1]).map(x=>x[0]);
-  const li=g.map(r=>{const c=lookupChant(r,reg);const st=!c?'<span class="pill warn">nicht im Register</span>':(!c.cn&&!c.yt?'<span class="pill warn">Links fehlen</span>':'<span class="pill ok">verlinkt</span>');
+  const li=g.map(r=>{const c=lookupChant(r,reg);const st=!c?'<span class="pill warn">nicht im Register</span>':(!c.cn&&!c.yt?'<span class="pill warn">Links fehlen</span>':(c.cn&&linksOrOld(c.cn,r.p).old?'<span class="pill warn">nur alte Version</span>':'<span class="pill ok">verlinkt</span>'));
     return `<li>${esc(r.t)} <span class="muted small">· ${esc(r.p)}</span> ${st}</li>`}).join('');
   return `<div class="card"><h3>Schola-Gesänge im Plan</h3>${li?`<ul class="small" style="margin:6px 0 0;padding-left:18px">${li}</ul>`:'<p class="small muted" style="margin:6px 0 0">Im Ablauf sind noch keine Schola-Gesänge (Typ «Schola») eingetragen.</p>'}</div>`}
 function regCard(ev,t){
@@ -221,14 +221,14 @@ function previewHTML(ev,t){
     if(sch&&(isChant(r)||r.k==='C')){
       const c=lookupChant(r,reg);
       const lk=[];
-      if(c&&c.cn) lk.push(lnkHtml(lnkStr(linksFor(c.cn,r.p)),'Choral'));
+      if(c&&c.cn){const x=linksOrOld(c.cn,r.p);lk.push(lnkHtml(lnkStr(x.l),'Choral'));if(x.old)lk.push('<span style="color:#c77c00;font-weight:600">⚠ nur alte Version</span>')}
       if(c&&c.yt&&showYt()) lk.push(lnkHtml(c.yt,'YouTube'));
       if(c&&showNt()&&(r.k!=='C'||ntUrl(c.name,c,r.p).includes('#drive='))) lk.push(`<a href="${esc(ntUrl(c.name,c,r.p))}" target="_blank" rel="noopener">Notator</a>`);
       if(!c){if(r.k!=='C')lk.push('<span style="color:#a8322d">nicht im Register</span>')}
       else if(!c.cn&&!(c.yt&&showYt())) lk.push('<span style="color:#888">Links fehlen</span>');
       extra=`<span class="lk">${lk.join('')}</span>`;
       if(showOrgan()&&canOrgan()){
-        if(c&&c.on) extra+=`<span class="org">${lnkHtml(lnkStr(linksFor(c.on,r.p)),'Orgel')}</span>`;
+        if(c&&c.on){const x=linksOrOld(c.on,r.p);extra+=`<span class="org">${lnkHtml(lnkStr(x.l),'Orgel')}${x.old?'<span style="color:#c77c00;font-weight:600">⚠ nur alte Version</span>':''}</span>`}
       }
     }
     if(sch&&r.h) extra+=`<span class="org" style="color:#555">${esc(r.h)}</span>`;

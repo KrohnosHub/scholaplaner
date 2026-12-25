@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-wILBRJxJpDBl7OCT2Xz5a0FLHuSxAQqaLN5PugTfuq0=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-nYgAqHCfJ92ffnM9+pbDsYAwMKR2Nsuaym9sr3v3WF8=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 118 -->
+<!-- Build 119 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -326,7 +326,7 @@ body.sim{padding-bottom:64px}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 118</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 119</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -908,7 +908,17 @@ async function altLoad(force){
       const j=await (await GD.fetch(u,{},false)).json();(j.files||[]).forEach(f=>ids.push(f.id));tok=j.nextPageToken||''}while(tok);
     const ch=ids.length!==ALT_IDS.size||ids.some(i=>!ALT_IDS.has(i));
     ALT_IDS=new Set(ids);LS.set('sp.altids',ids);LS.set('sp.altt',Date.now());return ch}catch(e){ALT_ERR=String(e&&e.message||e);console.warn('altLoad',e);return false}}
-const linksFor=(s,pos)=>{const l=parseLinks(s).filter(altVis),pp=partOf(pos);if(!pp)return l;if(!l.some(x=>partOf(x.l)))return l;const own=l.filter(x=>partOf(x.l)===pp);return own.length?own:l.filter(x=>!partOf(x.l))}; /* Build 105: hat ein Messteil eigene Links, gelten nur diese – unbezeichnete Links erscheinen nur bei Teilen ohne eigenen Link */
+const linksSel=(s,pos,pred)=>{const l=parseLinks(s).filter(pred),pp=partOf(pos);if(!pp)return l;if(!l.some(x=>partOf(x.l)))return l;const own=l.filter(x=>partOf(x.l)===pp);return own.length?own:l.filter(x=>!partOf(x.l))}; const linksFor=(s,pos)=>linksSel(s,pos,altVis); /* Build 105: hat ein Messteil eigene Links, gelten nur diese – unbezeichnete Links erscheinen nur bei Teilen ohne eigenen Link */
+/* Build 119: gibt es nur «alte» Versionen (Ordner Liturgie, nicht als «aktuell» markiert), gelten diese – mit Kennzeichen old, damit Termin und Auftrittsmodus warnen können */
+function linksOrOld(s,pos){const cur=linksFor(s,pos);if(cur.length||altOn())return {l:cur,old:false};
+  const o=linksSel(s,pos,x=>isAlt(x.u));return {l:o,old:o.length>0}}
+/* Stücke eines Termins, zu denen nur eine alte Version vorliegt: [{t,kind}] */
+function oldOnlyList(ev){const out=[],reg=REG();
+  getTermin(ev).rows.filter(r=>(r.t||r.n)&&okind(r)!=='OX'&&(isChant(r)||r.k==='C')).forEach(r=>{const c=lookupChant(r,reg);if(!c)return;
+    [['cn','Choral'],...(canOrgan()?[['on','Orgel']]:[])].forEach(([k,n])=>{if(c[k]&&linksOrOld(c[k],r.p).old)out.push({t:rowTitle(r)||c.name,kind:n})})});
+  return out}
+function oldBanner(ev){const l=oldOnlyList(ev);if(!l.length)return '';
+  return `<div class="card" style="border-left:4px solid #c77c00;background:#fff7e6"><b>⚠ Nur alte Version vorhanden</b><p class="small" style="margin:4px 0 0">${l.map(x=>esc(x.t)+' <span class="muted">('+x.kind+')</span>').join(' · ')}<br>Im Auftrittsmodus werden die alten Noten angezeigt, solange es keine aktuelle Fassung gibt.</p></div>`}
 
 /* ---- Notator-Dateien (nt) und Link-Bereinigung ---- */
 const ntMid=u=>{const m=/\/d\/([\w-]{15,})|[?&]id=([\w-]{15,})|^([\w-]{25,})$/.exec(String(u||'').trim());return m&&(m[1]||m[2]||m[3])};
@@ -1164,7 +1174,7 @@ function viewTermin(){
   const tplOpts=(sugg.length?`<optgroup label="Passend zum Fest (${esc(ev.c||'')})">${sugg.map(p=>`<option value="${p.id}" ${t.tpl===p.id?'selected':''}>${esc(planLabel(p))}</option>`).join('')}</optgroup>`:'')
     +`<optgroup label="Anderer Festtyp"><option value="">– Festtyp wählen –</option>${CANONS.map(c=>`<option value="c:${esc(c)}">${esc(c)}</option>`).join('')}</optgroup>`;
   return `<div class="grid2 tv" data-tsub="${ro?'vorschau':(S.tsub||'vorschau')}" data-rv="${LS.get('sp.rv',innerWidth<=900?'list':'table')}"><div>
-   <div class="card">
+   ${oldBanner(ev)}<div class="card">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn sm" id="back">← Kirchenjahr</button>
      <h2 style="flex:1;min-width:200px"><span class="sw" style="--lc:${lcolor(ev)}"></span>${esc(ev.n)}</h2></div>
     <div class="muted" style="margin-top:4px">${wdOf(ev.d)}, ${fmtD(ev.d)} · ${esc(ev.a)}</div>
@@ -1294,7 +1304,7 @@ function drawRows(ev,t){
 const POSS=['Introitus','Graduale/Alleluia','Offertorium','Communio','Einzug','Sonstiges'];
 function schPlanCard(ev,t){
   const reg=REG(),g=t.rows.map((r,i)=>[r,i]).filter(x=>x[0].k==='G'&&(x[0].t||'').trim()).sort((a,b)=>messRank(a[0].p)-messRank(b[0].p)||a[1]-b[1]).map(x=>x[0]);
-  const li=g.map(r=>{const c=lookupChant(r,reg);const st=!c?'<span class="pill warn">nicht im Register</span>':(!c.cn&&!c.yt?'<span class="pill warn">Links fehlen</span>':'<span class="pill ok">verlinkt</span>');
+  const li=g.map(r=>{const c=lookupChant(r,reg);const st=!c?'<span class="pill warn">nicht im Register</span>':(!c.cn&&!c.yt?'<span class="pill warn">Links fehlen</span>':(c.cn&&linksOrOld(c.cn,r.p).old?'<span class="pill warn">nur alte Version</span>':'<span class="pill ok">verlinkt</span>'));
     return `<li>${esc(r.t)} <span class="muted small">· ${esc(r.p)}</span> ${st}</li>`}).join('');
   return `<div class="card"><h3>Schola-Gesänge im Plan</h3>${li?`<ul class="small" style="margin:6px 0 0;padding-left:18px">${li}</ul>`:'<p class="small muted" style="margin:6px 0 0">Im Ablauf sind noch keine Schola-Gesänge (Typ «Schola») eingetragen.</p>'}</div>`}
 function regCard(ev,t){
@@ -1323,14 +1333,14 @@ function previewHTML(ev,t){
     if(sch&&(isChant(r)||r.k==='C')){
       const c=lookupChant(r,reg);
       const lk=[];
-      if(c&&c.cn) lk.push(lnkHtml(lnkStr(linksFor(c.cn,r.p)),'Choral'));
+      if(c&&c.cn){const x=linksOrOld(c.cn,r.p);lk.push(lnkHtml(lnkStr(x.l),'Choral'));if(x.old)lk.push('<span style="color:#c77c00;font-weight:600">⚠ nur alte Version</span>')}
       if(c&&c.yt&&showYt()) lk.push(lnkHtml(c.yt,'YouTube'));
       if(c&&showNt()&&(r.k!=='C'||ntUrl(c.name,c,r.p).includes('#drive='))) lk.push(`<a href="${esc(ntUrl(c.name,c,r.p))}" target="_blank" rel="noopener">Notator</a>`);
       if(!c){if(r.k!=='C')lk.push('<span style="color:#a8322d">nicht im Register</span>')}
       else if(!c.cn&&!(c.yt&&showYt())) lk.push('<span style="color:#888">Links fehlen</span>');
       extra=`<span class="lk">${lk.join('')}</span>`;
       if(showOrgan()&&canOrgan()){
-        if(c&&c.on) extra+=`<span class="org">${lnkHtml(lnkStr(linksFor(c.on,r.p)),'Orgel')}</span>`;
+        if(c&&c.on){const x=linksOrOld(c.on,r.p);extra+=`<span class="org">${lnkHtml(lnkStr(x.l),'Orgel')}${x.old?'<span style="color:#c77c00;font-weight:600">⚠ nur alte Version</span>':''}</span>`}
       }
     }
     if(sch&&r.h) extra+=`<span class="org" style="color:#555">${esc(r.h)}</span>`;
@@ -2789,13 +2799,17 @@ function auItems(ev){
   const t=getTermin(ev),reg=REG();
   return t.rows.filter(r=>(r.t||r.n||r.k==='O')&&okind(r)!=='OX').map(r=>{
     const c=(isChant(r)||r.k==='C')?lookupChant(r,reg):null;
-    const pick=f=>c&&c[f]?linksFor(c[f],r.p).map((x,i,a)=>({u:x.u,n:lnkName(a,i,f==='on'?'Orgel':'Choral')})):[];
+    const pick=f=>{if(!(c&&c[f]))return [];const o=linksOrOld(c[f],r.p);return o.l.map((x,i,a)=>({u:x.u,n:lnkName(a,i,f==='on'?'Orgel':'Choral'),old:o.old}))};
     return {r,pos:r.p||'',nr:rowNr(r),title:rowTitle(r),org:r.o||'',hint:r.h||'',chant:!!c||isChant(r)||r.k==='C',on:canOrgan()?pick('on'):[],cn:pick('cn')}})}
 /* Dateien des Stücks im gewählten Modus; Rückfall auf die andere Sorte (mit Hinweis) */
 function auFiles(it){
   const first=AU.mode==='on'&&canOrgan()?'on':'cn',second=first==='on'?'cn':(canOrgan()?'on':'');
-  if(it[first].length)return {files:it[first],kind:first,fb:false};
-  if(second&&it[second].length)return {files:it[second],kind:second,fb:true};
+  const cur=a=>a.length&&!a[0].old;
+  if(cur(it[first]))return {files:it[first],kind:first,fb:false,old:false};
+  if(second&&cur(it[second]))return {files:it[second],kind:second,fb:true,old:false};
+  /* Build 119: keine aktuelle Fassung → alte Version anzeigen (mit Warnung) */
+  if(it[first].length)return {files:it[first],kind:first,fb:false,old:true};
+  if(second&&it[second].length)return {files:it[second],kind:second,fb:true,old:true};
   return {files:[],kind:first,fb:false}}
 const auIsOpen=()=>!!document.getElementById('au');
 async function auBytes(id){
@@ -2839,7 +2853,7 @@ function auShow(i,keepAlt,keepPos){
   const it=AU.items[i],fl=auFiles(it),prev=AU.items[i-1],next=AU.items[i+1];
   $('#aut').innerHTML=`<b>${esc(AU.ev.n)}</b><span class="aus">${i+1} / ${AU.items.length}</span>`;
   const tabs=fl.files.length>1?`<span class="aufl">${fl.files.map((f,k)=>`<button class="btn sm${k===AU.alt?' pri':''}" data-alt="${k}">${esc(f.n)}</button>`).join('')}</span>`:'';
-  $('#aui').innerHTML=`<span class="aup">${esc(it.pos)}</span>${it.nr?`<span class="aunr">${esc(it.nr)}</span>`:''}<span class="aut2">${esc(it.title)}</span>${fl.fb?`<span class="aufb">${fl.kind==='on'?'Orgelnoten':'Choralnoten'} (keine ${AU.mode==='on'?'Orgel':'Choral'}noten hinterlegt)</span>`:''}${tabs}`;
+  $('#aui').innerHTML=`<span class="aup">${esc(it.pos)}</span>${it.nr?`<span class="aunr">${esc(it.nr)}</span>`:''}<span class="aut2">${esc(it.title)}</span>${fl.fb?`<span class="aufb">${fl.kind==='on'?'Orgelnoten':'Choralnoten'} (keine ${AU.mode==='on'?'Orgel':'Choral'}noten hinterlegt)</span>`:''}${fl.old?`<span class="aufb" style="background:#fff0d6;padding:2px 8px;border-radius:6px">⚠ nur alte Version vorhanden</span>`:''}${tabs}`;
   const nb=(b,o,lab)=>{b.disabled=!o;b.innerHTML=o?`<span class="aul1">${lab}</span><span class="aul2">${esc(auTitleOf(o))}</span>`:`<span class="aul1">${lab}</span><span class="aul2">–</span>`};
   nb($('#aup'),prev,'◀ Vorher');nb($('#aun'),next,'Nächstes ▶');
   document.querySelectorAll('#aum [data-m]').forEach(b=>b.classList.toggle('pri',b.dataset.m===AU.mode));
@@ -2946,7 +2960,7 @@ const driveId=u=>{const m=/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#
 const OFF_DAYS=28;
 function offlineWant(){
   const today=new Date().toISOString().slice(0,10),lim=new Date(Date.now()+OFF_DAYS*864e5).toISOString().slice(0,10),reg=REG(),pdf=new Map(),nt=new Map();
-  const addPdf=(lst,pos,nm)=>parseLinks(lnkStr(pos==null?parseLinks(lst).filter(altVis):linksFor(lst,pos))).forEach(x=>{const id=driveId(x.u);if(id&&!pdf.has(id))pdf.set(id,(x.l||nm))});
+  const addPdf=(lst,pos,nm)=>parseLinks(lnkStr(pos==null?(()=>{const c=parseLinks(lst).filter(altVis);return c.length||altOn()?c:parseLinks(lst).filter(x=>isAlt(x.u))})():linksOrOld(lst,pos).l)).forEach(x=>{const id=driveId(x.u);if(id&&!pdf.has(id))pdf.set(id,(x.l||nm))});
   const addNt=(c,nm)=>ntParse(c.nt).forEach(x=>{const id=ntMid(x.u);if(id&&!nt.has(id))nt.set(id,(x.l||nm))});
   EV.filter(e=>e.d>=today&&e.d<=lim).forEach(e=>{
     getTermin(e).rows.filter(r=>isChant(r)||r.k==='C').forEach(r=>{const c=lookupChant(r,reg);if(!c)return;

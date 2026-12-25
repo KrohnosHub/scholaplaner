@@ -36,7 +36,7 @@ const driveId=u=>{const m=/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#
 const OFF_DAYS=28;
 function offlineWant(){
   const today=new Date().toISOString().slice(0,10),lim=new Date(Date.now()+OFF_DAYS*864e5).toISOString().slice(0,10),reg=REG(),pdf=new Map(),nt=new Map();
-  const addPdf=(lst,pos,nm)=>parseLinks(lnkStr(pos==null?parseLinks(lst).filter(altVis):linksFor(lst,pos))).forEach(x=>{const id=driveId(x.u);if(id&&!pdf.has(id))pdf.set(id,(x.l||nm))});
+  const addPdf=(lst,pos,nm)=>parseLinks(lnkStr(pos==null?(()=>{const c=parseLinks(lst).filter(altVis);return c.length||altOn()?c:parseLinks(lst).filter(x=>isAlt(x.u))})():linksOrOld(lst,pos).l)).forEach(x=>{const id=driveId(x.u);if(id&&!pdf.has(id))pdf.set(id,(x.l||nm))});
   const addNt=(c,nm)=>ntParse(c.nt).forEach(x=>{const id=ntMid(x.u);if(id&&!nt.has(id))nt.set(id,(x.l||nm))});
   EV.filter(e=>e.d>=today&&e.d<=lim).forEach(e=>{
     getTermin(e).rows.filter(r=>isChant(r)||r.k==='C').forEach(r=>{const c=lookupChant(r,reg);if(!c)return;
