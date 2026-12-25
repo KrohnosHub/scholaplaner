@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-nYgAqHCfJ92ffnM9+pbDsYAwMKR2Nsuaym9sr3v3WF8=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-wuNn1XK0Clct17uokJpGZHYMa4eHuNXFe551cJ8r474=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 119 -->
+<!-- Build 120 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -326,7 +326,7 @@ body.sim{padding-bottom:64px}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 119</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 120</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -2771,7 +2771,7 @@ async function pvOpen(id,title,url){
   }catch(e){
     console.warn('pdf-viewer',e);
     if(document.getElementById('pv')===el){pvHide();try{if(history.state&&history.state.pv)history.back()}catch(x){}}
-    toast('PDF nicht im Planer anzeigbar ('+(e&&e.message||e)+') – öffne in Drive');fallback()}}
+    toast(/Drive-Fehler (403|404)/.test(e&&e.message||'')?'Kein Zugriff auf diese Datei – ist der Ordner «Liturgie» für dich freigegeben? ('+(e.message.slice(0,16))+')':'PDF nicht im Planer anzeigbar ('+(e&&e.message||e)+') – öffne in Drive');fallback()}}
 document.addEventListener('click',e=>{
   if(e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||LS.get('sp.pdfv',true)===false)return;
   const a=e.target.closest&&e.target.closest('a.l1,a.pmb');if(!a)return;
@@ -3041,6 +3041,30 @@ function bindOffline(){
 let _wl=null;
 async function playWake(on){try{if(on){if(navigator.wakeLock&&!_wl){_wl=await navigator.wakeLock.request('screen');_wl.addEventListener('release',()=>{_wl=null})}}else if(_wl){await _wl.release();_wl=null}}catch(e){}}
 
+/* Build 120: Hinweis «Neue Version verfügbar» für alle (auch Mitglieder). Vergleicht die laufende Build-Nummer mit version.txt auf dem Server (beim Start, beim Zurückkehren in die App, alle 10 Minuten) und reagiert, wenn der Service-Worker wechselt. Kein automatisches Neuladen (z. B. mitten im Auftritt). */
+let APP_BUILD=parseInt('120',10)||0;
+let _updShown=false,_updLast=0;
+function updBanner(){
+  if(_updShown||document.getElementById('updbar'))return;_updShown=true;
+  const el=document.createElement('div');el.id='updbar';el.setAttribute('role','status');
+  el.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:100000;background:#1f3a5f;color:#fff;border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 2px 12px rgba(0,0,0,.35);font-size:15px';
+  el.innerHTML='<span>Neue Version des Planers verfügbar.</span><span style="display:flex;gap:6px"><button class="btn sm pri" data-u="go">Jetzt neu laden</button><button class="btn sm" data-u="x" aria-label="Später">Später</button></span>';
+  el.onclick=e=>{const b=e.target.closest('[data-u]');if(!b)return;
+    if(b.dataset.u==='x'){el.remove();_updShown=false;_updLast=Date.now()+30*60*1000;return}
+    b.disabled=true;(async()=>{try{const r=await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(x){}location.reload()})()};
+  document.body.appendChild(el)}
+async function updCheck(force){
+  try{
+    if(!force&&Date.now()<_updLast+60*1000)return;_updLast=Date.now();
+    if((typeof navigator!=='undefined'&&navigator.onLine===false)||_updShown)return;
+    try{if(typeof navigator!=='undefined'&&'serviceWorker' in navigator){const r=await navigator.serviceWorker.getRegistration();if(r)r.update().catch(()=>{})}}catch(e){}
+    const t=(await (await fetch('version.txt',{cache:'no-store'})).text()).trim();
+    const v=parseInt(t,10);if(v&&APP_BUILD&&v>APP_BUILD)updBanner()
+  }catch(e){}}
+if(typeof navigator!=='undefined'&&'serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)updBanner()})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updCheck()});
+if(typeof window!=='undefined')window.addEventListener('online',()=>updCheck());
+setTimeout(()=>updCheck(true),4000);setInterval(()=>updCheck(),10*60*1000);
 /* --- Start --- */
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){S.tab=b.dataset.tab;render();scrollTo(0,0)}});
 // Start: Kirchenjahr, Monat und Termin nach dem heutigen Datum (nächster Sonntag/Fest). Läuft die App über einen Tageswechsel hinweg

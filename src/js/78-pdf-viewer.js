@@ -97,7 +97,7 @@ async function pvOpen(id,title,url){
   }catch(e){
     console.warn('pdf-viewer',e);
     if(document.getElementById('pv')===el){pvHide();try{if(history.state&&history.state.pv)history.back()}catch(x){}}
-    toast('PDF nicht im Planer anzeigbar ('+(e&&e.message||e)+') – öffne in Drive');fallback()}}
+    toast(/Drive-Fehler (403|404)/.test(e&&e.message||'')?'Kein Zugriff auf diese Datei – ist der Ordner «Liturgie» für dich freigegeben? ('+(e.message.slice(0,16))+')':'PDF nicht im Planer anzeigbar ('+(e&&e.message||e)+') – öffne in Drive');fallback()}}
 document.addEventListener('click',e=>{
   if(e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||LS.get('sp.pdfv',true)===false)return;
   const a=e.target.closest&&e.target.closest('a.l1,a.pmb');if(!a)return;

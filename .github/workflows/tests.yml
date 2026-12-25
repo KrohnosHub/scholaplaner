@@ -18,7 +18,7 @@ jobs:
       - name: index.html und sw.js aus src/ gebaut?
         run: |
           python3 build.py
-          git diff --exit-code index.html sw.js || { echo "::error::index.html/sw.js passen nicht zu src/ – python3 build.py ausführen und committen (nie index.html direkt bearbeiten)"; exit 1; }
+          git diff --exit-code index.html sw.js version.txt || { echo "::error::index.html/sw.js passen nicht zu src/ – python3 build.py ausführen und committen (nie index.html direkt bearbeiten)"; exit 1; }
       - name: gd-core-Quelle aus dem Notator holen (für den Gleichheits-Test)
         continue-on-error: true
         run: curl -fsSL https://raw.githubusercontent.com/KrohnosHub/notator/main/shared/gd-core.js -o "$RUNNER_TEMP/gd-core.js" && echo "GD_CORE_SRC=$RUNNER_TEMP/gd-core.js" >> "$GITHUB_ENV"

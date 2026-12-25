@@ -319,6 +319,16 @@ testSeq('Offline: in Drive gelöschte Datei (Papierkorb/404) wird entfernt und n
   ctx.setTimeout=st;
   assert.equal(r,'[3,false,false,true,false,"m","Datei in Drive gelöscht",false]');
 });
+testSeq('Update-Hinweis: neuere Build-Nummer auf dem Server zeigt Banner, gleiche nicht (Build 120)',async()=>{
+  const r=await run(ctx,`(async()=>{
+    const of=typeof fetch==='undefined'?undefined:fetch;let srv='999';
+    fetch=async()=>({text:async()=>srv});
+    _updShown=false;_updLast=0;APP_BUILD=5;
+    await updCheck(true);const a=_updShown;
+    srv='5';_updShown=false;_updLast=0;await updCheck(true);const b=_updShown;
+    fetch=of;return JSON.stringify([a,b])})()`);
+  assert.equal(r,'[true,false]');
+});
 testSeq('PDF-Ansicht: ersetzte Drive-Datei (gleiche ID) kommt neu, unveränderte und Offline-Kopie vom Gerät (Build 113)',async()=>{
   const st=ctx.setTimeout;ctx.setTimeout=setTimeout;
   const r=await run(ctx,`(async()=>{
