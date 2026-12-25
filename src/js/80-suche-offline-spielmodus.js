@@ -39,11 +39,17 @@ function offlineWant(){
   const addPdf=(lst,pos,nm)=>parseLinks(lnkStr(pos==null?parseLinks(lst).filter(altVis):linksFor(lst,pos))).forEach(x=>{const id=driveId(x.u);if(id&&!pdf.has(id))pdf.set(id,(x.l||nm))});
   const addNt=(c,nm)=>ntParse(c.nt).forEach(x=>{const id=ntMid(x.u);if(id&&!nt.has(id))nt.set(id,(x.l||nm))});
   EV.filter(e=>e.d>=today&&e.d<=lim).forEach(e=>{
-    getTermin(e).rows.filter(r=>isChant(r)).forEach(r=>{const c=lookupChant(r,reg);if(!c)return;
+    getTermin(e).rows.filter(r=>isChant(r)||r.k==='C').forEach(r=>{const c=lookupChant(r,reg);if(!c)return;
       [canOrgan()?c.on:'',c.cn].filter(Boolean).forEach(f=>addPdf(f,r.p,c.name));addNt(c,c.name)})});
   reg.filter(r=>!r.hide&&/^(Messe|Credo|Missa)\b/i.test(r.name)).forEach(c=>{[canOrgan()?c.on:'',c.cn].filter(Boolean).forEach(f=>addPdf(f,null,c.name));addNt(c,c.name)});
   return {pdf,nt}}
 let _offBusy=false;
+/* Build 116: fehlende Dateien sofort holen (Auftrittsmodus): bis zu 3 gleichzeitig, mit Fortschritt; Ergebnis {n,ok,fail} */
+async function offlineEnsure(ids,prog){
+  const todo=[];for(const id of new Set(ids)){const b=await idbGet('pdf:'+id).catch(()=>null);if(!(b&&b.size))todo.push(id)}
+  let ok=0,fail=0,i=0;
+  await Promise.all([0,1,2].map(async()=>{while(i<todo.length){const id=todo[i++];try{await pvNet(id);ok++}catch(e){fail++;console.warn('offlineEnsure',id,e)}if(prog)prog(ok+fail,todo.length)}}));
+  return {n:todo.length,ok,fail}}
 async function offlinePack(log,quiet){
   if(_offBusy)return null;_offBusy=true;
   try{

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-7hDo8rAHgM7qtWt+jZwuBd13KQKJ6L+FuB7iOQC/CoE=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-/X4kcA6SJIwDStmNwrr3yEUpO3U5KmJCz/ZQT3JCTsA=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 115 -->
+<!-- Build 116 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -326,7 +326,7 @@ body.sim{padding-bottom:64px}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 115</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 116</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -2687,8 +2687,18 @@ async function pvBytes(id){
     if(Date.now()-(pvChecked.get(id)||0)<PV_FRESH_MS||!GD.cached()||navigator.onLine===false||(typeof NET!=='undefined'&&!NET.ok))return await b.arrayBuffer();
     const n=await Promise.race([pvFresh(id).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),2000))]);
     return await (n||b).arrayBuffer()}
-  const r=await GD.fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{},false);
-  return await r.arrayBuffer()}
+  return await (await pvNet(id)).arrayBuffer()}
+/* Build 116: jede aus Drive geladene PDF bleibt als Offline-Kopie auf dem Gerät; gleichzeitige Anfragen teilen sich einen Abruf */
+const pvInflight=new Map();
+function pvNet(id){
+  if(pvInflight.has(id))return pvInflight.get(id);
+  const u='https://www.googleapis.com/drive/v3/files/'+id;
+  const p=(async()=>{
+    const mtp=GD.fetch(u+'?fields=modifiedTime',{},false).then(r=>r.json()).then(j=>j.modifiedTime||'').catch(()=>'');
+    const b=await (await GD.fetch(u+'?alt=media',{},false)).blob();
+    if(b.size){try{await idbSet('pdf:'+id,b);const h=new Set(LS.get('sp.off',[]));h.add(id);LS.set('sp.off',[...h]);const mt=await mtp;if(mt){const m=LS.get('sp.offmod',{});m[id]=mt;LS.set('sp.offmod',m)}}catch(e){}}
+    return b})();
+  pvInflight.set(id,p);const done=()=>pvInflight.delete(id);p.then(done,done);return p}
 const pvIsOpen=()=>!!document.getElementById('pv');
 function pvHide(){
   const el=document.getElementById('pv');if(el)el.remove();
@@ -2823,6 +2833,17 @@ function auShow(i,keepAlt,keepPos){
   if(fl.files.length)auRender(it,fl,keepPos);
   else{AU.gen++;AU.n=0;auDblBtn();$('#aub').classList.remove('dbl');$('#aub').innerHTML=`<div class="autp"><div class="autpp">${esc(it.pos)}</div>${it.nr?`<div class="autpn">${esc(it.nr)}</div>`:''}<div class="autpt">${esc(it.title)}</div>${it.hint?`<div class="autpo">${esc(it.hint)}</div>`:''}${it.org?`<div class="autpo">Orgel: ${esc(it.org)}</div>`:''}${it.chant?'<div class="autpm">Keine Noten hinterlegt</div>':''}</div>`}
   auPre(i+1);auPre(i-1)}
+/* Build 116: beim Start alle Noten dieses Auftritts (Orgel und Choral) auf das Gerät holen, soweit noch nicht vorhanden */
+async function auPrefetch(){
+  try{
+    if(!GD.cached()||(typeof NET!=='undefined'&&!NET.ok)||navigator.onLine===false)return;
+    const ids=[];AU.items.forEach(it=>[...it.cn,...it.on].forEach(f=>{const id=driveId(f.u);if(id&&!ids.includes(id))ids.push(id)}));
+    if(!ids.length)return;
+    const ev=AU.ev;let shown=false;
+    const r=await offlineEnsure(ids,(d,n)=>{if(!shown&&n>1){shown=true;toast('Noten werden offline gespeichert …')}});
+    if(!auIsOpen()||AU.ev!==ev)return;
+    if(r.n)toast(r.fail?`Offline gespeichert: ${r.ok} von ${r.n} Dateien (${r.fail} fehlgeschlagen)`:`Alle Noten dieses Auftritts sind offline verfügbar (${r.n} neu)`)
+  }catch(e){console.warn('auPrefetch',e)}}
 function auList(){
   const l=$('#aul');if(!l)return;
   if(!l.hidden){l.hidden=true;return}
@@ -2849,6 +2870,7 @@ function playOpen(key){
   try{history.pushState({au:1},'')}catch(e){}
   try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}
   playWake(true);
+  auPrefetch();
   el.onclick=e=>{
     const t=e.target;
     if(t.closest('#aux')){auClose();return}
@@ -2914,11 +2936,17 @@ function offlineWant(){
   const addPdf=(lst,pos,nm)=>parseLinks(lnkStr(pos==null?parseLinks(lst).filter(altVis):linksFor(lst,pos))).forEach(x=>{const id=driveId(x.u);if(id&&!pdf.has(id))pdf.set(id,(x.l||nm))});
   const addNt=(c,nm)=>ntParse(c.nt).forEach(x=>{const id=ntMid(x.u);if(id&&!nt.has(id))nt.set(id,(x.l||nm))});
   EV.filter(e=>e.d>=today&&e.d<=lim).forEach(e=>{
-    getTermin(e).rows.filter(r=>isChant(r)).forEach(r=>{const c=lookupChant(r,reg);if(!c)return;
+    getTermin(e).rows.filter(r=>isChant(r)||r.k==='C').forEach(r=>{const c=lookupChant(r,reg);if(!c)return;
       [canOrgan()?c.on:'',c.cn].filter(Boolean).forEach(f=>addPdf(f,r.p,c.name));addNt(c,c.name)})});
   reg.filter(r=>!r.hide&&/^(Messe|Credo|Missa)\b/i.test(r.name)).forEach(c=>{[canOrgan()?c.on:'',c.cn].filter(Boolean).forEach(f=>addPdf(f,null,c.name));addNt(c,c.name)});
   return {pdf,nt}}
 let _offBusy=false;
+/* Build 116: fehlende Dateien sofort holen (Auftrittsmodus): bis zu 3 gleichzeitig, mit Fortschritt; Ergebnis {n,ok,fail} */
+async function offlineEnsure(ids,prog){
+  const todo=[];for(const id of new Set(ids)){const b=await idbGet('pdf:'+id).catch(()=>null);if(!(b&&b.size))todo.push(id)}
+  let ok=0,fail=0,i=0;
+  await Promise.all([0,1,2].map(async()=>{while(i<todo.length){const id=todo[i++];try{await pvNet(id);ok++}catch(e){fail++;console.warn('offlineEnsure',id,e)}if(prog)prog(ok+fail,todo.length)}}));
+  return {n:todo.length,ok,fail}}
 async function offlinePack(log,quiet){
   if(_offBusy)return null;_offBusy=true;
   try{

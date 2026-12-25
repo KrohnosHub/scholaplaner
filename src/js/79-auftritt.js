@@ -73,6 +73,17 @@ function auShow(i,keepAlt,keepPos){
   if(fl.files.length)auRender(it,fl,keepPos);
   else{AU.gen++;AU.n=0;auDblBtn();$('#aub').classList.remove('dbl');$('#aub').innerHTML=`<div class="autp"><div class="autpp">${esc(it.pos)}</div>${it.nr?`<div class="autpn">${esc(it.nr)}</div>`:''}<div class="autpt">${esc(it.title)}</div>${it.hint?`<div class="autpo">${esc(it.hint)}</div>`:''}${it.org?`<div class="autpo">Orgel: ${esc(it.org)}</div>`:''}${it.chant?'<div class="autpm">Keine Noten hinterlegt</div>':''}</div>`}
   auPre(i+1);auPre(i-1)}
+/* Build 116: beim Start alle Noten dieses Auftritts (Orgel und Choral) auf das Gerät holen, soweit noch nicht vorhanden */
+async function auPrefetch(){
+  try{
+    if(!GD.cached()||(typeof NET!=='undefined'&&!NET.ok)||navigator.onLine===false)return;
+    const ids=[];AU.items.forEach(it=>[...it.cn,...it.on].forEach(f=>{const id=driveId(f.u);if(id&&!ids.includes(id))ids.push(id)}));
+    if(!ids.length)return;
+    const ev=AU.ev;let shown=false;
+    const r=await offlineEnsure(ids,(d,n)=>{if(!shown&&n>1){shown=true;toast('Noten werden offline gespeichert …')}});
+    if(!auIsOpen()||AU.ev!==ev)return;
+    if(r.n)toast(r.fail?`Offline gespeichert: ${r.ok} von ${r.n} Dateien (${r.fail} fehlgeschlagen)`:`Alle Noten dieses Auftritts sind offline verfügbar (${r.n} neu)`)
+  }catch(e){console.warn('auPrefetch',e)}}
 function auList(){
   const l=$('#aul');if(!l)return;
   if(!l.hidden){l.hidden=true;return}
@@ -99,6 +110,7 @@ function playOpen(key){
   try{history.pushState({au:1},'')}catch(e){}
   try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}
   playWake(true);
+  auPrefetch();
   el.onclick=e=>{
     const t=e.target;
     if(t.closest('#aux')){auClose();return}

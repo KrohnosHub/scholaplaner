@@ -6,6 +6,7 @@ const root=path.join(__dirname,'..');
 const files=fs.readdirSync(path.join(root,'src/js')).filter(f=>f.endsWith('.js')).sort();
 let ok=0,fail=0;
 const pend=[];const test=(n,f)=>{const okF=()=>{ok++;console.log('  ✓',n)},bad=e=>{fail++;console.log('  ✗',n,'\n    ',e&&e.message)};try{const r=f();if(r&&r.then)pend.push(r.then(okF,bad));else okF()}catch(e){bad(e)}};
+let seq=Promise.resolve();const testSeq=(n,f)=>{seq=seq.then(()=>new Promise(res=>{test(n,()=>{const p=f();p.then(res,res);return p})}));pend.push(seq)};
 
 /* Syntaxprüfung des gesamten Skripts */
 const all=files.map(f=>fs.readFileSync(path.join(root,'src/js',f),'utf8')).join('');
@@ -285,7 +286,17 @@ test('Auftritt: Doppelseite paart Hochformatseiten 1–2, 3–4; Querformatseite
     return JSON.stringify([auPairs([h,h,h],true),auPairs([h,q,h,h],true),auPairs([h,h],false),auPairs([h],true)])})()`);
   assert.equal(r,'[[[0,1],[2]],[[0],[1],[2,3]],[[0],[1]],[[0]]]');
 });
-test('PDF-Ansicht: ersetzte Drive-Datei (gleiche ID) kommt neu, unveränderte und Offline-Kopie vom Gerät (Build 113)',async()=>{
+testSeq('Offline: offlineEnsure holt nur fehlende Dateien, je Datei ein Abruf, und behält sie (Build 116)',async()=>{
+  const r=await run(ctx,`(async()=>{
+    const enc=t=>({size:t.length,arrayBuffer:async()=>t}),store={'pdf:a':enc('vorhanden')},o={g:idbGet,s:idbSet,f:GD.fetch},off=LS.get('sp.off',[]),mod=LS.get('sp.offmod',{});let media=[];
+    idbGet=async k=>store[k];idbSet=async(k,v)=>{store[k]=v};
+    GD.fetch=async u=>{if(/alt=media/.test(u))media.push(u.split('/files/')[1].split('?')[0]);return {json:async()=>({modifiedTime:'7'}),blob:async()=>enc('neu')}};
+    const res=await offlineEnsure(['a','b','c','b'],null);
+    const out=JSON.stringify([res.n,res.ok,res.fail,media.sort(),!!store['pdf:b'],!!store['pdf:c'],LS.get('sp.off',[]).includes('b')]);
+    idbGet=o.g;idbSet=o.s;GD.fetch=o.f;LS.set('sp.off',off);LS.set('sp.offmod',mod);return out})()`);
+  assert.equal(r,'[2,2,0,["b","c"],true,true,true]');
+});
+testSeq('PDF-Ansicht: ersetzte Drive-Datei (gleiche ID) kommt neu, unveränderte und Offline-Kopie vom Gerät (Build 113)',async()=>{
   const st=ctx.setTimeout;ctx.setTimeout=setTimeout;
   const r=await run(ctx,`(async()=>{
     const enc=t=>({size:t.length,arrayBuffer:async()=>t}),store={'pdf:x':enc('alt')},o={g:idbGet,s:idbSet,f:GD.fetch,c:GD.cached},mod=LS.get('sp.offmod',{});let log=[],netz='ok';
