@@ -1,3 +1,5 @@
+/* Build 117: Zeile im Ablauf nur nach Bestätigung löschen */
+function confirmDelRow(r){const n=[r&&r.p,r&&(r.t||r.n)].filter(Boolean).join(': ');return confirm('Zeile «'+(n||'leer')+'» löschen?')}
 /* --- Kirchenjahr --- */
 function viewKJ(){
   const arts=[...new Set(EV.map(e=>e.a))].sort();
@@ -155,7 +157,7 @@ function drawSheet(ev,t,full){
     const a=b.dataset.s,j=window._rsI;
     if(a==='close'){window._rsI=null;drawSheet(ev,t);drawRows(ev,t);return}
     if(a==='prev')window._rsI=j-1;else if(a==='next')window._rsI=j+1;
-    else if(a==='del'){t.rows.splice(j,1);C.commit();C.pv();window._rsI=t.rows.length?Math.min(j,t.rows.length-1):null}
+    else if(a==='del'){if(!confirmDelRow(t.rows[j]))return;t.rows.splice(j,1);C.commit();C.pv();window._rsI=t.rows.length?Math.min(j,t.rows.length-1):null}
     else if(a==='up'&&j>0){[t.rows[j-1],t.rows[j]]=[t.rows[j],t.rows[j-1]];window._rsI=j-1;C.commit();C.pv()}
     else if(a==='dn'&&j<t.rows.length-1){[t.rows[j+1],t.rows[j]]=[t.rows[j],t.rows[j+1]];window._rsI=j+1;C.commit();C.pv()}
     drawRows(ev,t);if(window._rsI!=null)drawSheet(ev,t,true)}}
@@ -309,7 +311,7 @@ function bindTermin(){
       touched();commit();drawRows(ev,t);pv();
       if(rvNow()==='list'){window._rsI=at;drawSheet(ev,t,true)}else{const f=document.querySelector('#edb tr[data-i="'+at+'"] .c-t input');if(f)f.focus()}};
     window._insAt=(anchor,at)=>insMenu(anchor,[['Zeile',()=>insertRow(at,'L')],['Schola-Gesang',()=>insertRow(at,'G')],['Chor-Gesang',()=>insertRow(at,'C')]]);
-    window._rowMenu=(anchor,i)=>insMenu(anchor,[['＋ Zeile darüber',()=>insertRow(i,'L')],['＋ Zeile darunter',()=>insertRow(i+1,'L')],['＋ Schola-Gesang darüber',()=>insertRow(i,'G')],['＋ Schola-Gesang darunter',()=>insertRow(i+1,'G')],['＋ Chor-Gesang darüber',()=>insertRow(i,'C')],['＋ Chor-Gesang darunter',()=>insertRow(i+1,'C')],['Duplizieren',()=>insertRow(i+1,t.rows[i].k,t.rows[i])],['Löschen',()=>{t.rows.splice(i,1);touched();commit();drawRows(ev,t);pv()}]]);
+    window._rowMenu=(anchor,i)=>insMenu(anchor,[['＋ Zeile darüber',()=>insertRow(i,'L')],['＋ Zeile darunter',()=>insertRow(i+1,'L')],['＋ Schola-Gesang darüber',()=>insertRow(i,'G')],['＋ Schola-Gesang darunter',()=>insertRow(i+1,'G')],['＋ Chor-Gesang darüber',()=>insertRow(i,'C')],['＋ Chor-Gesang darunter',()=>insertRow(i+1,'C')],['Duplizieren',()=>insertRow(i+1,t.rows[i].k,t.rows[i])],['Löschen',()=>{if(!confirmDelRow(t.rows[i]))return;t.rows.splice(i,1);touched();commit();drawRows(ev,t);pv()}]]);
     if($('#addrow'))$('#addrow').onclick=()=>{t.rows.push({p:'',b:'SR',n:'',v:'',t:'',k:'L',o:''});if(t.status==='offen'||t.status==='Vorschlag')t.status='Entwurf';commit();drawRows(ev,t);pv();if(rvNow()==='list'){window._rsI=t.rows.length-1;drawSheet(ev,t,true)}};
     if($('#addg'))$('#addg').onclick=()=>{t.rows.push({p:'Communio',b:'',n:'',v:'',t:'',k:'G',o:''});if(t.status==='offen'||t.status==='Vorschlag')t.status='Entwurf';commit();drawRows(ev,t);pv();if(rvNow()==='list'){window._rsI=t.rows.length-1;drawSheet(ev,t,true)}};
     $('#edb').oninput=e=>{const tr=e.target.closest('tr');if(!tr||!e.target.dataset.f)return;const r=t.rows[+tr.dataset.i];r[e.target.dataset.f]=e.target.value;if(t.status==='offen'||t.status==='Vorschlag')t.status='Entwurf';commit();pv()};
@@ -326,7 +328,7 @@ function bindTermin(){
           else if(c.length&&!c.some(z=>sameT(z,r.t))){const x=(CAT.G||new Map()).get(r.t);r.n=x&&x.n?x.n:'';r.v='';if(r.n)r.b='SR';toast(r.n?'Nr. auf SR '+r.n+' angepasst (passend zum Titel)':'Nr. entfernt – passte nicht zum Titel')}}commit();drawRows(ev,t);pv()}};
     $('#edb').onclick=e=>{const mb=e.target.closest('[data-rm]');if(mb&&window._rowMenu){window._rowMenu(mb,+mb.dataset.rm);return}const ib=e.target.closest('[data-ins]');if(ib){const dt=ib.closest('details');if(dt)dt.open=false;window._insAt(ib,+ib.dataset.ins);return}const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.closest('tr').dataset.i;
       if(b.dataset.a==='sho'||b.dataset.a==='shh'||b.dataset.a==='shnr'){const tr=b.closest('tr');tr.querySelectorAll(b.dataset.a==='sho'?'.c-o':b.dataset.a==='shh'?'.c-h':'.c-book,.c-nr,.c-v').forEach(x=>x.classList.remove('mhid'));b.closest('details').open=false;const f=tr.querySelector(b.dataset.a==='sho'?'.c-o input':b.dataset.a==='shh'?'.c-h input':'.c-nr input');if(f)f.focus();return}
-      if(b.dataset.a==='del')t.rows.splice(i,1);
+      if(b.dataset.a==='del'){if(!confirmDelRow(t.rows[i]))return;t.rows.splice(i,1)}
       if(b.dataset.a==='up'&&i>0)[t.rows[i-1],t.rows[i]]=[t.rows[i],t.rows[i-1]];
       if(b.dataset.a==='dn'&&i<t.rows.length-1)[t.rows[i+1],t.rows[i]]=[t.rows[i],t.rows[i+1]];
       commit();drawRows(ev,t);pv()};
