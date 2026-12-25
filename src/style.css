@@ -241,7 +241,13 @@ tr.fr input.dd{padding-right:20px;cursor:pointer;background-image:linear-gradien
 #pv .btn{padding:12px 16px;font-size:20px;min-width:48px;min-height:48px}
 #pv .pvx{background:#2b3a67;color:#fff;border-color:#2b3a67;font-weight:700}
 #pv .pvb{flex:1;overflow:auto;padding:8px;text-align:center;touch-action:pan-x pan-y pinch-zoom}
-#pv .pvb canvas{display:block;margin:0 auto 10px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.35)}
+#pv .aur{display:flex;justify-content:safe center;gap:10px;margin:0 auto 10px}
+#pv .pvb.dbl{scroll-snap-type:y proximity}
+#pv .pvb.dbl .aur{scroll-snap-align:start;scroll-margin-top:8px}
+#pv .audi{display:inline-flex;gap:3px;vertical-align:middle}
+#pv .audi i{width:11px;height:16px;border:2px solid currentColor;border-radius:2px}
+#pv .btn[hidden]{display:none}
+#pv .pvb canvas{display:block;flex:none;margin:0;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.35)}
 #pv .pvmsg{font-size:18px;color:#333;margin-top:30px}
 
 /* Mitglieder-Vorschau (Build 98) */
