@@ -53,18 +53,20 @@ async function offlineEnsure(ids,prog){
 async function offlinePack(log,quiet){
   if(_offBusy)return null;_offBusy=true;
   try{
-  const t00=Date.now(),w=offlineWant(),ids=w.pdf;let ok=0,skip=0,fail=0,bytes=0,i=0;
+  const t00=Date.now(),w=offlineWant(),ids=w.pdf;let ok=0,skip=0,fail=0,bytes=0,i=0,del=0;
   /* Liste der Notator-Dateien für Notator (gleiche Origin, gleicher localStorage) */
   LS.set('sp.needNt',[...w.nt].map(([id,t])=>({id,t})));
   const have=new Set(LS.get('sp.off',[])),mods=LS.get('sp.offmod',{});
   for(const [id,nm] of ids){i++;log(`Lade ${i}/${ids.size}: ${nm} …`);
     try{
       /* Build 105: geänderte Dateien neu laden (früher blieb eine ersetzte PDF-Datei mit gleicher ID für immer in der alten Fassung) */
-      let mt='';try{mt=(await (await GD.fetch('https://www.googleapis.com/drive/v3/files/'+id+'?fields=modifiedTime',{},false)).json()).modifiedTime||''}catch(e){}
+      let mt='',gone=false;try{const j=await (await GD.fetch('https://www.googleapis.com/drive/v3/files/'+id+'?fields=modifiedTime,trashed',{},false)).json();mt=j.modifiedTime||'';gone=!!j.trashed}catch(e){if(isGoneErr(e))gone=true}
+      /* Build 118: in Drive gelöscht → Kopie entfernen */
+      if(gone){if(have.has(id)||await idbGet('pdf:'+id))del++;await offDrop(id);have.delete(id);delete mods[id];continue}
       if(have.has(id)&&await idbGet('pdf:'+id)&&(!mt||mods[id]===mt)){skip++;continue}
       const r=await GD.fetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',{},false);const b=await r.blob();
       await idbSet('pdf:'+id,b);have.add(id);if(mt)mods[id]=mt;bytes+=b.size;ok++}catch(e){fail++;console.warn('offline',id,e)}}
-  let del=0;if(ids.size)for(const id of [...have]){if(!ids.has(id)){await idbSet('pdf:'+id,null);have.delete(id);del++}}
+  if(ids.size)for(const id of [...have]){if(!ids.has(id)){await idbSet('pdf:'+id,null);have.delete(id);delete mods[id];del++}}
   let mb=0;for(const id of have){const b=await idbGet('pdf:'+id);if(b&&b.size)mb+=b.size}
   LS.set('sp.off',[...have]);LS.set('sp.offmod',mods);LS.set('sp.offms',Date.now());LS.set('sp.offchk',t00);LS.set('sp.offmb',+(mb/1048576).toFixed(1));
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
@@ -75,6 +77,11 @@ let _offNew=0;
 async function offlineNews(){
   if(_offBusy||Date.now()-_offNew<5*60*1000)return 0;_offNew=Date.now();
   const have=new Set(LS.get('sp.off',[])),since=LS.get('sp.offchk',0)||LS.get('sp.offms',0);if(!have.size||!since)return 0;
+  /* Build 118: in den Papierkorb verschobene Dateien (ändert die Änderungszeit nicht) → Kopie entfernen */
+  try{const tq=encodeURIComponent("mimeType = 'application/pdf' and trashed = true");let pt='';
+    for(let k=0;k<5;k++){const jj=await (await GD.fetch('https://www.googleapis.com/drive/v3/files?q='+tq+'&pageSize=1000&fields=nextPageToken,files(id)'+(pt?'&pageToken='+pt:''),{},false)).json();
+      for(const f of jj.files||[])if(have.has(f.id)){await offDrop(f.id);have.delete(f.id)}
+      pt=jj.nextPageToken;if(!pt)break}}catch(e){console.warn('offlineNews trash',e)}
   const t0=Date.now(),q=encodeURIComponent("mimeType = 'application/pdf' and trashed = false and modifiedTime > '"+new Date(since-10*60*1000).toISOString()+"'");
   const j=await (await GD.fetch('https://www.googleapis.com/drive/v3/files?q='+q+'&pageSize=200&fields=files(id,modifiedTime)',{},false)).json();
   let n=0,bad=0;for(const f of j.files||[])if(have.has(f.id)&&LS.get('sp.offmod',{})[f.id]!==f.modifiedTime){try{if(await pvFresh(f.id))n++}catch(e){bad++}}

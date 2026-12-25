@@ -69,11 +69,13 @@ async function obSet(email,lv,role,mail){
   return sent}
 const OB_URL=()=>location.origin+location.pathname;
 /* Ausführliche Einladung für den Mailentwurf (mailto = reiner Text; Mailprogramme machen die Adresse beim Senden meist klickbar) */
-const OB_MAIL_LANG=em=>`Du bist zum Schola-Planer St. Pelagiberg eingeladen – dort findest du die Übersicht aller Feste im Kirchenjahr mit den Liederplänen sowie Gesängen für die Schola inklusive Noten.
+const OB_MAIL_LANG=em=>`Schola-Planer St. Pelagiberg – hier geht's direkt zum Planer:
+${OB_URL()}
+
+Du bist eingeladen – dort findest du die Übersicht aller Feste im Kirchenjahr mit den Liederplänen sowie Gesängen für die Schola inklusive Noten.
 
 So kommst du rein:
-1. Planer öffnen (Adresse bitte antippen bzw. in den Browser kopieren):
-${OB_URL()}
+1. Planer öffnen (Adresse oben bitte antippen bzw. in den Browser kopieren).
 2. «Mit Google anmelden» – bitte mit ${em||'dieser E-Mail-Adresse'}. Beim ersten Mal erscheint eine Warnmeldung «Google hat diese App nicht überprüft» - dies bestätigen über «Erweitert» → «Weiter».
 3. Tipp: Seite als App ablegen – Android/Chrome: Menü ⋮ → «Zum Startbildschirm hinzufügen»; iPhone/Safari: Teilen → «Zum Home-Bildschirm».
 
@@ -86,7 +88,7 @@ Wo finde ich was?
 
 Noten öffnen sich direkt in der App im Vollbild; oben rechts schliesst «✕ Schliessen».
 Wenn etwas nicht klappt, melde dich einfach bei mir.`;
-const OB_MAIL=()=>'Du bist zum Schola-Planer St. Pelagiberg eingeladen.\nPlaner öffnen: '+location.origin+location.pathname+'\nBitte mit diesem Google-Konto anmelden. Beim ersten Mal erscheint eine Warnmeldung «Google hat diese App nicht überprüft» - dies bestätigen über «Erweitert» → «Weiter».';
+const OB_MAIL=()=>'Schola-Planer St. Pelagiberg: '+location.origin+location.pathname+'\n\nDu bist zum Schola-Planer eingeladen.\nBitte mit diesem Google-Konto anmelden. Beim ersten Mal erscheint eine Warnmeldung «Google hat diese App nicht überprüft» - dies bestätigen über «Erweitert» → «Weiter».';
 /* Anleitung zum Onboarding (Build 86) */
 function onboardHelp(){
   return `<details class="card" id="obhelp"><summary><b>Anleitung: Mitgliedern Zugriff geben</b></summary>

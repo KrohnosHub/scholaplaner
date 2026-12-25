@@ -296,6 +296,21 @@ testSeq('Offline: offlineEnsure holt nur fehlende Dateien, je Datei ein Abruf, u
     idbGet=o.g;idbSet=o.s;GD.fetch=o.f;LS.set('sp.off',off);LS.set('sp.offmod',mod);return out})()`);
   assert.equal(r,'[2,2,0,["b","c"],true,true,true]');
 });
+testSeq('Offline: in Drive gelöschte Datei (Papierkorb/404) wird entfernt und nicht mehr angezeigt; Messen bleiben, Rest ausserhalb weicht (Build 118)',async()=>{
+  const st=ctx.setTimeout;ctx.setTimeout=setTimeout;
+  const r=await run(ctx,`(async()=>{
+    const enc=t=>({size:t.length,arrayBuffer:async()=>t}),store={'pdf:t':enc('x'),'pdf:g':enc('x'),'pdf:m':enc('x'),'pdf:o':enc('x')},o={g:idbGet,s:idbSet,f:GD.fetch,c:GD.cached,w:offlineWant},off=LS.get('sp.off',[]),mod=LS.get('sp.offmod',{});
+    idbGet=async k=>store[k];idbSet=async(k,v)=>{store[k]=v};GD.cached=()=>'t';LS.set('sp.off',['t','g','m','o']);LS.set('sp.offmod',{t:'1',g:'1',m:'1',o:'1'});
+    GD.fetch=async u=>{const id=u.split('/files/')[1].split('?')[0];if(id==='g')throw new Error('Drive-Fehler 404: x');return {json:async()=>({modifiedTime:'1',trashed:id==='t'}),blob:async()=>enc('x')}};
+    offlineWant=()=>({pdf:new Map([['t','T'],['g','G'],['m','Messe']]),nt:new Map()});
+    const res=await offlinePack(()=>{},true);
+    const out=[res.del,!!store['pdf:t'],!!store['pdf:g'],!!store['pdf:m'],!!store['pdf:o'],LS.get('sp.off',[]).join()];
+    store['pdf:t']=enc('x');LS.set('sp.off',['t']);pvChecked.clear();let err='';try{await pvBytes('t')}catch(e){err=e.message}
+    out.push(err,!!store['pdf:t']);
+    idbGet=o.g;idbSet=o.s;GD.fetch=o.f;GD.cached=o.c;offlineWant=o.w;LS.set('sp.off',off);LS.set('sp.offmod',mod);return JSON.stringify(out)})()`);
+  ctx.setTimeout=st;
+  assert.equal(r,'[3,false,false,true,false,"m","Datei in Drive gelöscht",false]');
+});
 testSeq('PDF-Ansicht: ersetzte Drive-Datei (gleiche ID) kommt neu, unveränderte und Offline-Kopie vom Gerät (Build 113)',async()=>{
   const st=ctx.setTimeout;ctx.setTimeout=setTimeout;
   const r=await run(ctx,`(async()=>{

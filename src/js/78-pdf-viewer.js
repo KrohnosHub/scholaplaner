@@ -13,9 +13,17 @@ function pvLib(){
 /* Build 113: Die Kopie auf dem Gerät gilt nur, solange die Datei in Drive nicht neuer ist (Notator ersetzt PDFs unter gleicher ID).
    Ohne Netz, ohne Anmeldung oder bei langsamer Verbindung (> 2 s) sofort die Kopie – der Abgleich läuft dann im Hintergrund fertig. */
 const pvChecked=new Map(),PV_FRESH_MS=60000;
+/* Build 118: in Drive gelöschte (Papierkorb) oder nicht mehr auffindbare (404) Dateien: Offline-Kopie entfernen, nicht mehr anzeigen */
+const isGoneErr=e=>!!e&&(!!e.gone||/Drive-Fehler 404/.test(e.message||''));
+function goneErr(){const e=new Error('Datei in Drive gelöscht');e.gone=true;return e}
+async function offDrop(id){
+  try{await idbSet('pdf:'+id,null)}catch(e){}
+  LS.set('sp.off',LS.get('sp.off',[]).filter(x=>x!==id));const m=LS.get('sp.offmod',{});delete m[id];LS.set('sp.offmod',m);pvChecked.delete(id)}
 async function pvFresh(id){
   const u='https://www.googleapis.com/drive/v3/files/'+id;
-  const mt=(await (await GD.fetch(u+'?fields=modifiedTime',{},false)).json()).modifiedTime||'';
+  let j;try{j=await (await GD.fetch(u+'?fields=modifiedTime,trashed',{},false)).json()}catch(e){if(isGoneErr(e)){await offDrop(id);throw goneErr()}throw e}
+  if(j.trashed){await offDrop(id);throw goneErr()}
+  const mt=j.modifiedTime||'';
   if(!mt)return null;
   if((LS.get('sp.offmod',{}))[id]===mt){pvChecked.set(id,Date.now());return null}
   const b=await (await GD.fetch(u+'?alt=media',{},false)).blob();if(!b.size)return null;
@@ -25,7 +33,7 @@ async function pvBytes(id){
   const b=await idbGet('pdf:'+id);
   if(b&&b.size){
     if(Date.now()-(pvChecked.get(id)||0)<PV_FRESH_MS||!GD.cached()||navigator.onLine===false||(typeof NET!=='undefined'&&!NET.ok))return await b.arrayBuffer();
-    const n=await Promise.race([pvFresh(id).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),2000))]);
+    const n=await Promise.race([pvFresh(id).catch(e=>{if(e&&e.gone)throw e;return null}),new Promise(r=>setTimeout(()=>r(null),2000))]);
     return await (n||b).arrayBuffer()}
   return await (await pvNet(id)).arrayBuffer()}
 /* Build 116: jede aus Drive geladene PDF bleibt als Offline-Kopie auf dem Gerät; gleichzeitige Anfragen teilen sich einen Abruf */
@@ -34,9 +42,10 @@ function pvNet(id){
   if(pvInflight.has(id))return pvInflight.get(id);
   const u='https://www.googleapis.com/drive/v3/files/'+id;
   const p=(async()=>{
-    const mtp=GD.fetch(u+'?fields=modifiedTime',{},false).then(r=>r.json()).then(j=>j.modifiedTime||'').catch(()=>'');
+    const mtp=GD.fetch(u+'?fields=modifiedTime,trashed',{},false).then(r=>r.json()).catch(()=>({}));
     const b=await (await GD.fetch(u+'?alt=media',{},false)).blob();
-    if(b.size){try{await idbSet('pdf:'+id,b);const h=new Set(LS.get('sp.off',[]));h.add(id);LS.set('sp.off',[...h]);const mt=await mtp;if(mt){const m=LS.get('sp.offmod',{});m[id]=mt;LS.set('sp.offmod',m)}}catch(e){}}
+    const meta=await mtp;if(meta.trashed)throw goneErr();
+    if(b.size){try{await idbSet('pdf:'+id,b);const h=new Set(LS.get('sp.off',[]));h.add(id);LS.set('sp.off',[...h]);const mt=meta.modifiedTime||'';if(mt){const m=LS.get('sp.offmod',{});m[id]=mt;LS.set('sp.offmod',m)}}catch(e){}}
     return b})();
   pvInflight.set(id,p);const done=()=>pvInflight.delete(id);p.then(done,done);return p}
 const pvIsOpen=()=>!!document.getElementById('pv');
