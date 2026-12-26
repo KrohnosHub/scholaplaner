@@ -186,4 +186,6 @@ function bindOnboard(){
     const em=s.dataset.em,k=s.dataset.ob,r=s.value;
     if(!confirm((r?'Zugriff auf «'+{lit:'Liturgie',pl:'Planer',nt:'Notator'}[k]+'» für '+em+' ändern auf: '+OB_ROLE[r]:'Zugriff auf «'+{lit:'Liturgie',pl:'Planer',nt:'Notator'}[k]+'» für '+em+' entfernen')+'?')){await reload();return}
     try{await obSet(em,k,r);say('Gespeichert.');await reload()}catch(err){say('Fehler: '+(err&&err.message||err));await reload()}};
+  /* Build 122: Mitglieder beim Öffnen der Ansicht automatisch laden (bisher nur per Knopf «Zugriffe laden»); eine schon geladene Liste erscheint sofort und wird im Hintergrund aufgefrischt */
+  if(GD.cached()){if(OB.rows&&OB.rows.length){obRender();reload()}else start()}
 }
