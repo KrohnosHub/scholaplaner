@@ -132,6 +132,8 @@ test('Verwaltung: alle Unterseiten lassen sich aufbauen, Mitglieder sehen nur Hi
     assert.ok(typeof h==='string'&&h.includes('data-vs'),sub)}
   assert.ok(run(ctx,"S.vs='daten';viewVerw()").includes('Stand'));
   assert.ok(run(ctx,"S.vs='mitgl';viewVerw()").includes('Onboarding'));
+  {const h=run(ctx,"S.vs='mitgl';viewVerw()");assert.ok(h.includes('notator-ki-proxy/production/settings')&&h.includes('TESTER')&&h.includes('auth/audience')&&!h.includes('${'),'Anleitung KI-Zugang');
+   assert.equal(run(ctx,"(()=>{const r=OB.rows,m=OB.meta;OB.rows=[{email:'A@x.ch'},{email:'b@x.ch'},{email:'c@x.ch'}];OB.meta={'a@x.ch':{ki:true},'c@x.ch':{ki:true},'weg@x.ch':{ki:true}};const l=obKiListe();OB.rows=r;OB.meta=m;return l})()"),'a@x.ch, c@x.ch')}
   run(ctx,"READONLY=true;S.vs='arch'");
   const r=run(ctx,"viewVerw()");
   assert.ok(!r.includes('data-vs')&&r.includes('So funktioniert es'));

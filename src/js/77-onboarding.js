@@ -89,39 +89,52 @@ Wo finde ich was?
 Noten öffnen sich direkt in der App im Vollbild; oben rechts schliesst «✕ Schliessen».
 Wenn etwas nicht klappt, melde dich einfach bei mir.`;
 const OB_MAIL=()=>'Schola-Planer St. Pelagiberg: '+location.origin+location.pathname+'\n\nDu bist zum Schola-Planer eingeladen.\nBitte mit diesem Google-Konto anmelden. Beim ersten Mal erscheint eine Warnmeldung «Google hat diese App nicht überprüft» - dies bestätigen über «Erweitert» → «Weiter».';
+/* KI-Zugang (Build 127): Wer in Notator Blätter lesen darf, steht als Secret TESTER beim Cloudflare Worker «notator-ki-proxy». Cloudflare zeigt den Wert nicht mehr an, deshalb merkt sich
+   das Häkchen «KI» (m.ki in der privaten Mitgliederdatei) die Personen; die fertige Liste wird von hier kopiert. Eintragen muss Matthias selbst – der Planer hat keinen Zugang zu Cloudflare. */
+const OB_CF='https://dash.cloudflare.com/?to=/:account/workers/services/view/notator-ki-proxy/production/settings',OB_GC='https://console.cloud.google.com/auth/audience?project=689606502893';
+const obKiListe=()=>(OB.rows||[]).map(u=>u.email.toLowerCase()).filter(em=>obMeta(em).ki).join(', ');
 /* Anleitung zum Onboarding (Build 86) */
 function onboardHelp(){
   return `<details class="card" id="obhelp"><summary><b>Anleitung: Mitgliedern Zugriff geben</b></summary>
   <div class="small" style="margin-top:8px;line-height:1.5">
-   <p style="margin:6px 0 2px"><b>Einmalig (Google Cloud Console)</b></p>
+   <p style="margin:6px 0 2px"><b>Schritt 1: Google-Konto zulassen (jedes Mitglied)</b></p>
    <ol style="margin:0 0 8px 18px;padding:0">
-    <li>Google-Cloud-Projekt der App öffnen → «OAuth-Zustimmungsbildschirm» → «Testnutzer».</li>
-    <li>Die Google-E-Mail jedes Mitglieds eintragen (höchstens 100). Ohne Eintrag ist die Anmeldung im Planer nicht möglich. Google schickt dabei keine Mail.</li>
-    <li>Beim ersten Login erscheint «Google hat diese App nicht überprüft»: «Erweitert» → «Weiter».</li></ol>
-   <p style="margin:6px 0 2px"><b>Pro Mitglied (Karte «Onboarding» oben)</b></p>
+    <li><a href="${OB_GC}" target="_blank" rel="noopener">Google Cloud Console: Zielgruppe / Testnutzer ↗</a> öffnen → «Add users» / «Nutzer hinzufügen».</li>
+    <li>Die Google-E-Mail des Mitglieds eintragen und speichern (höchstens 100 Personen). Ohne Eintrag ist die Anmeldung in Planer und Notator nicht möglich. Google schickt dabei keine Mail.</li></ol>
+   <p style="margin:6px 0 2px"><b>Schritt 2: Zugriff vergeben (jedes Mitglied, Karte «Onboarding» oben)</b></p>
    <ol style="margin:0 0 8px 18px;padding:0">
     <li>Die Mitgliederliste lädt von selbst. Unter «Person hinzufügen» Name und Google-E-Mail eintragen; bei Organisten «Organist» ankreuzen (sieht Organistennoten).</li>
-    <li>Rechte wählen: <b>Liturgie</b> (Noten/PDFs) meist «Lesen»; <b>Planer</b> (Termine, Register) «Lesen», «Bearbeiten» nur für Mitverwalter; <b>Notator</b> nur, wenn Notator-Dateien sichtbar sein sollen.</li>
+    <li>Rechte wählen: <b>Liturgie</b> (Noten/PDFs) meist «Lesen»; <b>Planer</b> (Termine, Register) «Lesen», «Bearbeiten» nur für Mitverwalter; <b>Notator</b> nur, wenn Notator-Dateien sichtbar sein sollen – dann «Lesen», damit deine Stücke geschützt bleiben.</li>
     <li>Häkchen «Einladung per E-Mail senden» setzen (Google verschickt die Freigabemail mit Planer-Link, eine je Person).</li>
-    <li>«Hinzufügen». Das Mitglied meldet sich mit dem Google-Konto an und sieht den Planer als «Nur Lesen».</li></ol>
+    <li>«Hinzufügen».</li></ol>
+   <p style="margin:6px 0 2px"><b>Schritt 3: KI-Zugang (nur wer in Notator Blätter lesen soll)</b></p>
+   <ol style="margin:0 0 8px 18px;padding:0">
+    <li>In der Tabelle oben bei der Person «KI» ankreuzen, dann «KI-Liste kopieren». Beim ersten Mal auch alle ankreuzen, die bei Cloudflare schon eingetragen sind.</li>
+    <li><a href="${OB_CF}" target="_blank" rel="noopener">Cloudflare: Worker «notator-ki-proxy» → Settings ↗</a> öffnen (ganz oben «Runtime variables and secrets»).</li>
+    <li>In der Zeile <b>TESTER</b> auf den Stift ✎ klicken → «Rotate» → die kopierte Liste einfügen → «Deploy». ADMIN und ANTHROPIC_API_KEY nicht anfassen.</li>
+    <li>Der neue Wert <b>ersetzt</b> die ganze Liste, und Cloudflare zeigt den alten nicht mehr an. Personen, die nicht in der Tabelle stehen, von Hand anfügen (mit Komma getrennt).</li></ol>
+   <p style="margin:6px 0 2px"><b>Schritt 4: Das Mitglied meldet sich an</b></p>
+   <ul style="margin:0 0 8px 18px;padding:0">
+    <li>Mit genau diesem Google-Konto. Beim ersten Login erscheint «Google hat diese App nicht überprüft»: «Erweitert» → «Weiter». Der Planer öffnet sich als «Nur Lesen».</li>
+    <li>KI-Zugang: in Notator «PDF lesen» → «Mit Google anmelden». Kein eigener API-Key nötig; Grenze CHF 20 je Person und Monat, CHF 40 für alle zusammen.</li></ul>
    <p style="margin:6px 0 2px"><b>Zu beachten</b></p>
    <ul style="margin:0 0 4px 18px;padding:0">
     <li>Die Mail geht nur, wenn eine Freigabe neu angelegt wird, nicht bei blossen Änderungen der Rechte.</li>
     <li>Wer Lesezugriff auf einen Ordner hat, kann die Dateien in Drive trotzdem öffnen: «ausblenden» ist kein Schutz.</li>
     <li>Die App fordert vollen Drive-Zugriff an (auch auf das eigene Drive der Mitglieder).</li>
-    <li>Entfernen: ✕ in der Tabelle nimmt alle Freigaben der Person weg. In der Cloud Console den Testnutzer separat löschen.</li></ul>
+    <li>Entfernen: ✕ in der Tabelle nimmt alle Freigaben der Person weg. Separat löschen: den Testnutzer in der <a href="${OB_GC}" target="_blank" rel="noopener">Google Cloud Console ↗</a> und, bei KI-Zugang, die Adresse in TESTER bei <a href="${OB_CF}" target="_blank" rel="noopener">Cloudflare ↗</a> (Liste neu kopieren und einfügen).</li></ul>
   </div></details>`}
 function onboardCard(){
   if(READONLY)return '';
   return `<div class="card" id="obcard"><h2>Onboarding (Zugriff vergeben)</h2>
    <p class="small">Gibt Personen mit Google-Konto Zugriff auf deine Drive-Ordner: <b>Liturgie</b> (Noten/PDFs, inkl. Unterordner), <b>Planer</b> (Plandaten) und optional <b>Notator</b> (Notator-Ordner). Die Freigaben werden direkt in Google Drive gesetzt und lassen sich dort auch einsehen.</p>
-   <p class="small" style="margin:6px 0">Google Cloud Console (Testnutzer abgleichen): <a href="https://console.cloud.google.com/auth/audience?project=689606502893" target="_blank" rel="noopener">Zielgruppe / Testnutzer ↗</a> · <a href="https://console.cloud.google.com/apis/credentials/consent?project=689606502893" target="_blank" rel="noopener">Zustimmungsbildschirm (alte Ansicht) ↗</a></p>
+   <p class="small" style="margin:6px 0">Google Cloud Console (Testnutzer abgleichen): <a href="${OB_GC}" target="_blank" rel="noopener">Zielgruppe / Testnutzer ↗</a> · <a href="https://console.cloud.google.com/apis/credentials/consent?project=689606502893" target="_blank" rel="noopener">Zustimmungsbildschirm (alte Ansicht) ↗</a><br>KI-Zugang für Notator (Secret TESTER): <a href="${OB_CF}" target="_blank" rel="noopener">Cloudflare «notator-ki-proxy» ↗</a><br>Alle Schritte für neue Mitglieder: Anleitung unten.</p>
    <div id="obbody"><button class="btn" id="obload">Zugriffe laden</button></div></div>`}
 function obRender(){
   const b=$('#obbody');if(!b)return;
   const sel=(lv,u)=>{const c=u[lv];const v=c?c.role:'';const dis=c&&c.inh?' title="Geerbt von einem übergeordneten Ordner: erhöhen ist möglich, senken nur dort"':'';
     return `<select data-ob="${lv}" data-em="${esc(u.email)}"${dis}><option value="">–</option>${Object.keys(OB_ROLE).map(r=>`<option value="${r}"${v===r?' selected':''}>${OB_ROLE[r]}</option>`).join('')}</select>`};
-  const rows=(OB.rows||[]).map(u=>{const m=obMeta(u.email);return `<tr><td style="min-width:190px"><div style="display:flex;gap:4px"><input type="text" data-obm="first" data-em="${esc(u.email)}" value="${esc(m.first||'')}" placeholder="Vorname" style="width:50%;min-width:0"><input type="text" data-obm="last" data-em="${esc(u.email)}" value="${esc(m.last||'')}" placeholder="Nachname" style="width:50%;min-width:0"></div><input type="email" data-obmail="${esc(u.email)}" value="${esc(u.email)}" style="width:100%;margin-top:4px" title="E-Mail ändern: Rechte werden auf die neue Adresse übertragen"><input type="tel" data-obm="tel" data-em="${esc(u.email)}" value="${esc(m.tel||'')}" placeholder="Telefon / Handy (optional)" style="width:100%;margin-top:4px"><label class="small" style="display:block;margin-top:4px"><input type="checkbox" data-obo="${esc(u.email)}" ${m.org?'checked':''}> Organist (sieht Organistennoten)</label>${u.name&&!m.first&&!m.last?`<span class="small muted">Google: ${esc(u.name)}</span>`:''}</td><td>${sel('lit',u)}</td><td>${sel('pl',u)}</td><td>${sel('nt',u)}</td><td style="white-space:nowrap"><button class="btn sm" data-obinv="${esc(u.email)}" title="Einladung per E-Mail-Programm senden">✉ Einladung</button> <button class="btn sm" data-obdel="${esc(u.email)}" title="Alle Freigaben entfernen">✕</button></td></tr>`}).join('');
+  const rows=(OB.rows||[]).map(u=>{const m=obMeta(u.email);return `<tr><td style="min-width:190px"><div style="display:flex;gap:4px"><input type="text" data-obm="first" data-em="${esc(u.email)}" value="${esc(m.first||'')}" placeholder="Vorname" style="width:50%;min-width:0"><input type="text" data-obm="last" data-em="${esc(u.email)}" value="${esc(m.last||'')}" placeholder="Nachname" style="width:50%;min-width:0"></div><input type="email" data-obmail="${esc(u.email)}" value="${esc(u.email)}" style="width:100%;margin-top:4px" title="E-Mail ändern: Rechte werden auf die neue Adresse übertragen"><input type="tel" data-obm="tel" data-em="${esc(u.email)}" value="${esc(m.tel||'')}" placeholder="Telefon / Handy (optional)" style="width:100%;margin-top:4px"><label class="small" style="display:block;margin-top:4px"><input type="checkbox" data-obo="${esc(u.email)}" ${m.org?'checked':''}> Organist (sieht Organistennoten)</label><label class="small" style="display:block;margin-top:4px" title="Merkhilfe für die Liste TESTER bei Cloudflare – eingetragen wird dort von Hand"><input type="checkbox" data-obki="${esc(u.email)}" ${m.ki?'checked':''}> KI (Blätter lesen in Notator)</label>${u.name&&!m.first&&!m.last?`<span class="small muted">Google: ${esc(u.name)}</span>`:''}</td><td>${sel('lit',u)}</td><td>${sel('pl',u)}</td><td>${sel('nt',u)}</td><td style="white-space:nowrap"><button class="btn sm" data-obinv="${esc(u.email)}" title="Einladung per E-Mail-Programm senden">✉ Einladung</button> <button class="btn sm" data-obdel="${esc(u.email)}" title="Alle Freigaben entfernen">✕</button></td></tr>`}).join('');
   const opt=`<option value="">–</option>${Object.keys(OB_ROLE).map(r=>`<option value="${r}">${OB_ROLE[r]}</option>`).join('')}`;
   b.innerHTML=`<div class="tw"><table><thead><tr><th>Person (Vorname, Nachname, E-Mail)</th><th>Liturgie</th><th>Planer</th><th>Notator</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="5" class="muted">Noch niemand freigegeben.</td></tr>'}</tbody></table></div>
    <h3 style="margin-top:14px">Person hinzufügen</h3>
@@ -133,7 +146,7 @@ function obRender(){
     <label><span>Planer</span><select id="obpl">${opt.replace('value="reader"','value="reader" selected')}</select></label>
     <label><span>Notator</span><select id="obnt">${opt}</select></label></div>
    <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="obmail" checked><span>Einladung per E-Mail senden (Google-Freigabemail mit Planer-Link)</span></label>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="obadd">Hinzufügen</button><button class="btn" id="obre">Neu laden</button></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn pri" id="obadd">Hinzufügen</button><button class="btn" id="obre">Neu laden</button><button class="btn" id="obkic" title="E-Mail-Adressen aller Personen mit Häkchen «KI», für das Secret TESTER bei Cloudflare">KI-Liste kopieren</button></div>
    <p class="small" id="obmsg" style="margin-top:8px">${esc(OB.msg)}</p>
    <p class="hint">Mit dem Häkchen «Einladung per E-Mail» schickt Google eine Freigabemail (eine je Person) mit dem Planer-Link; ohne Häkchen teilst du den Link selbst. Die Mail geht nur, wenn mindestens eine Freigabe neu angelegt wird (nicht bei blossen Änderungen). Bei bestehenden Mitgliedern öffnet «✉ Einladung» dein E-Mail-Programm mit fertigem Text (Google kann eine Freigabemail nicht erneut senden). Vor-/Nachname und Telefon werden privat in deinem Drive gespeichert («Schola-Planer-Mitglieder.json», nicht geteilt). Ändern der E-Mail überträgt die Rechte auf die neue Adresse. Das Google-Konto muss zusätzlich für die App zugelassen sein (Google Cloud Console → OAuth-Zustimmungsbildschirm → Testnutzer), sonst ist die Anmeldung im Planer nicht möglich. «Planer = Bearbeiten» erlaubt Termine/Register zu ändern; Backups kann nur der Besitzer anlegen. Liturgie «Bearbeiten» erlaubt, Dateien zu ändern und zu löschen.</p>`;
 }
@@ -157,17 +170,22 @@ function bindOnboard(){
       try{let mail=$('#obmail')&&$('#obmail').checked;for(const k of ['nt','lit','pl']){if(lv[k]){const sent=await obSet(em,k,lv[k],mail);if(sent)mail=false}}await obMetaSave().catch(()=>{});await rollenSave().catch(()=>{});say('Freigegeben: '+em+' ('+txt+')'+($('#obmail')&&$('#obmail').checked?' – Einladung per E-Mail versendet':''));await reload()}
       catch(err){say('Fehler: '+(err&&err.message||err))}
       e.target.disabled=false;return}
+    if(e.target.id==='obkic'){const tx=obKiListe();if(!tx){say('Noch niemand mit Häkchen «KI».');return}
+      try{await navigator.clipboard.writeText(tx);say('KI-Liste kopiert ('+tx.split(', ').length+' Adressen). Jetzt bei Cloudflare als TESTER einfügen – sie ersetzt die bisherige Liste.')}catch(err){prompt('KI-Liste (kopieren und bei Cloudflare als TESTER einfügen):',tx)}return}
     const iv=e.target.closest('[data-obinv]');
     if(iv){const em=iv.dataset.obinv,m=obMeta(em);const nm=m.first||'';
       const body=(nm?'Hallo '+nm+',\n\n':'Hallo,\n\n')+OB_MAIL_LANG(em)+'\n\nLiebe Grüsse\nMatthias';
       location.href='mailto:'+encodeURIComponent(em).replace(/%40/,'@')+'?subject='+encodeURIComponent('Einladung Schola-Planer St. Pelagiberg')+'&body='+encodeURIComponent(body);return}
     const d=e.target.closest('[data-obdel]');
     if(d){const em=d.dataset.obdel;if(!confirm('Alle Freigaben für '+em+' entfernen (Liturgie, Planer, Notator)?'))return;
-      try{for(const k of ['lit','pl','nt'])await obSet(em,k,'');say('Entfernt: '+em);await reload()}catch(err){say('Fehler: '+(err&&err.message||err))}}};
+      try{for(const k of ['lit','pl','nt'])await obSet(em,k,'');const ki=obMeta(em).ki;await reload();say('Entfernt: '+em+(ki?' – hatte KI-Zugang: Liste neu kopieren und bei Cloudflare als TESTER einfügen.':''))}catch(err){say('Fehler: '+(err&&err.message||err))}}};
   b.onchange=async e=>{
     const oc=e.target.closest('input[data-obo]');
     if(oc){const em=oc.dataset.obo.toLowerCase();OB.meta=OB.meta||{};const m=OB.meta[em]=OB.meta[em]||{};if(oc.checked)m.org=true;else delete m.org;
       try{await obMetaSave();await rollenSave();say('Organist-Kennzeichen gespeichert.')}catch(err){say('Fehler beim Speichern: '+(err&&err.message||err))}return}
+    const kc=e.target.closest('input[data-obki]');
+    if(kc){const em=kc.dataset.obki.toLowerCase();OB.meta=OB.meta||{};const m=OB.meta[em]=OB.meta[em]||{};if(kc.checked)m.ki=true;else delete m.ki;
+      try{await obMetaSave();say('Gemerkt. Jetzt «KI-Liste kopieren» und bei Cloudflare als TESTER einfügen – erst dann gilt es.')}catch(err){say('Fehler beim Speichern: '+(err&&err.message||err))}return}
     const nf=e.target.closest('input[data-obm]');
     if(nf){const em=nf.dataset.em.toLowerCase();OB.meta=OB.meta||{};const m=OB.meta[em]=OB.meta[em]||{};m[nf.dataset.obm]=nf.value.trim();
       try{await obMetaSave();say('Name gespeichert.')}catch(err){say('Fehler beim Speichern des Namens: '+(err&&err.message||err))}return}
