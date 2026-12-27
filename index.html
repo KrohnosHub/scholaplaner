@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-N4jNzHKb2VhVf5l1vUbc0z5l/gE2FyNAHaGg+apr+Fs=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-fvRIldX0gdKCpdA9TtJFVzbxvW/KZ/Fw5u1iEEYmX/E=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 123 -->
+<!-- Build 124 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -336,6 +336,8 @@ body.sim{padding-bottom:64px}
   #au .autp{margin-top:3vh;padding:22px 18px}
   #au .autpt{font-size:28px}
 }
+/* Build 124: im Auftrittsmodus keine Update-Leiste (erscheint danach wieder) */
+body:has(#au) #updbar{display:none!important}
 
 #login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10000}
 #login[hidden]{display:none}
@@ -349,7 +351,7 @@ body.sim{padding-bottom:64px}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 123</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 124</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -3067,7 +3069,7 @@ let _wl=null;
 async function playWake(on){try{if(on){if(navigator.wakeLock&&!_wl){_wl=await navigator.wakeLock.request('screen');_wl.addEventListener('release',()=>{_wl=null})}}else if(_wl){await _wl.release();_wl=null}}catch(e){}}
 
 /* Build 120: Hinweis «Neue Version verfügbar» für alle (auch Mitglieder). Vergleicht die laufende Build-Nummer mit version.txt auf dem Server (beim Start, beim Zurückkehren in die App, alle 10 Minuten) und reagiert, wenn der Service-Worker wechselt. Kein automatisches Neuladen (z. B. mitten im Auftritt). */
-let APP_BUILD=parseInt('123',10)||0;
+let APP_BUILD=parseInt('124',10)||0;
 let _updShown=false,_updLast=0;
 function updBanner(){
   if(_updShown||document.getElementById('updbar'))return;_updShown=true;

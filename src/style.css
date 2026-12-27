@@ -321,3 +321,5 @@ body.sim{padding-bottom:64px}
   #au .autp{margin-top:3vh;padding:22px 18px}
   #au .autpt{font-size:28px}
 }
+/* Build 124: im Auftrittsmodus keine Update-Leiste (erscheint danach wieder) */
+body:has(#au) #updbar{display:none!important}
