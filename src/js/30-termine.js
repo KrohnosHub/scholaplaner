@@ -35,15 +35,33 @@ function addIte(rows,ev){
   if(i<0){const j=rest.findIndex(r=>/^Auszug/i.test(r.p||''));i=j>=0?j:rest.length}
   const out=rest.slice();out.splice(i,0,ite);
   return out.length===rows.length&&out.every((r,k)=>r===rows[k])?rows:out}
+/* Gloria (Build 125, Regel mit Matthias geklärt 20./27.12.2026): entfällt an den Tagen der Advents-, Vorfasten-, Fasten- und Passionszeit und in Requiem-Messen
+   (Rubriken 1960, Nr. 431/432: kein Te Deum bzw. violette/schwarze Paramente). Es bleibt an Festen in diesen Zeiten (Unbefleckte Empfängnis, Lichtmess, Hl. Josef,
+   Mariä Verkündigung …), am Gründonnerstag, in der Osternacht, an Herz-Jesu-Freitagen und in Sühnenächten (Votivmessen III. Klasse, Nr. 385/386).
+   Pfingst-Quatember: mit Gloria (rot). Massgebend ist der Termin, nicht die gewählte Messe. */
+function gloriaOhne(ev){
+  if(!ev)return false;const n=String(ev.n||''),a=String(ev.a||'');
+  if(/^(Aschermittwoch|Allerseelen|Requiem)\b/i.test(n))return true;
+  if(a==='Quatember')return !/Pfingst/i.test(n);
+  return /^Sonntag/.test(a)&&/\bAdvent\b|Septuagesima|Sexagesima|Quinquagesima|Fastensonntag|Passionssonntag|Palmsonntag/i.test(n)}
+const isGloria=r=>!!r&&/^Gloria\b/i.test(String(r.p||'').trim());
+/* neu: Vorschlag/Vorlage → Gloria-Zeile auf «–» (Entfällt) bzw. nach dem Kyrie ergänzen; gespeicherte Pläne: nur die leere Zeile «Orgel» (frühere Art «Orgel/Stille») umstellen.
+   Ein bewusst eingetragenes Gloria bleibt in gespeicherten Plänen stehen (Hinweis im Termin). */
+function gloriaRegel(rows,ev,neu){
+  if(!ev||ev.act||!ev.d||ev.d<TODAY||!Array.isArray(rows)||!gloriaOhne(ev))return rows;
+  const leer=r=>r.k==='O'&&!String(r.t||'').trim(),aus=r=>({...r,b:'',n:'',v:'',t:'–',k:'O'});
+  if(rows.some(isGloria)){let ch=false;const out=rows.map(r=>{if(!isGloria(r)||okind(r)==='OX'||!(neu||leer(r)))return r;ch=true;return aus(r)});return ch?out:rows}
+  const i=neu?rows.findIndex(r=>/^Kyrie\b/i.test(r.p||'')):-1;if(i<0)return rows;
+  const out=rows.slice();out.splice(i+1,0,aus({p:'Gloria',o:''}));return out}
 const AUTO={};
 function defaultTermin(ev){
   if(AUTO[ev.key]) return AUTO[ev.key];
   const pid=ev.act||ev.pid, p=pid&&planById[pid];
   const t={sch:'Männer',tpl:pid||'',rows:p?addIte(p.r.map(rowFromArr),ev):[],note:'',status:p?(ev.act?'fertig':'Vorschlag'):'offen',src:ev.act?'archiv':'vorschlag'};
-  if(p){const a=applyReg(ev,t.rows);t.rows=a.rows;t.regInfo=a.info}
+  if(p){const a=applyReg(ev,t.rows);t.rows=gloriaRegel(a.rows,ev,true);t.regInfo=a.info}
   return AUTO[ev.key]=t;
 }
-function getTermin(ev){const t=S.termine[ev.key];if(!t)return defaultTermin(ev);const r=addIte(t.rows,ev);if(r!==t.rows)t.rows=r;return t}
+function getTermin(ev){const t=S.termine[ev.key];if(!t)return defaultTermin(ev);const r=gloriaRegel(addIte(t.rows,ev),ev,false);if(r!==t.rows)t.rows=r;return t}
 /* ---------- Zuordnung Gesang <-> Fest (aus dem Register) ---------- */
 const stripCnt=x=>String(x||'').replace(/\s*\(\d+\)/g,'');
 const posClass=p=>{p=norm(p);return /introit|lntroit|int?roitus/.test(p)?'int':/gradual|allelu|tractus/.test(p)?'gra':/offert|opfer/.test(p)?'off':/commun|kommun/.test(p)?'com':p};
@@ -88,7 +106,7 @@ function applyReg(ev,rows){
 function setTermin(ev,t){delete t.src;delete t.regInfo;S.termine[ev.key]=t;save();dbPut('termine',ev.key,{sch:t.sch,tpl:t.tpl||'',rows:JSON.stringify(t.rows),note:t.note||'',status:t.status,vars:JSON.stringify(t.vars||{})})}
 function applyTemplate(ev,t,pid){
   const p=planById[pid]; if(!p) return;
-  t.tpl=pid; {const a=applyReg(ev,addIte(p.r.map(rowFromArr),ev));t.rows=a.rows;t.regInfo=a.info}
+  t.tpl=pid; {const a=applyReg(ev,addIte(p.r.map(rowFromArr),ev));t.rows=gloriaRegel(a.rows,ev,true);t.regInfo=a.info}
   if(p.s&&p.s!=='Männer'&&!t.schaSet) t.sch='Männer';
   if(t.status==='offen'||t.status==='Vorschlag') t.status='Entwurf';
 }

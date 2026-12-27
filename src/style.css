@@ -323,3 +323,8 @@ body.sim{padding-bottom:64px}
 }
 /* Build 124: im Auftrittsmodus keine Update-Leiste (erscheint danach wieder) */
 body:has(#au) #updbar{display:none!important}
+
+/* Build 125: Offline-Stand je Stück (Scholaplan-Vorschau) */
+.paper .offp{font:11px var(--f-ui);color:#a85f00;white-space:nowrap}
+.paper .offp.ok{color:#1f7a3d}
+@media print{.offp{display:none}}

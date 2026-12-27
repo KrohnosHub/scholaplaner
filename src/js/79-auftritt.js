@@ -85,6 +85,7 @@ async function auPrefetch(){
     if(!ids.length)return;
     const ev=AU.ev;let shown=false;
     const r=await offlineEnsure(ids,(d,n)=>{if(!shown&&n>1){shown=true;toast('Noten werden offline gespeichert …')}});
+    offEvDraw();
     if(!auIsOpen()||AU.ev!==ev)return;
     if(r.n)toast(r.fail?`Offline gespeichert: ${r.ok} von ${r.n} Dateien (${r.fail} fehlgeschlagen)`:`Alle Noten dieses Auftritts sind offline verfügbar (${r.n} neu)`)
   }catch(e){console.warn('auPrefetch',e)}}

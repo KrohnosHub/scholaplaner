@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-fvRIldX0gdKCpdA9TtJFVzbxvW/KZ/Fw5u1iEEYmX/E=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-4T5fBPzF1+5UPCMQD0AgFecElO/8ED2w47pH+Yi2918=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 124 -->
+<!-- Build 125 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -339,6 +339,11 @@ body.sim{padding-bottom:64px}
 /* Build 124: im Auftrittsmodus keine Update-Leiste (erscheint danach wieder) */
 body:has(#au) #updbar{display:none!important}
 
+/* Build 125: Offline-Stand je Stück (Scholaplan-Vorschau) */
+.paper .offp{font:11px var(--f-ui);color:#a85f00;white-space:nowrap}
+.paper .offp.ok{color:#1f7a3d}
+@media print{.offp{display:none}}
+
 #login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10000}
 #login[hidden]{display:none}
 #login .box{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:24px;max-width:420px;width:100%}
@@ -351,7 +356,7 @@ body:has(#au) #updbar{display:none!important}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 124</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 125</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -824,15 +829,33 @@ function addIte(rows,ev){
   if(i<0){const j=rest.findIndex(r=>/^Auszug/i.test(r.p||''));i=j>=0?j:rest.length}
   const out=rest.slice();out.splice(i,0,ite);
   return out.length===rows.length&&out.every((r,k)=>r===rows[k])?rows:out}
+/* Gloria (Build 125, Regel mit Matthias geklärt 20./27.12.2026): entfällt an den Tagen der Advents-, Vorfasten-, Fasten- und Passionszeit und in Requiem-Messen
+   (Rubriken 1960, Nr. 431/432: kein Te Deum bzw. violette/schwarze Paramente). Es bleibt an Festen in diesen Zeiten (Unbefleckte Empfängnis, Lichtmess, Hl. Josef,
+   Mariä Verkündigung …), am Gründonnerstag, in der Osternacht, an Herz-Jesu-Freitagen und in Sühnenächten (Votivmessen III. Klasse, Nr. 385/386).
+   Pfingst-Quatember: mit Gloria (rot). Massgebend ist der Termin, nicht die gewählte Messe. */
+function gloriaOhne(ev){
+  if(!ev)return false;const n=String(ev.n||''),a=String(ev.a||'');
+  if(/^(Aschermittwoch|Allerseelen|Requiem)\b/i.test(n))return true;
+  if(a==='Quatember')return !/Pfingst/i.test(n);
+  return /^Sonntag/.test(a)&&/\bAdvent\b|Septuagesima|Sexagesima|Quinquagesima|Fastensonntag|Passionssonntag|Palmsonntag/i.test(n)}
+const isGloria=r=>!!r&&/^Gloria\b/i.test(String(r.p||'').trim());
+/* neu: Vorschlag/Vorlage → Gloria-Zeile auf «–» (Entfällt) bzw. nach dem Kyrie ergänzen; gespeicherte Pläne: nur die leere Zeile «Orgel» (frühere Art «Orgel/Stille») umstellen.
+   Ein bewusst eingetragenes Gloria bleibt in gespeicherten Plänen stehen (Hinweis im Termin). */
+function gloriaRegel(rows,ev,neu){
+  if(!ev||ev.act||!ev.d||ev.d<TODAY||!Array.isArray(rows)||!gloriaOhne(ev))return rows;
+  const leer=r=>r.k==='O'&&!String(r.t||'').trim(),aus=r=>({...r,b:'',n:'',v:'',t:'–',k:'O'});
+  if(rows.some(isGloria)){let ch=false;const out=rows.map(r=>{if(!isGloria(r)||okind(r)==='OX'||!(neu||leer(r)))return r;ch=true;return aus(r)});return ch?out:rows}
+  const i=neu?rows.findIndex(r=>/^Kyrie\b/i.test(r.p||'')):-1;if(i<0)return rows;
+  const out=rows.slice();out.splice(i+1,0,aus({p:'Gloria',o:''}));return out}
 const AUTO={};
 function defaultTermin(ev){
   if(AUTO[ev.key]) return AUTO[ev.key];
   const pid=ev.act||ev.pid, p=pid&&planById[pid];
   const t={sch:'Männer',tpl:pid||'',rows:p?addIte(p.r.map(rowFromArr),ev):[],note:'',status:p?(ev.act?'fertig':'Vorschlag'):'offen',src:ev.act?'archiv':'vorschlag'};
-  if(p){const a=applyReg(ev,t.rows);t.rows=a.rows;t.regInfo=a.info}
+  if(p){const a=applyReg(ev,t.rows);t.rows=gloriaRegel(a.rows,ev,true);t.regInfo=a.info}
   return AUTO[ev.key]=t;
 }
-function getTermin(ev){const t=S.termine[ev.key];if(!t)return defaultTermin(ev);const r=addIte(t.rows,ev);if(r!==t.rows)t.rows=r;return t}
+function getTermin(ev){const t=S.termine[ev.key];if(!t)return defaultTermin(ev);const r=gloriaRegel(addIte(t.rows,ev),ev,false);if(r!==t.rows)t.rows=r;return t}
 /* ---------- Zuordnung Gesang <-> Fest (aus dem Register) ---------- */
 const stripCnt=x=>String(x||'').replace(/\s*\(\d+\)/g,'');
 const posClass=p=>{p=norm(p);return /introit|lntroit|int?roitus/.test(p)?'int':/gradual|allelu|tractus/.test(p)?'gra':/offert|opfer/.test(p)?'off':/commun|kommun/.test(p)?'com':p};
@@ -877,7 +900,7 @@ function applyReg(ev,rows){
 function setTermin(ev,t){delete t.src;delete t.regInfo;S.termine[ev.key]=t;save();dbPut('termine',ev.key,{sch:t.sch,tpl:t.tpl||'',rows:JSON.stringify(t.rows),note:t.note||'',status:t.status,vars:JSON.stringify(t.vars||{})})}
 function applyTemplate(ev,t,pid){
   const p=planById[pid]; if(!p) return;
-  t.tpl=pid; {const a=applyReg(ev,addIte(p.r.map(rowFromArr),ev));t.rows=a.rows;t.regInfo=a.info}
+  t.tpl=pid; {const a=applyReg(ev,addIte(p.r.map(rowFromArr),ev));t.rows=gloriaRegel(a.rows,ev,true);t.regInfo=a.info}
   if(p.s&&p.s!=='Männer'&&!t.schaSet) t.sch='Männer';
   if(t.status==='offen'||t.status==='Vorschlag') t.status='Entwurf';
 }
@@ -1060,7 +1083,7 @@ function rowTitle(r){
 }
 function planText(ev,t){
   const lines=[`${ev.n}`,`${wdOf(ev.d)}, ${fmtD(ev.d)}`,''];
-  t.rows.forEach(r=>{const n=rowNr(r);lines.push(`${r.p}: ${n?n+'  ':''}${rowTitle(r)}`.trim())});
+  t.rows.forEach(r=>{const n=rowNr(r);lines.push(`${r.p}: ${n?n+'  ':''}${rowTitle(r)}`.trim()+(r.h?` (${r.h})`:''))});
   return lines.join('\n');
 }
 
@@ -1199,7 +1222,7 @@ function viewTermin(){
   const tplOpts=(sugg.length?`<optgroup label="Passend zum Fest (${esc(ev.c||'')})">${sugg.map(p=>`<option value="${p.id}" ${t.tpl===p.id?'selected':''}>${esc(planLabel(p))}</option>`).join('')}</optgroup>`:'')
     +`<optgroup label="Anderer Festtyp"><option value="">– Festtyp wählen –</option>${CANONS.map(c=>`<option value="c:${esc(c)}">${esc(c)}</option>`).join('')}</optgroup>`;
   return `<div class="grid2 tv" data-tsub="${ro?'vorschau':(S.tsub||'vorschau')}" data-rv="${LS.get('sp.rv',innerWidth<=900?'list':'table')}"><div>
-   ${oldBanner(ev)}<div class="card">
+   ${oldBanner(ev)}${ro?'':gloriaBanner(ev,t)}<div class="card">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn sm" id="back">← Kirchenjahr</button>
      <h2 style="flex:1;min-width:200px"><span class="sw" style="--lc:${lcolor(ev)}"></span>${esc(ev.n)}</h2></div>
     <div class="muted" style="margin-top:4px">${wdOf(ev.d)}, ${fmtD(ev.d)} · ${esc(ev.a)}</div>
@@ -1216,6 +1239,7 @@ function viewTermin(){
     ${ro?'':`<div class="fields"><label style="grid-column:1/-1"><span>Notiz zum Termin (intern)</span><input type="text" id="tnote" value="${esc(t.note)}"></label></div>`}
     </details>
     <button class="btn pri" id="play" style="margin-top:12px;width:100%;font-size:17px;padding:12px 14px">▶ Auftrittsmodus starten</button>
+    <div class="small" id="offev" aria-live="polite" style="margin-top:8px"></div>
     ${t.rows.length||!ro?'':`<p class="muted">Noch kein Plan angelegt.</p>`}
    </div>
    ${ro?'':`<div class="seg tsw" role="tablist" aria-label="Bereich">${[['vorschau','Vorschau'],['ablauf','Ablauf'],['schola','Schola'+(ev.c?' ('+assignedTo(ev.c).length+')':'')]].map(([k,l])=>`<button data-tsub="${k}" aria-pressed="${(S.tsub||'vorschau')===k}">${l}</button>`).join('')}</div>`}
@@ -1237,7 +1261,7 @@ function viewTermin(){
        <button class="btn pri" id="pdf">PDF ${S.prev==='lieder'?'Liederplan':'Scholaplan'}</button>
        <button class="btn" id="copy">Text kopieren</button>
      </div>
-     <p class="hint" style="margin-top:8px">Der Liederplan enthält nie YouTube-Links und ist zum Weitergeben gedacht.</p>
+     <p class="hint" style="margin-top:8px">Der Liederplan enthält nie YouTube-Links und ist zum Weitergeben gedacht. Die Spalte «Hinweis» erscheint darin, der «Orgel-Hinweis» nicht.</p>
     </div><div id="abg"></div></div></div>`;
 }
 /* Nummer -> Titel aus dem Liederverzeichnis (Katalog); mehrere Treffer = mehrdeutig */
@@ -1345,6 +1369,10 @@ function regCard(ev,t){
    ${dr.length?`<p class="small muted">Bewusst nicht mehr zugeordnet: ${esc(dr.map(r=>r.name).join(', '))}</p>`:''}
    ${ro?'':`<div class="fields" style="align-items:end"><label style="grid-column:span 2"><span>Gesang diesem Fest zuordnen</span><input type="text" id="rcn" autocomplete="off" placeholder="Incipit tippen (auch ohne Akzente)"></label><label><span>Position</span><select id="rcp">${POSS.map(x=>`<option ${x==='Communio'?'selected':''}>${x}</option>`).join('')}</select></label></div><div class="sgl" id="rcs" hidden></div><button class="btn sm" id="rca" style="margin-top:6px">Zuordnen + in Plan einsetzen</button>`}
   </div>`}
+/* Build 125: Gloria steht im Plan, obwohl es an diesem Tag entfällt (nur Hinweis, nichts wird geändert) */
+function gloriaBanner(ev,t){
+  if(ev.act||ev.d<TODAY||!gloriaOhne(ev))return '';const g=t.rows.find(r=>isGloria(r)&&okind(r)!=='OX'&&(r.t||r.n));if(!g)return '';
+  return `<div class="card" style="border-left:4px solid #c77c00;background:#fff7e6"><b>⚠ Gloria entfällt an diesem Tag</b><p class="small" style="margin:4px 0 0">Im Ablauf steht aber «${esc(rowTitle(g)||rowNr(g))}». Falls das nicht gewollt ist: bei der Zeile den Typ «Entfällt (–)» wählen.</p></div>`}
 function previewHTML(ev,t){
   const sch=S.prev==='schola'&&canSchola();
   const reg=sch?REG():[];
@@ -1360,15 +1388,16 @@ function previewHTML(ev,t){
       const lk=[];
       if(c&&c.cn){const x=linksOrOld(c.cn,r.p);lk.push(lnkHtml(lnkStr(x.l),'Choral'));if(x.old)lk.push('<span style="color:#c77c00;font-weight:600">⚠ nur alte Version</span>')}
       if(c&&c.yt&&showYt()) lk.push(lnkHtml(c.yt,'YouTube'));
-      if(c&&showNt()&&(r.k!=='C'||ntUrl(c.name,c,r.p).includes('#drive='))) lk.push(`<a href="${esc(ntUrl(c.name,c,r.p))}" target="_blank" rel="noopener">Notator</a>`);
+      if(c&&showNt()&&ntUrl(c.name,c,r.p).includes('#drive=')) lk.push(`<a href="${esc(ntUrl(c.name,c,r.p))}" target="_blank" rel="noopener">Notator</a>`);
       if(!c){if(r.k!=='C')lk.push('<span style="color:#a8322d">nicht im Register</span>')}
       else if(!c.cn&&!(c.yt&&showYt())) lk.push('<span style="color:#888">Links fehlen</span>');
+      const oi=offRowIds(r,reg);if(oi.length)lk.push(`<span class="offp" data-offp="${esc(oi.join(' '))}"></span>`);
       extra=`<span class="lk">${lk.join('')}</span>`;
       if(showOrgan()&&canOrgan()){
         if(c&&c.on){const x=linksOrOld(c.on,r.p);extra+=`<span class="org">${lnkHtml(lnkStr(x.l),'Orgel')}${x.old?'<span style="color:#c77c00;font-weight:600">⚠ nur alte Version</span>':''}</span>`}
       }
     }
-    if(sch&&r.h) extra+=`<span class="org" style="color:#555">${esc(r.h)}</span>`;
+    if(r.h) extra+=`<span class="org" style="color:#555">${esc(r.h)}</span>`;
     if(sch&&showOrgan()&&canOrgan()&&r.o) extra+=`<span class="org">Orgel: ${esc(r.o)}</span>`;
     h+=`<tr><td class="p">${pBreak(r.p)}</td><td class="n">${esc(rowNr(r))}</td><td>${esc(rowTitle(r))}${extra}</td></tr>`;
   });
@@ -1396,7 +1425,7 @@ function bindTermin(){
   let t=getTermin(ev);
   const commit=()=>{if(canEdit()){if(t.rows.length){t.vars=t.vars||{};t.vars[t.sch]={rows:JSON.parse(JSON.stringify(t.rows)),tpl:t.tpl||''}}setTermin(ev,t)}};
   window._rsI=null;drawSheet(ev,t);
-  drawRows(ev,t); const pv=()=>{$('#prev').innerHTML=previewHTML(ev,t);$('#abg').innerHTML=abgCard(ev,t)}; pv();
+  drawRows(ev,t); const pv=()=>{$('#prev').innerHTML=previewHTML(ev,t);$('#abg').innerHTML=abgCard(ev,t);offEvDraw()}; pv();
   window._rsCtx={commit,pv,ev,t};
   const rvNow=()=>LS.get('sp.rv',innerWidth<=900?'list':'table');
   const rvApply=()=>{const tv=$('.tv');if(tv)tv.dataset.rv=rvNow();const b=$('#rvt');if(b)b.textContent=rvNow()==='list'?'Tabelle':'Liste'};
@@ -1563,14 +1592,16 @@ async function makePdf(ev,t,intern){
     const lines=doc.setFont('times','normal').setFontSize(12).splitTextToSize(title,W-M-M-62);
     const c=intern&&(isChant(r)||r.k==='C')?lookupChant(r,reg):null;
     const extra=[];
-    if(intern&&(isChant(r)||r.k==='C')){ if(c&&c.cn)linksFor(c.cn,r.p).forEach((x,i,a)=>extra.push([lnkName(a,i,'Choral'),x.u]));if(c&&showNt()&&(r.k!=='C'||ntUrl(c.name,c,r.p).includes('#drive=')))extra.push(['Notator',ntUrl(c.name,c,r.p)]); if(c&&c.yt&&showYt())parseLinks(c.yt).forEach(x=>extra.push([x.l||'YouTube',x.u])); if(showOrgan()&&canOrgan()&&c&&c.on)linksFor(c.on,r.p).forEach((x,i,a)=>extra.push([x.l||'Orgel',x.u]));}
+    if(intern&&(isChant(r)||r.k==='C')){ if(c&&c.cn)linksOrOld(c.cn,r.p).l.forEach((x,i,a)=>extra.push([lnkName(a,i,'Choral'),x.u]));if(c&&showNt()&&ntUrl(c.name,c,r.p).includes('#drive='))extra.push(['Notator',ntUrl(c.name,c,r.p)]); if(c&&c.yt&&showYt())parseLinks(c.yt).forEach(x=>extra.push([x.l||'YouTube',x.u])); if(showOrgan()&&canOrgan()&&c&&c.on)linksOrOld(c.on,r.p).l.forEach((x,i,a)=>extra.push([x.l||'Orgel',x.u]));}
+    /* allgemeiner Hinweis: seit Build 125 auch im öffentlichen Liederplan */
+    doc.setFont('helvetica','italic');doc.setFontSize(9);const hl=r.h?doc.splitTextToSize(lat(r.h),W-M-M-62):[];
     const orgn=intern&&showOrgan()&&canOrgan()&&r.o;
     /* Position: bei Bedarf auf bis zu 2 Zeilen umbrechen (Spalte 36 mm), Nummer: Schrift verkleinern, bis sie in die Spalte (23 mm) passt */
     const ptxt=lat(r.p).toUpperCase();let pfs=8;doc.setFont('helvetica','bold');doc.setFontSize(pfs);
     while(pfs>6.5&&doc.getTextWidth(ptxt)>36){pfs-=.25;doc.setFontSize(pfs)}
     const plines=doc.splitTextToSize(ptxt,36).slice(0,2);
     let nfs=11;doc.setFontSize(nfs);while(nfs>6&&doc.getTextWidth(nr)>23){nfs-=.5;doc.setFontSize(nfs)}
-    pageBreak(Math.max(lines.length*5.2,plines.length*3.4)+(orgn?5:0)+(intern&&r.h?5:0)+6);
+    pageBreak(Math.max(lines.length*5.2,plines.length*3.4)+(orgn?5:0)+(hl.length*4.5)+6);
     doc.setFont('helvetica','bold');doc.setFontSize(pfs);doc.setTextColor(100);doc.text(plines,M,y,{lineHeightFactor:1.25});
     doc.setFont('helvetica','bold');doc.setFontSize(nfs);doc.setTextColor(20);doc.text(nr,M+38,y);
     doc.setFont('times','normal');doc.setFontSize(12);doc.text(lines,M+62,y);
@@ -1578,7 +1609,7 @@ async function makePdf(ev,t,intern){
     if(extra.length){let x=M+62;doc.setFont('helvetica','normal');doc.setFontSize(9);
       extra.forEach(([l,u])=>{doc.setTextColor(28,60,156);doc.textWithLink(l,x,y,{url:u});x+=doc.getTextWidth(l)+6});y+=4.5;}
     if(intern&&r.k==='G'&&!c){doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(168,50,45);doc.text('nicht im Register',M+62,y);y+=4.5}
-    if(intern&&r.h){doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(90);doc.text(doc.splitTextToSize(lat(r.h),W-M-M-62),M+62,y);y+=4.5*Math.max(1,doc.splitTextToSize(lat(r.h),W-M-M-62).length)}
+    if(hl.length){doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(90);doc.text(hl,M+62,y);y+=4.5*hl.length}
     if(orgn){doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(106,63,158);doc.text(lat('Orgel: '+r.o),M+62,y);y+=4.5}
     y+=2.2;
   });
@@ -2127,14 +2158,7 @@ function regFixes(say){
     setNm(g,'Gaudeamus... sanctorum omnium');
     const lc=parseLinks(cur(g).cn||''),x=lc.find(y=>y.u.includes('18KCl-rAaPXHV46nr7TL6U2DAJFSx-2iy'));if(x&&cleanLab(x.l)!==cleanLab('Choral')){x.l='Choral';ob(g).cn=lnkStr(lc);put(g)}
     const y=lc.find(z=>z.u.includes('16sshn07UU6ZXIb0vWdD9A0aN6cJ-Synn'));if(y&&cleanLab(y.l)!==cleanLab('Choral (aus Sammel-PDF)')){y.l='Choral (aus Sammel-PDF)';ob(g).cn=lnkStr(lc);put(g)}}
-  /* Messe XVII (Build 105): Kyrie = 2. Fassung (Standard), Agnus-Orgelnoten ohne Teilbezeichnung zugeordnet; einmal je Gerät */
-  if(!LS.get('sp.fixXVII',false)&&window._pulled){const x=REG().find(y=>y.key==='Ordinarium / Credo / Asperges|SR 423|Messe XVII');
-    if(x){const K2='Kyrie (2. Fassung)',srt=(r,f)=>{r=cur(r);const o=ob(r),a=lnkStr(sortParts(parseLinks(r[f]||'')));if(a!==lnkStr(parseLinks(r[f]||''))){o[f]=a;put(r)}};
-      addL(x,'cn','1ZO7Ydl4LZLDimJjz-ooi1oIgYmJ_NDkC',K2);
-      addL(x,'on','1C7BAH2m-0TchVdQV-t60m-1A6PG2xJVW',K2);
-      addL(x,'on','1VO57b2VSrUmQcc0LiGgDueP-O2hKGxL3','Agnus Dei');delL(x,'on','1JZ2Zq2871I50kNnTdTJVRiSrburCS-U4');
-      addL(x,'nt','1oUOQeBkEE2uDvuFm88PAPGPYAjG1ljwe',K2);addL(x,'nt','1D7B9GehDr0fVhBB5skmH43HBLGrG5hqE','Kyrie (1. Fassung)');
-      ['cn','on','nt'].forEach(f=>srt(x,f));LS.set('sp.fixXVII',true);say('Messe XVII: Links bereinigt')}}
+  /* Messe XVII (Build 105) entfernt in Build 125: die Dateien wurden am 21.12.2026 ersetzt; auf einem neuen Gerät hätte die Bereinigung alte Links wieder eingetragen */
   /* Allerheiligen: nur dort getaggte Gesänge als feste Zuordnung (Override) führen, damit sie im Schola-Reiter / bei neuen Plänen erscheinen */
   REG().filter(x=>x.art===A&&!x.hide&&!x.fx&&x.fe.length===1&&x.fe[0]==='Allerheiligen (1.11.)').forEach(x=>{ob(x).fe=['Allerheiligen (1.11.)'];put(x);say('Allerheiligen zugeordnet: '+x.name)});
   /* gespeicherte Pläne: alter Gaudeamus-Titel */
@@ -2259,10 +2283,10 @@ const vdSammel=()=>`   ${canEdit()?`<div class="card"><h2>Sammel-PDFs aufteilen<
 const vdZu=()=>{const nT=Object.keys(S.termine).length,unsure=EV.filter(e=>/UNSICHER/.test(e.note)); return `   <div class="card"><h2>Noch zu bestätigen</h2><div class="small">${unsure.filter(e=>e.kj==='2026/27'||e.gen).map(e=>`<p style="margin:6px 0"><b>${fmtD(e.d)} ${esc(e.n)}</b><br><span class="muted">${esc(e.note)}</span></p>`).join('')||'–'}</div></div>`};
 const vdHilfe=()=>`   <div class="card"><h2>So funktioniert es</h2>
     <p class="small"><b>Kirchenjahr</b>: alle Termine des Kirchenjahrs (beim Öffnen passend zum heutigen Datum) mit dem Farbstreifen der liturgischen Farbe. Ein Klick öffnet den Termin.</p>
-    <p class="small"><b>Termin</b>: Die Vorschau zeigt den <i>Liederplan</i> (ohne Links, zum Weitergeben) oder den <i>Scholaplan</i> (mit Links zu den Noten). Mit den Schaltern wählst du, was angezeigt wird: <i>YouTube</i>, <i>Notator-Versionen</i> und <i>Alte Versionen</i> sind standardmässig aus${canOrgan()?'; <i>Orgelnoten</i> blendet die Organistennoten ein':''}. PDF-Export und Text kopieren stehen darunter. Der <i>Auftrittsmodus</i> zeigt die Noten aller Stücke des Festes im Vollbild; unten siehst du das vorherige und das nächste Stück, «≡ Ablauf» springt direkt zu einem Stück${canOrgan()?'; oben wechselst du zwischen Orgel- und Choralnoten':''}. Noten öffnen direkt im Planer im Vollbild; oben rechts schliesst «✕ Schliessen».</p>
+    <p class="small"><b>Termin</b>: Die Vorschau zeigt den <i>Liederplan</i> (ohne Links, zum Weitergeben) oder den <i>Scholaplan</i> (mit Links zu den Noten). Mit den Schaltern wählst du, was angezeigt wird: <i>YouTube</i>, <i>Notator-Versionen</i> und <i>Alte Versionen</i> sind standardmässig aus${canOrgan()?'; <i>Orgelnoten</i> blendet die Organistennoten ein':''}. PDF-Export und Text kopieren stehen darunter. Unter dem Knopf «Auftrittsmodus starten» siehst du, ob alle Noten des Termins auf dem Gerät gespeichert sind (✓ offline); fehlende holt «Jetzt laden». Der <i>Auftrittsmodus</i> zeigt die Noten aller Stücke des Festes im Vollbild; unten siehst du das vorherige und das nächste Stück, «≡ Ablauf» springt direkt zu einem Stück${canOrgan()?'; oben wechselst du zwischen Orgel- und Choralnoten':''}. Noten öffnen direkt im Planer im Vollbild; oben rechts schliesst «✕ Schliessen».</p>
     <p class="small"><b>Gesänge (Schola / Chor)</b>: Register aller Gesänge mit den Links zu den Noten. «Alte Versionen» und «Notator» blenden die jeweiligen Links ein.</p>
     <p class="small"><b>Liederbuch</b>: alle Liednummern, Standard Salve Regina.</p>
-    ${READONLY?'':`<p class="small"><b>Nur für Bearbeiter</b>: Im Termin stehen zusätzlich <i>Ablauf</i> (Zeilen bearbeiten) und <i>Schola</i> sowie «Vorlage laden» bereit. Das Archiv, die Prüfungen und die Mitgliederverwaltung findest du in der Verwaltung.</p>`}
+    ${READONLY?'':`<p class="small"><b>Nur für Bearbeiter</b>: Im Termin stehen zusätzlich <i>Ablauf</i> (Zeilen bearbeiten) und <i>Schola</i> sowie «Vorlage laden» bereit. Die Spalte <i>Hinweis</i> erscheint auch im öffentlichen Liederplan, der <i>Orgel-Hinweis</i> nur bei Organisten und Bearbeitern. Im Advent, von Septuagesima bis Palmsonntag, am Aschermittwoch, an Quatembertagen (ausser Pfingsten) und im Requiem steht das Gloria automatisch auf «–»; an Festen in diesen Zeiten bleibt es. Das Archiv, die Prüfungen und die Mitgliederverwaltung findest du in der Verwaltung.</p>`}
    </div>`;
 function viewVerw(){
   const cur=vsCur(),nav=vsubs().length>1?`<div class="subnav" role="tablist">${vsubs().map(([k,l])=>`<button class="btn sm${cur===k?' pri':''}" role="tab" data-vs="${k}" aria-selected="${cur===k}">${l}</button>`).join('')}</div>`:'';
@@ -2610,7 +2634,7 @@ function onboardHelp(){
     <li>Beim ersten Login erscheint «Google hat diese App nicht überprüft»: «Erweitert» → «Weiter».</li></ol>
    <p style="margin:6px 0 2px"><b>Pro Mitglied (Karte «Onboarding» oben)</b></p>
    <ol style="margin:0 0 8px 18px;padding:0">
-    <li>«Zugriffe laden», Google-E-Mail eintragen.</li>
+    <li>Die Mitgliederliste lädt von selbst. Unter «Person hinzufügen» Name und Google-E-Mail eintragen; bei Organisten «Organist» ankreuzen (sieht Organistennoten).</li>
     <li>Rechte wählen: <b>Liturgie</b> (Noten/PDFs) meist «Lesen»; <b>Planer</b> (Termine, Register) «Lesen», «Bearbeiten» nur für Mitverwalter; <b>Notator</b> nur, wenn Notator-Dateien sichtbar sein sollen.</li>
     <li>Häkchen «Einladung per E-Mail senden» setzen (Google verschickt die Freigabemail mit Planer-Link, eine je Person).</li>
     <li>«Hinzufügen». Das Mitglied meldet sich mit dem Google-Konto an und sieht den Planer als «Nur Lesen».</li></ol>
@@ -2895,6 +2919,7 @@ async function auPrefetch(){
     if(!ids.length)return;
     const ev=AU.ev;let shown=false;
     const r=await offlineEnsure(ids,(d,n)=>{if(!shown&&n>1){shown=true;toast('Noten werden offline gespeichert …')}});
+    offEvDraw();
     if(!auIsOpen()||AU.ev!==ev)return;
     if(r.n)toast(r.fail?`Offline gespeichert: ${r.ok} von ${r.n} Dateien (${r.fail} fehlgeschlagen)`:`Alle Noten dieses Auftritts sind offline verfügbar (${r.n} neu)`)
   }catch(e){console.warn('auPrefetch',e)}}
@@ -2994,6 +3019,24 @@ function offlineWant(){
       [canOrgan()?c.on:'',c.cn].filter(Boolean).forEach(f=>addPdf(f,r.p,c.name));addNt(c,c.name)})});
   reg.filter(r=>!r.hide&&/^(Messe|Credo|Missa)\b/i.test(r.name)).forEach(c=>{[canOrgan()?c.on:'',c.cn].filter(Boolean).forEach(f=>addPdf(f,null,c.name));addNt(c,c.name)});
   return {pdf,nt}}
+/* Build 125: Offline-Stand eines Termins. IDs der Noten-PDFs je Zeile (Choral, für Organisten auch Orgel) – dieselbe Auswahl wie im Auftrittsmodus */
+function offRowIds(r,reg){
+  if(!(r&&(r.t||r.n))||okind(r)==='OX'||!(isChant(r)||r.k==='C'))return [];const c=lookupChant(r,reg);if(!c)return [];
+  return [...new Set([c.cn,canOrgan()?c.on:''].filter(Boolean).flatMap(f=>linksOrOld(f,r.p).l.map(x=>driveId(x.u))).filter(Boolean))]}
+/* tatsächlich gespeicherte PDFs: Liste und Datenbank müssen übereinstimmen (der Browser kann Daten von sich aus löschen) */
+async function offHave(ids){const l=new Set(LS.get('sp.off',[])),h=new Set();for(const id of new Set(ids)){if(!l.has(id))continue;const b=await idbGet('pdf:'+id);if(b&&b.size)h.add(id)}return h}
+let _offDraw=0;
+async function offEvDraw(){
+  const el=$('#offev'),ev=S.sel&&evByKey[S.sel];if(!el||!ev)return;const my=++_offDraw,reg=REG();
+  const rows=getTermin(ev).rows.map(r=>({t:/^Messe\b/i.test(r.t||'')?`${r.t} – ${r.p}`:rowTitle(r)||r.p,ids:offRowIds(r,reg)})).filter(x=>x.ids.length),all=[...new Set(rows.flatMap(x=>x.ids))];
+  if(!all.length){el.innerHTML='';return}
+  const have=await offHave(all);if(my!==_offDraw||$('#offev')!==el)return;
+  const miss=[...new Set(rows.filter(x=>x.ids.some(i=>!have.has(i))).map(x=>x.t))],can=!!GD.cached()&&!(typeof NET!=='undefined'&&!NET.ok);
+  el.innerHTML=miss.length?`<b style="color:#a85f00">○ ${have.size} von ${all.length} Noten-PDFs offline</b> <span class="muted">– es fehlt: ${esc(miss.join(', '))}</span>${can?' <button class="btn sm" id="offevgo">Jetzt laden</button>':''}`
+    :`<b style="color:#1f7a3d">✓ Alle ${all.length} Noten-PDFs dieses Termins sind offline verfügbar</b>`;
+  const g=$('#offevgo');if(g&&miss.length&&can)g.onclick=async()=>{g.disabled=true;const r=await offlineEnsure(all,(k,n)=>{g.textContent=`Lade ${k}/${n} …`});if(r.fail)toast(r.fail+' Datei(en) nicht ladbar');offEvDraw()};
+  document.querySelectorAll('[data-offp]').forEach(e=>{const ids=e.dataset.offp.split(' '),n=ids.filter(i=>have.has(i)).length,ok=n===ids.length;
+    e.textContent=ok?'✓ offline':n?`○ ${n}/${ids.length} offline`:'○ nicht offline';e.classList.toggle('ok',ok)})}
 let _offBusy=false;
 /* Build 116: fehlende Dateien sofort holen (Auftrittsmodus): bis zu 3 gleichzeitig, mit Fortschritt; Ergebnis {n,ok,fail} */
 async function offlineEnsure(ids,prog){
@@ -3042,7 +3085,7 @@ async function offlineAuto(force){
   try{if(!force&&LS.get('sp.offauto',true)===false)return;
     if(!GD.cached()||!window._pulled||(typeof NET!=='undefined'&&!NET.ok))return;
     if(!force&&Date.now()-LS.get('sp.offms',0)<6*3600*1000){await offlineNews();return}
-    const r=await offlinePack(()=>{},true);if(r&&$('#offst'))offlineStatus()}catch(e){console.warn('offlineAuto',e)}}
+    const r=await offlinePack(()=>{},true);if(r&&$('#offst'))offlineStatus();if(r)offEvDraw()}catch(e){console.warn('offlineAuto',e)}}
 async function offlineClear(){const h=LS.get('sp.off',[]);LS.set('sp.offmod',{});for(const id of h)await idbSet('pdf:'+id,null);LS.set('sp.off',[])}
 /* Links im Spielmodus auf lokale Kopie umbiegen, wo vorhanden */
 async function offlineLinks(root){
@@ -3069,7 +3112,7 @@ let _wl=null;
 async function playWake(on){try{if(on){if(navigator.wakeLock&&!_wl){_wl=await navigator.wakeLock.request('screen');_wl.addEventListener('release',()=>{_wl=null})}}else if(_wl){await _wl.release();_wl=null}}catch(e){}}
 
 /* Build 120: Hinweis «Neue Version verfügbar» für alle (auch Mitglieder). Vergleicht die laufende Build-Nummer mit version.txt auf dem Server (beim Start, beim Zurückkehren in die App, alle 10 Minuten) und reagiert, wenn der Service-Worker wechselt. Kein automatisches Neuladen (z. B. mitten im Auftritt). */
-let APP_BUILD=parseInt('124',10)||0;
+let APP_BUILD=parseInt('125',10)||0;
 let _updShown=false,_updLast=0;
 function updBanner(){
   if(_updShown||document.getElementById('updbar'))return;_updShown=true;

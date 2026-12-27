@@ -329,6 +329,18 @@ testSeq('Update-Hinweis: neuere Build-Nummer auf dem Server zeigt Banner, gleich
     fetch=of;return JSON.stringify([a,b])})()`);
   assert.equal(r,'[true,false]');
 });
+test('Gloria entfällt: Advent, Vorfasten, Fasten-/Passionszeit, Aschermittwoch, Requiem, Quatember ausser Pfingsten; Feste behalten es (Build 125)',()=>{
+  const names=re=>[...new Set(events.filter(e=>{ctx._e=e;return run(ctx,'gloriaOhne(_e)')}).map(e=>e.n))].sort();
+  assert.deepEqual(names(),['1. Advent','1. Fastensonntag (Invocabit)','2. Advent','2. Fastensonntag (Reminiscere)','3. Advent','3. Fastensonntag (Oculi)','4. Advent','4. Fastensonntag (Laetare)','Allerseelen','Aschermittwoch','Palmsonntag','Passionssonntag (Judica)',
+    'Quatember-Freitag (Advent)','Quatember-Freitag (Fastenzeit)','Quatember-Freitag (September)','Quatember-Mittwoch (Advent)','Quatember-Mittwoch (Fastenzeit)','Quatember-Mittwoch (September)','Quatember-Samstag (Advent)','Quatember-Samstag (Fastenzeit)','Quatember-Samstag (September)','Quinquagesima','Septuagesima','Sexagesima'].sort());
+  const g=(n,a,rows,neu)=>JSON.parse(run(ctx,`JSON.stringify(gloriaRegel(${JSON.stringify(rows)},{n:'${n}',a:'${a}',d:'2099-03-01'},${neu}))`));
+  const K={p:'Kyrie',k:'L',t:'Messe XVII'},G={p:'Gloria',b:'SR',n:'416',v:'',t:'Messe VIII',k:'L',o:''},S={p:'Sanctus',k:'L',t:'Messe XVII'};
+  assert.deepEqual(g('2. Fastensonntag','Sonntag',[K,G,S],true)[1],{p:'Gloria',b:'',n:'',v:'',t:'–',k:'O',o:''});
+  assert.deepEqual(g('2. Fastensonntag','Sonntag',[K,S],true).map(r=>r.p+r.t),['KyrieMesse XVII','Gloria–','SanctusMesse XVII']);
+  assert.deepEqual(g('2. Fastensonntag','Sonntag',[K,G,S],false),[K,G,S],'gespeichertes Gloria bleibt');
+  assert.equal(g('3. Advent','Sonntag',[K,{p:'Gloria',k:'O',t:''}],false)[1].t,'–');
+  assert.equal(g('3. Advent','Sonntag',[K,S],false).length,2);
+  assert.deepEqual(g('Mariä Verkündigung','Marienfest',[K,G,S],true),[K,G,S])});
 testSeq('PDF-Ansicht: ersetzte Drive-Datei (gleiche ID) kommt neu, unveränderte und Offline-Kopie vom Gerät (Build 113)',async()=>{
   const st=ctx.setTimeout;ctx.setTimeout=setTimeout;
   const r=await run(ctx,`(async()=>{

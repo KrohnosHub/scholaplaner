@@ -43,6 +43,24 @@ function offlineWant(){
       [canOrgan()?c.on:'',c.cn].filter(Boolean).forEach(f=>addPdf(f,r.p,c.name));addNt(c,c.name)})});
   reg.filter(r=>!r.hide&&/^(Messe|Credo|Missa)\b/i.test(r.name)).forEach(c=>{[canOrgan()?c.on:'',c.cn].filter(Boolean).forEach(f=>addPdf(f,null,c.name));addNt(c,c.name)});
   return {pdf,nt}}
+/* Build 125: Offline-Stand eines Termins. IDs der Noten-PDFs je Zeile (Choral, für Organisten auch Orgel) – dieselbe Auswahl wie im Auftrittsmodus */
+function offRowIds(r,reg){
+  if(!(r&&(r.t||r.n))||okind(r)==='OX'||!(isChant(r)||r.k==='C'))return [];const c=lookupChant(r,reg);if(!c)return [];
+  return [...new Set([c.cn,canOrgan()?c.on:''].filter(Boolean).flatMap(f=>linksOrOld(f,r.p).l.map(x=>driveId(x.u))).filter(Boolean))]}
+/* tatsächlich gespeicherte PDFs: Liste und Datenbank müssen übereinstimmen (der Browser kann Daten von sich aus löschen) */
+async function offHave(ids){const l=new Set(LS.get('sp.off',[])),h=new Set();for(const id of new Set(ids)){if(!l.has(id))continue;const b=await idbGet('pdf:'+id);if(b&&b.size)h.add(id)}return h}
+let _offDraw=0;
+async function offEvDraw(){
+  const el=$('#offev'),ev=S.sel&&evByKey[S.sel];if(!el||!ev)return;const my=++_offDraw,reg=REG();
+  const rows=getTermin(ev).rows.map(r=>({t:/^Messe\b/i.test(r.t||'')?`${r.t} – ${r.p}`:rowTitle(r)||r.p,ids:offRowIds(r,reg)})).filter(x=>x.ids.length),all=[...new Set(rows.flatMap(x=>x.ids))];
+  if(!all.length){el.innerHTML='';return}
+  const have=await offHave(all);if(my!==_offDraw||$('#offev')!==el)return;
+  const miss=[...new Set(rows.filter(x=>x.ids.some(i=>!have.has(i))).map(x=>x.t))],can=!!GD.cached()&&!(typeof NET!=='undefined'&&!NET.ok);
+  el.innerHTML=miss.length?`<b style="color:#a85f00">○ ${have.size} von ${all.length} Noten-PDFs offline</b> <span class="muted">– es fehlt: ${esc(miss.join(', '))}</span>${can?' <button class="btn sm" id="offevgo">Jetzt laden</button>':''}`
+    :`<b style="color:#1f7a3d">✓ Alle ${all.length} Noten-PDFs dieses Termins sind offline verfügbar</b>`;
+  const g=$('#offevgo');if(g&&miss.length&&can)g.onclick=async()=>{g.disabled=true;const r=await offlineEnsure(all,(k,n)=>{g.textContent=`Lade ${k}/${n} …`});if(r.fail)toast(r.fail+' Datei(en) nicht ladbar');offEvDraw()};
+  document.querySelectorAll('[data-offp]').forEach(e=>{const ids=e.dataset.offp.split(' '),n=ids.filter(i=>have.has(i)).length,ok=n===ids.length;
+    e.textContent=ok?'✓ offline':n?`○ ${n}/${ids.length} offline`:'○ nicht offline';e.classList.toggle('ok',ok)})}
 let _offBusy=false;
 /* Build 116: fehlende Dateien sofort holen (Auftrittsmodus): bis zu 3 gleichzeitig, mit Fortschritt; Ergebnis {n,ok,fail} */
 async function offlineEnsure(ids,prog){
@@ -91,7 +109,7 @@ async function offlineAuto(force){
   try{if(!force&&LS.get('sp.offauto',true)===false)return;
     if(!GD.cached()||!window._pulled||(typeof NET!=='undefined'&&!NET.ok))return;
     if(!force&&Date.now()-LS.get('sp.offms',0)<6*3600*1000){await offlineNews();return}
-    const r=await offlinePack(()=>{},true);if(r&&$('#offst'))offlineStatus()}catch(e){console.warn('offlineAuto',e)}}
+    const r=await offlinePack(()=>{},true);if(r&&$('#offst'))offlineStatus();if(r)offEvDraw()}catch(e){console.warn('offlineAuto',e)}}
 async function offlineClear(){const h=LS.get('sp.off',[]);LS.set('sp.offmod',{});for(const id of h)await idbSet('pdf:'+id,null);LS.set('sp.off',[])}
 /* Links im Spielmodus auf lokale Kopie umbiegen, wo vorhanden */
 async function offlineLinks(root){

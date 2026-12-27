@@ -62,7 +62,7 @@ function viewTermin(){
   const tplOpts=(sugg.length?`<optgroup label="Passend zum Fest (${esc(ev.c||'')})">${sugg.map(p=>`<option value="${p.id}" ${t.tpl===p.id?'selected':''}>${esc(planLabel(p))}</option>`).join('')}</optgroup>`:'')
     +`<optgroup label="Anderer Festtyp"><option value="">– Festtyp wählen –</option>${CANONS.map(c=>`<option value="c:${esc(c)}">${esc(c)}</option>`).join('')}</optgroup>`;
   return `<div class="grid2 tv" data-tsub="${ro?'vorschau':(S.tsub||'vorschau')}" data-rv="${LS.get('sp.rv',innerWidth<=900?'list':'table')}"><div>
-   ${oldBanner(ev)}<div class="card">
+   ${oldBanner(ev)}${ro?'':gloriaBanner(ev,t)}<div class="card">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn sm" id="back">← Kirchenjahr</button>
      <h2 style="flex:1;min-width:200px"><span class="sw" style="--lc:${lcolor(ev)}"></span>${esc(ev.n)}</h2></div>
     <div class="muted" style="margin-top:4px">${wdOf(ev.d)}, ${fmtD(ev.d)} · ${esc(ev.a)}</div>
@@ -79,6 +79,7 @@ function viewTermin(){
     ${ro?'':`<div class="fields"><label style="grid-column:1/-1"><span>Notiz zum Termin (intern)</span><input type="text" id="tnote" value="${esc(t.note)}"></label></div>`}
     </details>
     <button class="btn pri" id="play" style="margin-top:12px;width:100%;font-size:17px;padding:12px 14px">▶ Auftrittsmodus starten</button>
+    <div class="small" id="offev" aria-live="polite" style="margin-top:8px"></div>
     ${t.rows.length||!ro?'':`<p class="muted">Noch kein Plan angelegt.</p>`}
    </div>
    ${ro?'':`<div class="seg tsw" role="tablist" aria-label="Bereich">${[['vorschau','Vorschau'],['ablauf','Ablauf'],['schola','Schola'+(ev.c?' ('+assignedTo(ev.c).length+')':'')]].map(([k,l])=>`<button data-tsub="${k}" aria-pressed="${(S.tsub||'vorschau')===k}">${l}</button>`).join('')}</div>`}
@@ -100,7 +101,7 @@ function viewTermin(){
        <button class="btn pri" id="pdf">PDF ${S.prev==='lieder'?'Liederplan':'Scholaplan'}</button>
        <button class="btn" id="copy">Text kopieren</button>
      </div>
-     <p class="hint" style="margin-top:8px">Der Liederplan enthält nie YouTube-Links und ist zum Weitergeben gedacht.</p>
+     <p class="hint" style="margin-top:8px">Der Liederplan enthält nie YouTube-Links und ist zum Weitergeben gedacht. Die Spalte «Hinweis» erscheint darin, der «Orgel-Hinweis» nicht.</p>
     </div><div id="abg"></div></div></div>`;
 }
 /* Nummer -> Titel aus dem Liederverzeichnis (Katalog); mehrere Treffer = mehrdeutig */
@@ -208,6 +209,10 @@ function regCard(ev,t){
    ${dr.length?`<p class="small muted">Bewusst nicht mehr zugeordnet: ${esc(dr.map(r=>r.name).join(', '))}</p>`:''}
    ${ro?'':`<div class="fields" style="align-items:end"><label style="grid-column:span 2"><span>Gesang diesem Fest zuordnen</span><input type="text" id="rcn" autocomplete="off" placeholder="Incipit tippen (auch ohne Akzente)"></label><label><span>Position</span><select id="rcp">${POSS.map(x=>`<option ${x==='Communio'?'selected':''}>${x}</option>`).join('')}</select></label></div><div class="sgl" id="rcs" hidden></div><button class="btn sm" id="rca" style="margin-top:6px">Zuordnen + in Plan einsetzen</button>`}
   </div>`}
+/* Build 125: Gloria steht im Plan, obwohl es an diesem Tag entfällt (nur Hinweis, nichts wird geändert) */
+function gloriaBanner(ev,t){
+  if(ev.act||ev.d<TODAY||!gloriaOhne(ev))return '';const g=t.rows.find(r=>isGloria(r)&&okind(r)!=='OX'&&(r.t||r.n));if(!g)return '';
+  return `<div class="card" style="border-left:4px solid #c77c00;background:#fff7e6"><b>⚠ Gloria entfällt an diesem Tag</b><p class="small" style="margin:4px 0 0">Im Ablauf steht aber «${esc(rowTitle(g)||rowNr(g))}». Falls das nicht gewollt ist: bei der Zeile den Typ «Entfällt (–)» wählen.</p></div>`}
 function previewHTML(ev,t){
   const sch=S.prev==='schola'&&canSchola();
   const reg=sch?REG():[];
@@ -223,15 +228,16 @@ function previewHTML(ev,t){
       const lk=[];
       if(c&&c.cn){const x=linksOrOld(c.cn,r.p);lk.push(lnkHtml(lnkStr(x.l),'Choral'));if(x.old)lk.push('<span style="color:#c77c00;font-weight:600">⚠ nur alte Version</span>')}
       if(c&&c.yt&&showYt()) lk.push(lnkHtml(c.yt,'YouTube'));
-      if(c&&showNt()&&(r.k!=='C'||ntUrl(c.name,c,r.p).includes('#drive='))) lk.push(`<a href="${esc(ntUrl(c.name,c,r.p))}" target="_blank" rel="noopener">Notator</a>`);
+      if(c&&showNt()&&ntUrl(c.name,c,r.p).includes('#drive=')) lk.push(`<a href="${esc(ntUrl(c.name,c,r.p))}" target="_blank" rel="noopener">Notator</a>`);
       if(!c){if(r.k!=='C')lk.push('<span style="color:#a8322d">nicht im Register</span>')}
       else if(!c.cn&&!(c.yt&&showYt())) lk.push('<span style="color:#888">Links fehlen</span>');
+      const oi=offRowIds(r,reg);if(oi.length)lk.push(`<span class="offp" data-offp="${esc(oi.join(' '))}"></span>`);
       extra=`<span class="lk">${lk.join('')}</span>`;
       if(showOrgan()&&canOrgan()){
         if(c&&c.on){const x=linksOrOld(c.on,r.p);extra+=`<span class="org">${lnkHtml(lnkStr(x.l),'Orgel')}${x.old?'<span style="color:#c77c00;font-weight:600">⚠ nur alte Version</span>':''}</span>`}
       }
     }
-    if(sch&&r.h) extra+=`<span class="org" style="color:#555">${esc(r.h)}</span>`;
+    if(r.h) extra+=`<span class="org" style="color:#555">${esc(r.h)}</span>`;
     if(sch&&showOrgan()&&canOrgan()&&r.o) extra+=`<span class="org">Orgel: ${esc(r.o)}</span>`;
     h+=`<tr><td class="p">${pBreak(r.p)}</td><td class="n">${esc(rowNr(r))}</td><td>${esc(rowTitle(r))}${extra}</td></tr>`;
   });
@@ -259,7 +265,7 @@ function bindTermin(){
   let t=getTermin(ev);
   const commit=()=>{if(canEdit()){if(t.rows.length){t.vars=t.vars||{};t.vars[t.sch]={rows:JSON.parse(JSON.stringify(t.rows)),tpl:t.tpl||''}}setTermin(ev,t)}};
   window._rsI=null;drawSheet(ev,t);
-  drawRows(ev,t); const pv=()=>{$('#prev').innerHTML=previewHTML(ev,t);$('#abg').innerHTML=abgCard(ev,t)}; pv();
+  drawRows(ev,t); const pv=()=>{$('#prev').innerHTML=previewHTML(ev,t);$('#abg').innerHTML=abgCard(ev,t);offEvDraw()}; pv();
   window._rsCtx={commit,pv,ev,t};
   const rvNow=()=>LS.get('sp.rv',innerWidth<=900?'list':'table');
   const rvApply=()=>{const tv=$('.tv');if(tv)tv.dataset.rv=rvNow();const b=$('#rvt');if(b)b.textContent=rvNow()==='list'?'Tabelle':'Liste'};
@@ -426,14 +432,16 @@ async function makePdf(ev,t,intern){
     const lines=doc.setFont('times','normal').setFontSize(12).splitTextToSize(title,W-M-M-62);
     const c=intern&&(isChant(r)||r.k==='C')?lookupChant(r,reg):null;
     const extra=[];
-    if(intern&&(isChant(r)||r.k==='C')){ if(c&&c.cn)linksFor(c.cn,r.p).forEach((x,i,a)=>extra.push([lnkName(a,i,'Choral'),x.u]));if(c&&showNt()&&(r.k!=='C'||ntUrl(c.name,c,r.p).includes('#drive=')))extra.push(['Notator',ntUrl(c.name,c,r.p)]); if(c&&c.yt&&showYt())parseLinks(c.yt).forEach(x=>extra.push([x.l||'YouTube',x.u])); if(showOrgan()&&canOrgan()&&c&&c.on)linksFor(c.on,r.p).forEach((x,i,a)=>extra.push([x.l||'Orgel',x.u]));}
+    if(intern&&(isChant(r)||r.k==='C')){ if(c&&c.cn)linksOrOld(c.cn,r.p).l.forEach((x,i,a)=>extra.push([lnkName(a,i,'Choral'),x.u]));if(c&&showNt()&&ntUrl(c.name,c,r.p).includes('#drive='))extra.push(['Notator',ntUrl(c.name,c,r.p)]); if(c&&c.yt&&showYt())parseLinks(c.yt).forEach(x=>extra.push([x.l||'YouTube',x.u])); if(showOrgan()&&canOrgan()&&c&&c.on)linksOrOld(c.on,r.p).l.forEach((x,i,a)=>extra.push([x.l||'Orgel',x.u]));}
+    /* allgemeiner Hinweis: seit Build 125 auch im öffentlichen Liederplan */
+    doc.setFont('helvetica','italic');doc.setFontSize(9);const hl=r.h?doc.splitTextToSize(lat(r.h),W-M-M-62):[];
     const orgn=intern&&showOrgan()&&canOrgan()&&r.o;
     /* Position: bei Bedarf auf bis zu 2 Zeilen umbrechen (Spalte 36 mm), Nummer: Schrift verkleinern, bis sie in die Spalte (23 mm) passt */
     const ptxt=lat(r.p).toUpperCase();let pfs=8;doc.setFont('helvetica','bold');doc.setFontSize(pfs);
     while(pfs>6.5&&doc.getTextWidth(ptxt)>36){pfs-=.25;doc.setFontSize(pfs)}
     const plines=doc.splitTextToSize(ptxt,36).slice(0,2);
     let nfs=11;doc.setFontSize(nfs);while(nfs>6&&doc.getTextWidth(nr)>23){nfs-=.5;doc.setFontSize(nfs)}
-    pageBreak(Math.max(lines.length*5.2,plines.length*3.4)+(orgn?5:0)+(intern&&r.h?5:0)+6);
+    pageBreak(Math.max(lines.length*5.2,plines.length*3.4)+(orgn?5:0)+(hl.length*4.5)+6);
     doc.setFont('helvetica','bold');doc.setFontSize(pfs);doc.setTextColor(100);doc.text(plines,M,y,{lineHeightFactor:1.25});
     doc.setFont('helvetica','bold');doc.setFontSize(nfs);doc.setTextColor(20);doc.text(nr,M+38,y);
     doc.setFont('times','normal');doc.setFontSize(12);doc.text(lines,M+62,y);
@@ -441,7 +449,7 @@ async function makePdf(ev,t,intern){
     if(extra.length){let x=M+62;doc.setFont('helvetica','normal');doc.setFontSize(9);
       extra.forEach(([l,u])=>{doc.setTextColor(28,60,156);doc.textWithLink(l,x,y,{url:u});x+=doc.getTextWidth(l)+6});y+=4.5;}
     if(intern&&r.k==='G'&&!c){doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(168,50,45);doc.text('nicht im Register',M+62,y);y+=4.5}
-    if(intern&&r.h){doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(90);doc.text(doc.splitTextToSize(lat(r.h),W-M-M-62),M+62,y);y+=4.5*Math.max(1,doc.splitTextToSize(lat(r.h),W-M-M-62).length)}
+    if(hl.length){doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(90);doc.text(hl,M+62,y);y+=4.5*hl.length}
     if(orgn){doc.setFont('helvetica','italic');doc.setFontSize(9);doc.setTextColor(106,63,158);doc.text(lat('Orgel: '+r.o),M+62,y);y+=4.5}
     y+=2.2;
   });

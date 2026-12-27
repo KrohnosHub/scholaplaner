@@ -57,7 +57,7 @@ function rowTitle(r){
 }
 function planText(ev,t){
   const lines=[`${ev.n}`,`${wdOf(ev.d)}, ${fmtD(ev.d)}`,''];
-  t.rows.forEach(r=>{const n=rowNr(r);lines.push(`${r.p}: ${n?n+'  ':''}${rowTitle(r)}`.trim())});
+  t.rows.forEach(r=>{const n=rowNr(r);lines.push(`${r.p}: ${n?n+'  ':''}${rowTitle(r)}`.trim()+(r.h?` (${r.h})`:''))});
   return lines.join('\n');
 }
 

@@ -100,7 +100,7 @@ function onboardHelp(){
     <li>Beim ersten Login erscheint «Google hat diese App nicht überprüft»: «Erweitert» → «Weiter».</li></ol>
    <p style="margin:6px 0 2px"><b>Pro Mitglied (Karte «Onboarding» oben)</b></p>
    <ol style="margin:0 0 8px 18px;padding:0">
-    <li>«Zugriffe laden», Google-E-Mail eintragen.</li>
+    <li>Die Mitgliederliste lädt von selbst. Unter «Person hinzufügen» Name und Google-E-Mail eintragen; bei Organisten «Organist» ankreuzen (sieht Organistennoten).</li>
     <li>Rechte wählen: <b>Liturgie</b> (Noten/PDFs) meist «Lesen»; <b>Planer</b> (Termine, Register) «Lesen», «Bearbeiten» nur für Mitverwalter; <b>Notator</b> nur, wenn Notator-Dateien sichtbar sein sollen.</li>
     <li>Häkchen «Einladung per E-Mail senden» setzen (Google verschickt die Freigabemail mit Planer-Link, eine je Person).</li>
     <li>«Hinzufügen». Das Mitglied meldet sich mit dem Google-Konto an und sieht den Planer als «Nur Lesen».</li></ol>
