@@ -17,7 +17,7 @@ function auItems(ev){
   return t.rows.filter(r=>(r.t||r.n||r.k==='O')&&okind(r)!=='OX').map(r=>{
     const c=(isChant(r)||r.k==='C')?lookupChant(r,reg):null;
     const pick=f=>{if(!(c&&c[f]))return [];const o=linksOrOld(c[f],r.p);return o.l.map((x,i,a)=>({u:x.u,n:lnkName(a,i,f==='on'?'Orgel':'Choral'),old:o.old}))};
-    return {r,pos:r.p||'',nr:rowNr(r),title:rowTitle(r),org:r.o||'',hint:r.h||'',chant:!!c||isChant(r)||r.k==='C',on:canOrgan()?pick('on'):[],cn:pick('cn')}})}
+    return {r,pos:r.p||'',nr:rowNr(r),title:rowTitle(r),org:canOrgan()?r.o||'':'',hint:r.h||'',chant:!!c||isChant(r)||r.k==='C',on:canOrgan()?pick('on'):[],cn:pick('cn')}})}
 /* Dateien des Stücks im gewählten Modus; Rückfall auf die andere Sorte (mit Hinweis) */
 function auFiles(it){
   const first=AU.mode==='on'&&canOrgan()?'on':'cn',second=first==='on'?'cn':(canOrgan()?'on':'');
