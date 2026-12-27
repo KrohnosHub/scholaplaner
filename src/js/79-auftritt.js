@@ -104,9 +104,9 @@ function playOpen(key){
   AU.mode=canOrgan()?LS.get('sp.aumode','on'):'cn';AU.dbl=LS.get('sp.audbl','1')!=='0';
   let el=document.getElementById('au');if(el)el.remove();
   el=document.createElement('div');el.id='au';
-  el.innerHTML=`<div class="auh"><button class="btn pvx" id="aux">✕ Schliessen</button><div class="aut" id="aut"></div>
+  el.innerHTML=`<div class="auh"><button class="btn pvx" id="aux" aria-label="Schliessen">✕<span class="auxt"> Schliessen</span></button><div class="aut" id="aut"></div>
     ${canOrgan()?`<span class="aum" id="aum"><button class="btn" data-m="on">Orgel</button><button class="btn" data-m="cn">Choral</button></span>`:''}
-    <span class="auz"><button class="btn" id="audb" title="Zwei Seiten nebeneinander (Querformat)" aria-label="Zwei Seiten nebeneinander" hidden><span class="audi"><i></i><i></i></span></button><button class="btn" id="aum1" aria-label="Verkleinern">−</button><button class="btn" id="auw" aria-label="Ganze Seite">⤢</button><button class="btn" id="aup1" aria-label="Vergrössern">+</button><button class="btn" id="aulb">≡ Ablauf</button></span></div>
+    <span class="auz"><button class="btn" id="audb" title="Zwei Seiten nebeneinander (Querformat)" aria-label="Zwei Seiten nebeneinander" hidden><span class="audi"><i></i><i></i></span></button><button class="btn" id="aum1" aria-label="Verkleinern">−</button><button class="btn" id="auw" aria-label="Ganze Seite">⤢</button><button class="btn" id="aup1" aria-label="Vergrössern">+</button><button class="btn" id="aulb" aria-label="Ablauf">≡<span class="auxt"> Ablauf</span></button></span></div>
     <div class="aui" id="aui"></div><div class="aub" id="aub"></div>
     <div class="auf"><button class="aun" id="aup"></button><button class="aun" id="aun"></button></div><div class="aul" id="aul" hidden></div>`;
   document.body.appendChild(el);document.body.style.overflow='hidden';

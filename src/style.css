@@ -298,3 +298,26 @@ body.sim{padding-bottom:64px}
 #au .aulnr{flex:0 0 3.5em;font-weight:700;color:#2b3a67}
 #au .ault{flex:1}
 #au .aulm{color:#2b3a67}
+
+/* Build 123: Auftrittsmodus auf dem Handy – Kopf in einer Zeile, schmale Info- und Fusszeile, damit die Noten mehr Platz haben */
+@media (max-width:700px){
+  #au .btn{padding:6px 10px;font-size:16px;min-height:40px;min-width:40px}
+  #au .auh{flex-wrap:nowrap;gap:5px;padding:max(env(safe-area-inset-top,0px),4px) 6px 4px;border-bottom-width:2px}
+  #au .auxt{display:none}
+  #au .aut{flex:1 1 auto;min-width:0;font-size:14px}
+  #au .aut b{display:none}
+  #au .aus{margin-left:0}
+  #au .aum,#au .auz{gap:4px;flex:none}
+  #au .aui{padding:3px 8px;gap:6px}
+  #au .aup{font-size:11px}
+  #au .aunr{font-size:15px;padding:0 7px}
+  #au .aut2{font-size:16px}
+  #au .aufb{font-size:12px}
+  #au .aub{padding:4px}
+  #au .aun{padding:5px 10px;gap:0}
+  #au .aul1{font-size:12px}
+  #au .aul2{font-size:15px}
+  #au .auf{border-top-width:2px}
+  #au .autp{margin-top:3vh;padding:22px 18px}
+  #au .autpt{font-size:28px}
+}
