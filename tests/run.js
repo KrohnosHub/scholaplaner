@@ -343,6 +343,17 @@ test('Gloria entfällt: Advent, Vorfasten, Fasten-/Passionszeit, Aschermittwoch,
   assert.equal(g('3. Advent','Sonntag',[K,{p:'Gloria',k:'O',t:''}],false)[1].t,'–');
   assert.equal(g('3. Advent','Sonntag',[K,S],false).length,2);
   assert.deepEqual(g('Mariä Verkündigung','Marienfest',[K,G,S],true),[K,G,S])});
+test('Archiv-Korrektur: Oktavtag (1.1.) getrennt vom Sonntag in der Weihnachtsoktav; Vorlagen nach Jahreszeit; Asperges nur sonntags (Build 128)',()=>{
+  const P=(id,c)=>({id,t:id,c,y:'',v:'',s:'Männer',m:'',r:[['Asperges','SR','410','','Asperges I','L'],['Communio','','','','Vidérunt omnes','G']]});
+  const okt='1RZaPgXWrFE0__7coFe-CNW_Y13_n-4su',C=makeCtx({events:[{d:'2099-01-01',n:'Oktavtag von Weihnachten (Neujahr)',a:'Hochfest',c:null,pid:null,note:'',kj:'2098/99'}],plans:[P(okt,'Sonntag in der Weihnachtsoktav'),P('x','Sonntag in der Weihnachtsoktav')].map((p,i)=>i?{...p,r:[['Communio','','','','Tolle puerum','G']]}:p),
+    chants:[['A','','Vidérunt omnes','','1','','','','','','',['x']]].map(c=>{c[10]=['Sonntag in der Weihnachtsoktav'];c[11]='Communio';return c}),hym:[],ft:[],stand:'2026-01-01'});
+  assert.equal(run(C,`planById['${okt}'].c`),'Oktavtag von Weihnachten (1.1.)');
+  assert.equal(run(C,"planById['x'].c"),'Sonntag in der Weihnachtsoktav');
+  assert.equal(run(C,"D.chants[0][10].join()"),'Oktavtag von Weihnachten (1.1.)');
+  assert.equal(run(C,"const _e=EV.find(e=>e.d==='2099-01-01');_e.pid+'|'+getTermin(_e).rows.map(r=>r.p).join()"),okt+'|Communio');
+  const z=d=>run(C,`akZeit('${d}')`);
+  assert.deepEqual(['2027-12-03','2027-01-01','2027-04-02','2027-05-07','2027-05-14','2026-05-29','2025-08-01','2027-07-02','2027-09-03','2027-10-01','2027-03-05','2020-03-07','2027-08-06'].map(z),['advent','weihn','oktav','ostern','pfvigil','pfwoche','aug1','heims','sept','okt','sonst','quatfasten','sommer']);
+  assert.equal(run(ctx,"JSON.stringify([2032,2033].map(y=>{const c={y0:y};const x=KJ_ROOT['Sonntag in der Weihnachtsoktav'](c);return x.none?'entfällt':kjIso(x.t)}))"),'["2032-12-26","entfällt"]')});
 testSeq('PDF-Ansicht: ersetzte Drive-Datei (gleiche ID) kommt neu, unveränderte und Offline-Kopie vom Gerät (Build 113)',async()=>{
   const st=ctx.setTimeout;ctx.setTimeout=setTimeout;
   const r=await run(ctx,`(async()=>{

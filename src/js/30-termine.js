@@ -12,7 +12,7 @@ function kjAppend(events){
   return all}
 
 /* ---------- Termine ---------- */
-const EV=kjAppend(D.events).map((e,i)=>({...e,key:e.d+'|'+e.n,i}));
+const EV=(()=>{const ids=new Set(D.plans.map(p=>p.id));return kjAppend(D.events).map((e,i)=>({...akFix(e,x=>ids.has(x)),key:e.d+'|'+e.n,i}))})();
 const evByKey=Object.fromEntries(EV.map(e=>[e.key,e]));
 const plansByCanon={}; D.plans.forEach(p=>{(plansByCanon[p.c]=plansByCanon[p.c]||[]).push(p)});
 const planById=Object.fromEntries(D.plans.map(p=>[p.id,p]));
@@ -58,7 +58,7 @@ function defaultTermin(ev){
   if(AUTO[ev.key]) return AUTO[ev.key];
   const pid=ev.act||ev.pid, p=pid&&planById[pid];
   const t={sch:'Männer',tpl:pid||'',rows:p?addIte(p.r.map(rowFromArr),ev):[],note:'',status:p?(ev.act?'fertig':'Vorschlag'):'offen',src:ev.act?'archiv':'vorschlag'};
-  if(p){const a=applyReg(ev,t.rows);t.rows=gloriaRegel(a.rows,ev,true);t.regInfo=a.info}
+  if(p){const a=applyReg(ev,t.rows);t.rows=aspergesRegel(gloriaRegel(a.rows,ev,true),ev);t.regInfo=a.info}
   return AUTO[ev.key]=t;
 }
 function getTermin(ev){const t=S.termine[ev.key];if(!t)return defaultTermin(ev);const r=gloriaRegel(addIte(t.rows,ev),ev,false);if(r!==t.rows)t.rows=r;return t}
@@ -106,7 +106,7 @@ function applyReg(ev,rows){
 function setTermin(ev,t){delete t.src;delete t.regInfo;S.termine[ev.key]=t;save();dbPut('termine',ev.key,{sch:t.sch,tpl:t.tpl||'',rows:JSON.stringify(t.rows),note:t.note||'',status:t.status,vars:JSON.stringify(t.vars||{})})}
 function applyTemplate(ev,t,pid){
   const p=planById[pid]; if(!p) return;
-  t.tpl=pid; {const a=applyReg(ev,addIte(p.r.map(rowFromArr),ev));t.rows=gloriaRegel(a.rows,ev,true);t.regInfo=a.info}
+  t.tpl=pid; {const a=applyReg(ev,addIte(p.r.map(rowFromArr),ev));t.rows=aspergesRegel(gloriaRegel(a.rows,ev,true),ev);t.regInfo=a.info}
   if(p.s&&p.s!=='Männer'&&!t.schaSet) t.sch='Männer';
   if(t.status==='offen'||t.status==='Vorschlag') t.status='Entwurf';
 }

@@ -6,7 +6,7 @@ const kjLabel=y=>y+'/'+String(y+1).slice(2);
 /* Feste Wurzeln, deren Regel sich aus 2–3 Beispieljahren nicht eindeutig ableiten lässt (kirchenrechtlich bekannte Regeln) */
 const KJ_ROOT={
  '1. Advent':c=>c.adv1,
- 'Sonntag in der Weihnachtsoktav':c=>{const t=kjOn(kjU(c.y0,12,26),0);return t<=kjU(c.y0,12,31)?{t}:{t:kjU(c.y0,12,30),u:'kein Sonntag zwischen 26. und 31.12.'}},
+ 'Sonntag in der Weihnachtsoktav':c=>{const t=kjOn(kjU(c.y0,12,26),0);return t<=kjU(c.y0,12,31)?{t}:{none:1}},
  'Namen-Jesu-Fest':c=>{const t=kjOn(kjU(c.y0+1,1,2),0);return t<=kjU(c.y0+1,1,5)?t:kjU(c.y0+1,1,2)},
  'Hl. Familie (1. So. n. Epiphanie)':c=>kjOn(kjU(c.y0+1,1,7),0),
  'Rosenkranzsonntag':c=>kjOn(kjU(c.y0+1,10,1),0),
@@ -46,7 +46,7 @@ function kjEval(R,n,c,memo){
   if(memo[n]!==undefined)return memo[n];
   const r=R.rules[n];let v=null;
   if(!r)v=null;
-  else if(r.k==='root'){const x=KJ_ROOT[n](c);v=typeof x==='object'&&x?x:{t:x}}
+  else if(r.k==='root'){const x=KJ_ROOT[n](c);v=typeof x==='object'&&x?(x.none?null:x):{t:x}}
   else if(r.k==='fix'){const a=kjU(c.y0,r.m,r.d),b=kjU(c.y0+1,r.m,r.d);const t=(a>=c.adv1&&a<c.advN)?a:(b>=c.adv1&&b<c.advN)?b:null;v=t===null?null:{t}}
   else if(r.k==='eas')v={t:c.E+r.o*KJ_DAY};
   else if(r.k==='rel'){const b=kjEval(R,r.to,c,memo);v=b?{t:b.t+r.o*KJ_DAY,u:b.u}:null}
@@ -73,7 +73,7 @@ function genKJ(ref,y0,all){
   for(const n in R.rules){if(!disp.has(n))continue;const v=kjEval(R,n,c,memo);if(v)blocked.add(v.t)}
   /* regelbasierte Termine */
   for(const n in R.rules){const r=R.rules[n];if(r.k==='mon')continue;
-    const v=kjEval(R,n,c,memo);if(!v){miss.push(n);continue}
+    const v=kjEval(R,n,c,memo);if(!v){if(n!=='Sonntag in der Weihnachtsoktav')miss.push(n);continue} // Weihnachten am Sonntag: entfällt, der Oktavtag 1.1. hat Vorrang
     if(!inK(v.t))continue;
     const l=latest(n),e=add(n,v.t,l,stable(n),v.u);
     if(r.k==='fix'&&['Heiligenfest','Marienfest','Fest'].includes(l.a)&&kjWd(v.t)===0&&!disp.has(n)&&!/^UNSICHER/.test(e.note))
