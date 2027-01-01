@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-kuySNarLOrpaDHdNqNq3dOAD9gVA+Y421zlPqQxWPhI=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-fafB6NkVcdEm/sypc0MBZwLMusi9toqudOxsItFoBDM=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src 'self' https://krohnoshub.github.io/notator/ https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 130 -->
+<!-- Build 131 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -343,6 +343,17 @@ body:has(#au) #updbar{display:none!important}
 .paper .offp{font:11px var(--f-ui);color:#a85f00;white-space:nowrap}
 .paper .offp.ok{color:#1f7a3d}
 @media print{.offp{display:none}}
+/* «Üben» (Build 131) */
+.ueb{font:600 12px var(--f-ui);color:#1f6b3a;background:#eaf5ec;border:1px solid #9cc9a8;border-radius:12px;padding:3px 10px;cursor:pointer;white-space:nowrap}
+.ueb:hover{background:#d8eedd}
+@media (pointer:coarse){.ueb{padding:7px 13px;font-size:13px;border-radius:16px}}
+#ueb{position:fixed;inset:0;z-index:9100;display:flex;flex-direction:column;background:#1a2414}
+#ueb .uebh{display:flex;align-items:center;gap:10px;padding:max(env(safe-area-inset-top,0px),6px) 10px 6px;background:#fff;color:#111;border-bottom:3px solid #2b3a67}
+#ueb .uebt{flex:1;min-width:0;font:700 17px var(--f-ui);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ueb .uebx{background:#2b3a67;color:#fff;border-color:#2b3a67;font-weight:700;min-height:44px;padding:8px 14px}
+#ueb .uebb{flex:1;min-height:0;display:flex;justify-content:center}
+#ueb iframe{flex:1;width:100%;height:100%;border:0;background:#1a2414}
+#ueb .pvmsg{color:#e0e8c0;margin-top:30px;font-size:17px;padding:0 16px;text-align:center}
 
 #login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10000}
 #login[hidden]{display:none}
@@ -356,7 +367,7 @@ body:has(#au) #updbar{display:none!important}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 130</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 131</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -1472,6 +1483,7 @@ function previewHTML(ev,t){
       const c=lookupChant(r,reg);
       const lk=[];
       if(c&&c.cn){const x=linksOrOld(c.cn,r.p);lk.push(lnkHtml(lnkStr(x.l),'Choral'));if(x.old)lk.push('<span style="color:#c77c00;font-weight:600">⚠ nur alte Version</span>')}
+      if(c){const u=uebHtml(c,r.p,rowTitle(r)||c.name);if(u)lk.push(u)}
       if(c&&c.yt&&showYt()) lk.push(lnkHtml(c.yt,'YouTube'));
       if(c&&showNt()&&ntUrl(c.name,c,r.p).includes('#drive=')) lk.push(`<a href="${esc(ntUrl(c.name,c,r.p))}" target="_blank" rel="noopener">Notator</a>`);
       if(!c){if(r.k!=='C')lk.push('<span style="color:#a8322d">nicht im Register</span>')}
@@ -1811,7 +1823,8 @@ function drawGes(){
     const artCell=()=>ro?esc(r.art):`<select class="cell-in" data-k="${esc(r.key)}" data-f="art" title="Art dieses eigenen Eintrags ändern">${artOpts(r.art)}</select>`;
     const ed=(k,v,w)=>ro?esc(v):`<input class="cell-in" style="min-width:${w}px" type="text" data-k="${esc(r.key)}" data-f="${k}" value="${esc(v)}">`;
     const noNt=!showNtl()||(r.art===ART_CHOR&&!ntParse(r.nt).length); /* Chor-Stücke: kein Notator-Link, solange keine Notator-Datei verknüpft ist */
-    const info=`${noNt?'':ntBlock(r)+(ro?'':` <button class="btn sm" data-nt="${esc(r.key)}" title="Notator-Datei aus Google Drive manuell verknüpfen">🔗 Datei</button>`)+' · '}${chg?'urspr.: '+esc(stripCnt(r.orig))+(r.nr!==r.onr?' ('+esc(r.onr||'ohne Nr.')+')':'')+' · ':''}${esc(r.po)}${r.fe.length||r.fx?' · <span title="Feste, an denen der Gesang vorgesehen ist">Feste:</span> '+(r.fe.length?r.fe.map(x=>'<span class="pill">'+esc(x)+'</span>').join(' '):'<span class="muted">keine</span>')+(r.fx?' <span class="pill ok" title="manuell festgelegt – fliesst in neue Pläne ein">angepasst</span>':''):''}${ro?'':` <button class="btn sm" data-fe="${esc(r.key)}" title="Position und Feste bearbeiten">✎ Feste</button>`}`, dele=`${isDup(r)?'<span class="pill warn">ähnlich</span> ':''}<label class="chk"><input type="checkbox" data-k="${esc(r.key)}" data-f="hide" ${r.hide?'checked':''}> ${r.hide?'gelöscht – wiederherstellen':'löschen'}</label>`;
+    const ueb=uebFiles(r,'').length?uebHtml(r,'',r.name)+' · ':'';
+    const info=`${ueb}${noNt?'':ntBlock(r)+(ro?'':` <button class="btn sm" data-nt="${esc(r.key)}" title="Notator-Datei aus Google Drive manuell verknüpfen">🔗 Datei</button>`)+' · '}${chg?'urspr.: '+esc(stripCnt(r.orig))+(r.nr!==r.onr?' ('+esc(r.onr||'ohne Nr.')+')':'')+' · ':''}${esc(r.po)}${r.fe.length||r.fx?' · <span title="Feste, an denen der Gesang vorgesehen ist">Feste:</span> '+(r.fe.length?r.fe.map(x=>'<span class="pill">'+esc(x)+'</span>').join(' '):'<span class="muted">keine</span>')+(r.fx?' <span class="pill ok" title="manuell festgelegt – fliesst in neue Pläne ein">angepasst</span>':''):''}${ro?'':` <button class="btn sm" data-fe="${esc(r.key)}" title="Position und Feste bearbeiten">✎ Feste</button>`}`, dele=`${isDup(r)?'<span class="pill warn">ähnlich</span> ':''}<label class="chk"><input type="checkbox" data-k="${esc(r.key)}" data-f="hide" ${r.hide?'checked':''}> ${r.hide?'gelöscht – wiederherstellen':'löschen'}</label>`;
     const cls=(r.hide?'hid':'')+(isDup(r)?' dup':'');
     const tr=`<tr class="${cls}"><td class="small muted">${artCell()}</td><td class="num">${ed('nr',r.nr,70)}</td><td>${ed('nm',r.name,220)}<div class="small muted">${info}</div></td><td>${f('cn')}</td><td>${f('yt')}</td>${canOrgan()?`<td>${f('on')}</td>`:''}${ro?'':`<td class="small">${dele}</td><td class="num muted">${esc(r.cnt)}</td><td class="num muted">${esc(r.last)}</td>`}</tr>`;
     const card=`<article class="gc ${cls}"><div class="gct"><span class="gcn">${ed('nr',r.nr,0)}</span><span class="gcm">${ed('nm',r.name,0)}</span></div><div class="small muted gci">${artCell()} · ${info}</div><div class="gcl"><div><span class="gcll">Choral</span>${f('cn')}</div><div><span class="gcll">YouTube</span>${f('yt')}</div>${canOrgan()?`<div><span class="gcll">Orgel</span>${f('on')}</div>`:''}</div>${ro?'':`<div class="gcf small">${dele}<span class="muted">${esc(r.cnt)}× · zuletzt ${esc(r.last||'–')}</span></div>`}</article>`;
@@ -2395,7 +2408,8 @@ const vdHilfe=()=>`   <div class="card"><h2>So funktioniert es</h2>
     <p class="small"><b>Termin</b>: Die Vorschau zeigt den <i>Liederplan</i> (ohne Links, zum Weitergeben) oder den <i>Scholaplan</i> (mit Links zu den Noten). Mit den Schaltern wählst du, was angezeigt wird: <i>YouTube</i>, <i>Notator-Versionen</i> und <i>Alte Versionen</i> sind standardmässig aus${canOrgan()?'; <i>Orgelnoten</i> blendet die Organistennoten ein':''}. PDF-Export und Text kopieren stehen darunter. Unter dem Knopf «Auftrittsmodus starten» siehst du, ob alle Noten des Termins auf dem Gerät gespeichert sind (✓ offline); fehlende holt «Jetzt laden». Der <i>Auftrittsmodus</i> zeigt die Noten aller Stücke des Festes im Vollbild; unten siehst du das vorherige und das nächste Stück, «≡ Ablauf» springt direkt zu einem Stück${canOrgan()?'; oben wechselst du zwischen Orgel- und Choralnoten':''}. Noten öffnen direkt im Planer im Vollbild; oben rechts schliesst «✕ Schliessen».</p>
     <p class="small"><b>Gesänge (Schola / Chor)</b>: Register aller Gesänge mit den Links zu den Noten. «Alte Versionen» und «Notator» blenden die jeweiligen Links ein.</p>
     <p class="small"><b>Liederbuch</b>: alle Liednummern, Standard Salve Regina.</p>
-    ${READONLY?'':`<p class="small"><b>Nur für Bearbeiter</b>: Im Termin stehen zusätzlich <i>Ablauf</i> (Zeilen bearbeiten) und <i>Schola</i> sowie «Vorlage laden» bereit. Die Spalte <i>Hinweis</i> erscheint auch im öffentlichen Liederplan, der <i>Orgel-Hinweis</i> nur bei Organisten und Bearbeitern. Im Advent, von Septuagesima bis Palmsonntag, am Aschermittwoch, an Quatembertagen (ausser Pfingsten) und im Requiem steht das Gloria automatisch auf «–»; an Festen in diesen Zeiten bleibt es. Das Archiv, die Prüfungen und die Mitgliederverwaltung findest du in der Verwaltung.</p><p class="small"><b>Link für Gäste</b> (Termin, unter der Vorschau; nur Besitzer): erstellt ein PDF mit Liederplan und Choralnoten und dazu einen Link, der ohne Google-Konto funktioniert. «Aktualisieren» behält den Link. «Link sperren» macht ihn ungültig; 14 Tage nach dem Termin geschieht das automatisch, sobald du den Planer öffnest.</p>`}
+    ${READONLY?'':`<p class="small"><b>Nur für Bearbeiter</b>: Im Termin stehen zusätzlich <i>Ablauf</i> (Zeilen bearbeiten) und <i>Schola</i> sowie «Vorlage laden» bereit. Die Spalte <i>Hinweis</i> erscheint auch im öffentlichen Liederplan, der <i>Orgel-Hinweis</i> nur bei Organisten und Bearbeitern. Im Advent, von Septuagesima bis Palmsonntag, am Aschermittwoch, an Quatembertagen (ausser Pfingsten) und im Requiem steht das Gloria automatisch auf «–»; an Festen in diesen Zeiten bleibt es. Das Archiv, die Prüfungen und die Mitgliederverwaltung findest du in der Verwaltung.</p><p class="small"><b>♪ Üben</b> (im Scholaplan eines Termins und unter «Gesänge»): spielt den Choral vor und zeigt die gesungene Note rot. Eine Note antippen spielt ab dort. Tempo, Tonhöhe und Klang lassen sich einstellen; «Anfangston» gibt den ersten Ton. Der Knopf erscheint bei allen Gesängen mit Notator-Datei. Zum Üben braucht es Internet.</p>
+    <p class="small"><b>Link für Gäste</b> (Termin, unter der Vorschau; nur Besitzer): erstellt ein PDF mit Liederplan und Choralnoten und dazu einen Link, der ohne Google-Konto funktioniert. «Aktualisieren» behält den Link. «Link sperren» macht ihn ungültig; 14 Tage nach dem Termin geschieht das automatisch, sobald du den Planer öffnest.</p>`}
    </div>`;
 function viewVerw(){
   const cur=vsCur(),nav=vsubs().length>1?`<div class="subnav" role="tablist">${vsubs().map(([k,l])=>`<button class="btn sm${cur===k?' pri':''}" role="tab" data-vs="${k}" aria-selected="${cur===k}">${l}</button>`).join('')}</div>`:'';
@@ -3445,8 +3459,38 @@ async function gaOpen(ev){
   catch(e){GA.err=true;GA.msg=String(e&&e.message||e)}
   if(GA.ev===ev){GA.busy=false;gaDraw()}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('ga'))gaZu()});
+/* --- «Üben» (Build 131): Choral anhören und mitsingen ------------------------------------------------------------------------
+   Öffnet die Notator-Datei eines Gesangs in Notators Ansicht «Üben» (#ueben=…, ab Notator Build 528) in einem Rahmen über dem Planer.
+   Gleiche Herkunft (krohnoshub.github.io), darum gilt die Google-Anmeldung des Planers auch dort. Sichtbar für alle Rollen, unabhängig vom
+   Schalter «Notator-Versionen». Bewusst nicht im Auftrittsmodus: Dort soll nie versehentlich etwas erklingen. */
+const UEB_URL='https://krohnoshub.github.io/notator/';
+/* Notator-Dateien zur Position; «Sanctus, Agnus Dei» in einer Zeile ergibt zwei. Messteil ohne eigene Datei: nichts (nicht die Datei eines anderen Teils) */
+function uebFiles(c,pos){
+  const l=ntParse(c&&c.nt),seen=new Set(),out=[];
+  gaTeile(pos).forEach(p=>{const pp=partOf(p),own=pp?l.filter(x=>partOf(x.l)===pp):[];
+    (own.length?own:pp&&l.some(x=>partOf(x.l))?l.filter(x=>!x.l):pp?l.slice(0,1):l).forEach(x=>{const id=ntMid(x.u);if(id&&!seen.has(id)){seen.add(id);out.push({id,l:x.l||''})}})});
+  return out}
+const uebHtml=(c,pos,title)=>{const a=uebFiles(c,pos),pp=a.length===1&&partOf(pos);if(pp)title=(NT_PART_NAME[pp]||pos)+' – '+title;return a.map(x=>`<button type="button" class="ueb" data-ueb="${esc(x.id)}" data-ut="${esc(title+(x.l&&a.length>1?' – '+x.l:''))}" title="Anhören und mitsingen (öffnet Notator zum Üben)">♪ Üben${a.length>1&&x.l?' '+esc(x.l):''}</button>`).join('')};
+function uebHide(){const e=document.getElementById('ueb');if(!e)return;e.remove();document.body.style.overflow=''}
+function uebClose(){if(history.state&&history.state.ueb){history.back();return}uebHide()}
+async function uebOpen(id,title){
+  uebHide();const el=document.createElement('div');el.id='ueb';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Üben: '+title);
+  el.innerHTML='<div class="uebh"><div class="uebt"></div><button class="btn uebx" aria-label="Schliessen">✕ Schliessen</button></div><div class="uebb"><p class="pvmsg">Lade …</p></div>';
+  $('.uebt',el).textContent=title;$('.uebx',el).onclick=uebClose;
+  document.body.appendChild(el);document.body.style.overflow='hidden';try{history.pushState({ueb:1},'')}catch(e){}
+  const b=$('.uebb',el);
+  /* Anmeldung im Klick erneuern – der Rahmen selbst öffnet kein Google-Fenster. Ohne Netz trotzdem laden (Notator hat evtl. eine Kopie) */
+  try{if(!GD.cached()&&navigator.onLine!==false)await GD.token(true)}catch(e){if(el.isConnected)b.innerHTML=`<p class="pvmsg">Google-Anmeldung nicht möglich (${esc(e&&e.message||e)}).</p>`;return}
+  if(!el.isConnected)return;
+  const f=document.createElement('iframe');f.title='Notator: '+title;f.allow='autoplay; screen-wake-lock; fullscreen';
+  f.src=UEB_URL+'#ueben='+encodeURIComponent(id)+'&titel='+encodeURIComponent(title);
+  b.replaceChildren(f);f.onload=()=>{try{f.contentWindow.focus()}catch(e){}}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ueb]');if(!b)return;e.preventDefault();e.stopPropagation();uebOpen(b.dataset.ueb,b.dataset.ut||'')},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('ueb'))uebClose()});
+window.addEventListener('message',e=>{const f=$('#ueb iframe');if(f&&e.source===f.contentWindow&&e.origin===location.origin&&e.data==='notator-ueben-zu')uebClose()});
+window.addEventListener('popstate',()=>{if(document.getElementById('ueb'))uebHide()});
 /* Build 120: Hinweis «Neue Version verfügbar» für alle (auch Mitglieder). Vergleicht die laufende Build-Nummer mit version.txt auf dem Server (beim Start, beim Zurückkehren in die App, alle 10 Minuten) und reagiert, wenn der Service-Worker wechselt. Kein automatisches Neuladen (z. B. mitten im Auftritt). */
-let APP_BUILD=parseInt('130',10)||0;
+let APP_BUILD=parseInt('131',10)||0;
 let _updShown=false,_updLast=0;
 function updBanner(){
   if(_updShown||document.getElementById('updbar'))return;_updShown=true;

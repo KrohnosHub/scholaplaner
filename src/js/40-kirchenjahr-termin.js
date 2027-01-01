@@ -228,6 +228,7 @@ function previewHTML(ev,t){
       const c=lookupChant(r,reg);
       const lk=[];
       if(c&&c.cn){const x=linksOrOld(c.cn,r.p);lk.push(lnkHtml(lnkStr(x.l),'Choral'));if(x.old)lk.push('<span style="color:#c77c00;font-weight:600">⚠ nur alte Version</span>')}
+      if(c){const u=uebHtml(c,r.p,rowTitle(r)||c.name);if(u)lk.push(u)}
       if(c&&c.yt&&showYt()) lk.push(lnkHtml(c.yt,'YouTube'));
       if(c&&showNt()&&ntUrl(c.name,c,r.p).includes('#drive=')) lk.push(`<a href="${esc(ntUrl(c.name,c,r.p))}" target="_blank" rel="noopener">Notator</a>`);
       if(!c){if(r.k!=='C')lk.push('<span style="color:#a8322d">nicht im Register</span>')}

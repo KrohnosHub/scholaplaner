@@ -215,6 +215,13 @@ test('Gleicher Titel, zwei Gesänge: «(Graduale)» / «(Communio)» im Abgleich
     const rows=[{k:'G',p:'Communio',t:'Xidérunt omnes'}];o.ins=insertChant(rows,REG().find(r=>r.key===kc))+','+insertChant(rows,REG().find(r=>r.key===kg));
     S.custom=sc;S.reg=sr;return JSON.stringify(o)})()`));
   assert.deepEqual(r,{g:['Xiderunt omnes (Graduale)'],c:['Xidérunt omnes (Communio)'],ohne:2,tr:0,l:['Xiderunt omnes (Graduale)','Xidérunt omnes (Communio)','Xiderunt omnes (Graduale)','Xidérunt omnes (Communio)'],ex:'Xiderunt omnes',po:'Graduale/Alleluia',dup:0,mv:1,cn:['cn','g'],ins:'vorhanden,ergänzt'})});
+test('«Üben»: Dateien je Position, Messteile einzeln, kein Knopf ohne Notator-Datei, Titel maskiert (Build 131)',()=>{
+  const id=c=>c.repeat(28),u=c=>'https://drive.google.com/file/d/'+id(c)+'/view';
+  const r=JSON.parse(run(ctx,`(()=>{const M={name:'Messe XVII',nt:'Kyrie|${u('K')} ; Sanctus|${u('S')} ; Agnus Dei|${u('A')}'},f=(c,p)=>uebFiles(c,p).map(x=>x.id[0]).join('');
+    return JSON.stringify([f(M,'Kyrie'),f(M,'Sanctus, Agnus Dei'),f(M,'Ite missa est'),f(M,''),f({nt:'${u('X')}'},'Introitus'),f({nt:''},'Introitus'),f(null,'Introitus'),uebHtml(M,'Kyrie','Messe <b>'),uebHtml({nt:''},'x','y')])})()`));
+  assert.deepEqual(r.slice(0,7),['K','SA','','KSA','X','','']);
+  assert.ok(r[7].includes('data-ut="Kyrie – Messe &lt;b&gt;"'),r[7]);assert.equal(r[8],'');
+  const csp=fs.readFileSync(path.join(root,'src/shell.html'),'utf8');assert.ok(/frame-src [^;]*https:\/\/krohnoshub\.github\.io\/notator\//.test(csp))});
 test('Drive-Abgleich: «nie verknüpfen» blendet den Vorschlag aus',()=>{
   const n=run(ctx,`(()=>{const c=REG()[1];const id='N'.repeat(28);const f=()=>matchDriveFiles([{id,title:c.name+'.notator',base:c.name,type:'nt'}])[0];
     const a=f().c.some(x=>x.key===c.key);S.reg[c.key]=Object.assign({},S.reg[c.key]||{},{nv:[id]});const b=f().c.some(x=>x.key===c.key)||f().sim.some(x=>x.r.key===c.key);return a+'/'+b})()`);
