@@ -26,6 +26,10 @@ function lookupChant(row,reg){
   const byTitle=()=>t?(reg.find(r=>!r.hide&&(hit(r.name)||hit(r.orig)))||reg.find(r=>hit(r.name)||hit(r.orig))||null):null;
   /* Schola-Zeile: der Titel ist massgebend (eine alte Nr. aus einer früheren Lied-Zeile darf nicht auf ein anderes Stück zeigen) */
   if(row.k==='G'){
+    /* 0. Build 130: gibt es den Titel mit Art («… (Graduale)», «… (Communio)»), entscheidet die Art im Titel der Zeile, sonst ihre Position.
+       Ein Eintrag, der genau so heisst wie die Zeile, hat Vorrang («Propter veritatem» neben «Propter veritátem (Allelúia …)»). */
+    if(t&&!reg.some(r=>!r.hide&&norm(r.name)===t)){const w=wordsOf(row.t).join(' '),g=reg.filter(r=>!r.hide&&artTag(r.name)&&wordsOf(r.name).join(' ')===w);
+      if(g.length){const rt=artTag(row.t),a=rt?[rt]:posArts(row.p),m=g.filter(r=>a.includes(artTag(r.name)));if(m.length===1)return m[0]}}
     /* 1. exakter Titel  2. Eintrag mit der eingetragenen SR-Nr., sofern der Titel dazu passt  3. Titel-Präfix (z.B. «Ave Maria» ⊂ «Ave Maria, gratia plena» darf nicht den kürzeren Eintrag nehmen, wenn die Nr. einen anderen bestimmt) */
     const ex=t?(reg.find(r=>!r.hide&&(norm(r.name)===t||norm(r.orig)===t))||reg.find(r=>norm(r.name)===t||norm(r.orig)===t)):null;
     if(ex) return ex;

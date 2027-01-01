@@ -200,7 +200,7 @@ function schPlanCard(ev,t){
 function regCard(ev,t){
   if(!ev.c) return '';
   const as=assignedTo(ev.c), dr=dropped(ev.c), ro=!canEdit();
-  const inPlan=r=>t.rows.some(x=>x.k==='G'&&(sameT(x.t,r.name)||sameT(x.t,r.orig)));
+  const inPlan=r=>t.rows.some(x=>x.k==='G'&&rowIs(x,r));
   const inf=t.regInfo||{add:[],del:[]};
   const list=as.map(r=>`<li>${esc(r.name)} <span class="muted small">· ${esc(chantPos(r))}</span> ${inPlan(r)?'<span class="pill ok">im Plan</span>':(ro?'<span class="pill warn">nicht im Plan</span>':`<button class="btn sm" data-add="${esc(r.key)}">+ in Plan</button>`)}</li>`).join('');
   return `<div class="card"><h3>Gesänge für «${esc(ev.c)}»</h3>

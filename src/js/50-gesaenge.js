@@ -47,8 +47,10 @@ function chorTwinFix(){
 function drawGes(){
   const q=norm(S.rq); let all=REG();
   const nk=r=>norm(r.name).replace(/ (maennerschola|schola|frauenschola)$/,'').slice(0,14);
-  const cn={},cr={};all.forEach(r=>{if(r.hide)return;const k=nk(r);if(k)cn[k]=(cn[k]||0)+1;if(r.nr)cr[r.nr]=(cr[r.nr]||0)+1});
-  const isDup=r=>!r.hide&&((nk(r)&&cn[nk(r)]>1)||(r.nr&&cr[r.nr]>1));
+  const cn={},cr={},ca={};all.forEach(r=>{if(r.hide)return;const k=nk(r),t=artTag(r.name);if(k){cn[k]=(cn[k]||0)+1;if(t)(ca[k]=ca[k]||{})[t]=((ca[k]||{})[t]||0)+1}if(r.nr)cr[r.nr]=(cr[r.nr]||0)+1});
+  /* verschiedene Art in Klammern = verschiedene Gesänge, keine Dublette */
+  const andere=r=>{const t=artTag(r.name),a=ca[nk(r)];return t&&a?Object.keys(a).reduce((s,x)=>s+(x!==t?a[x]:0),0):0};
+  const isDup=r=>!r.hide&&((nk(r)&&cn[nk(r)]-andere(r)>1)||(r.nr&&cr[r.nr]>1));
   let base=all.filter(r=>(S.rhid||!r.hide)&&(!S.rart||r.art===S.rart)&&(!q||norm(r.name+' '+r.orig+' '+r.nr+' '+r.po+' '+r.fe.join(' ')).includes(q))&&(!S.rdup||isDup(r))&&fileOk(r));
   const cols=gcols(); let l=tblApply(base,gget,cols,S.gst,S.gfl);
   if(S.rdup&&S.gst.c<0) l=l.slice().sort((a,b)=>(a.nr&&cr[a.nr]>1?a.nr:nk(a)).localeCompare(b.nr&&cr[b.nr]>1?b.nr:nk(b),'de',{numeric:true}));
@@ -170,7 +172,7 @@ function editFeste(key){
   $('#fl').onchange=e=>{const c=e.target.dataset.c;if(!c)return;e.target.checked?sel.add(c):sel.delete(c)};
   const done=()=>{o.remove()};
   $('#fc').onclick=done; o.onclick=e=>{if(e.target===o)done()};
-  $('#fs').onclick=()=>{const ob=S.reg[key]=S.reg[key]||{};ob.fe=CANONS.filter(c=>sel.has(c));const po=$('#fp').value;ob.po=po===r.po0?'':po;save();regPut(key);for(const k in AUTO)delete AUTO[k];done();drawGes();toast('Feste gespeichert – gilt für neue Pläne')};
+  $('#fs').onclick=()=>{const ob=S.reg[key]=S.reg[key]||{};ob.fe=CANONS.filter(c=>sel.has(c));ob.upd=new Date().toISOString();const po=$('#fp').value;ob.po=po===r.po0?'':po;save();regPut(key);for(const k in AUTO)delete AUTO[k];done();drawGes();toast('Feste gespeichert – gilt für neue Pläne')};
   const fr=$('#fr'); if(fr) fr.onclick=()=>{const ob=S.reg[key]||{};delete ob.fe;delete ob.po;save();regPut(key);for(const k in AUTO)delete AUTO[k];done();drawGes();toast('Zurückgesetzt')};
 }
 
@@ -203,12 +205,30 @@ function matchDriveFiles(files){
     let kind='', c=reg.filter(r=>wordsOf(r.name).join(' ')===ft||wordsOf(r.orig).join(' ')===ft); if(c.length) kind='exakt';
     if(!c.length&&f.part){const bw=wordsOf(pm[1]).join(' ');c=reg.filter(r=>wordsOf(r.name).join(' ')===bw||wordsOf(r.orig).join(' ')===bw);const o=c.filter(r=>/^Ordinarium/.test(r.art));if(o.length)c=o;if(c.length) kind='exakt (Teil)'}
     if(!c.length&&sr){c=reg.filter(r=>r.nr==='SR '+sr[1]);if(c.length) kind='SR-Nr.'}
-    c=c.filter(r=>!isNever(r,f.id)).slice(0,8);
+    c=c.filter(r=>!isNever(r,f.id));
+    /* Build 130: gleicher Titel mehrfach → Zusatz in Klammern auswerten: ganzer Titel, SR-Nr., Art (Graduale, Communio …). Ohne Zusatz bleiben alle zur Auswahl. */
+    const fb=f.base!=null?f.base:f.title,fa=artTag(fb);
+    if(c.length>1&&/\(/.test(fb)){const e=c.filter(r=>norm(r.name)===norm(fb));if(e.length)c=e}
+    if(c.length>1&&sr){const e=c.filter(r=>r.nr==='SR '+sr[1]);if(e.length)c=e}
+    if(fa&&kind!=='exakt (Teil)'){const e=c.filter(r=>artTag(r.name)===fa);c=e.length?e:c.filter(r=>!artTag(r.name)&&(!posArts(r.po).length||posArts(r.po).includes(fa)))}
+    c=c.slice(0,8);if(!c.length)kind='';
     let sim=[];
-    if(!c.length&&fw.length){sim=reg.map(r=>({r,s:Math.max(simScore(fw,wordsOf(r.name)),simScore(fw,wordsOf(r.orig)))})).filter(x=>x.s>=0.5&&!isNever(x.r,f.id)).sort((a,b)=>b.s-a.s).slice(0,8)}
+    if(!c.length&&fw.length){sim=reg.map(r=>({r,s:Math.max(simScore(fw,wordsOf(r.name)),simScore(fw,wordsOf(r.orig)))})).filter(x=>x.s>=0.5&&!isNever(x.r,f.id)&&!(fa&&artTag(x.r.name)&&artTag(x.r.name)!==fa)).sort((a,b)=>b.s-a.s).slice(0,8)}
     const linked=reg.find(r=>[r.nt,r.cn,r.on].some(v=>v&&String(v).includes(f.id)));
     return {f,c,kind,sim,linked}});
 }
+/* Build 130: Links, deren Datei eine andere Art trägt als der Eintrag («… (Graduale)» bei «… (Communio)»), zum passenden Eintrag verschieben */
+function artMoves(names){
+  const reg=REG().filter(r=>!r.hide),w=x=>wordsOf(x).join(' '),out=[];
+  reg.filter(r=>artTag(r.name)).forEach(r=>['cn','on','nt'].forEach(k=>{
+    (k==='nt'?ntParse(r.nt):parseLinks(r[k])).forEach(x=>{const id=ntMid(x.u),n=id&&names.get(id);if(!n)return;
+      const b=(pdfType(n)||{}).base||n.replace(/\.(notator|pdf)$/i,''),a=artTag(b);if(!a||a===artTag(r.name)||w(b)!==w(r.name))return;
+      const z=reg.filter(y=>y.art===r.art&&artTag(y.name)===a&&w(y.name)===w(b));if(z.length===1&&!isNever(z[0],id))out.push({id,n,k,von:r.key,zu:z[0].key,zn:z[0].name})})}));
+  out.forEach(m=>{const A=REG().find(r=>r.key===m.von),B=REG().find(r=>r.key===m.zu),P=m.k==='nt'?ntParse:parseLinks,T=m.k==='nt'?ntStr:lnkStr,la=P(A[m.k]),x=la.find(y=>ntMid(y.u)===m.id);if(!x)return;
+    const rest=la.filter(y=>y!==x),lb=P(B[m.k]);if(!lb.some(y=>ntMid(y.u)===m.id))lb.push(x);
+    const oa=S.reg[m.von]=S.reg[m.von]||{},ob=S.reg[m.zu]=S.reg[m.zu]||{};oa[m.k]=rest.length?T(rest):(m.k==='nt'?'':'-');ob[m.k]=T(lb)});
+  new Set(out.flatMap(m=>[m.von,m.zu])).forEach(k=>regPut(k));if(out.length){save();for(const k in AUTO)delete AUTO[k]}
+  return out}
 function applyDriveLink(r,c){const ob=S.reg[c.key]=S.reg[c.key]||{};const T=r.f.type==='cn'&&c.art===ART_CHOR?'on':r.f.type; /* Chor-Stücke: Noten unter «Organistennoten» */
   const cur=REG().find(x=>x.key===c.key), pt=r.f.part||'';
   if(T==='nt'){
@@ -248,6 +268,7 @@ async function driveSync(){
     const have=driveRefs();[...bad].forEach(id=>{if(!have.has(id))bad.delete(id)});
     if(bad.size&&!READONLY){const tc=dropDriveLinks(bad);removed=tc;toast(tc.n+' Link'+(tc.n===1?'':'s')+' auf Dateien im Papierkorb entfernt ('+tc.e+' Einträge)');drawGes()}}
   catch(e){console.warn('Papierkorb im Abgleich',e)}
+  const moved=READONLY?[]:artMoves(new Map([...ALT_NAMES,...files.map(f=>[f.id,f.title])]));if(moved.length)drawGes();
   let rows=matchDriveFiles(files);
   /* eindeutige exakte Treffer (genau 1 Kandidat) werden automatisch verknüpft */
   let auto=0; rows.forEach(r=>{if(!r.linked&&r.c.length===1){applyDriveLink(r,r.c[0]);auto++}});
@@ -260,6 +281,7 @@ async function driveSync(){
   const exact=todo.filter(r=>r.c.length), simil=todo.filter(r=>!r.c.length);
   const simHit=simil.filter(r=>r.sim.length), simNone=simil.filter(r=>!r.sim.length);
   b.innerHTML=`<h3 style="margin:0 0 4px">Dateien in Google Drive (Notator, Choral-PDF, Orgel-PDF)</h3><p class="small muted" style="margin:0 0 8px">${rows.length} Dateien gefunden${auto?', '+auto+' automatisch verknüpft':''}${done-auto>0?', '+(done-auto)+' bereits verknüpft':''}. Restliche Vorschläge prüfen und übernehmen.</p>
+   ${moved.length?`<p class="small" style="margin:0 0 8px;color:#1f6b3a;font-weight:600">${moved.length} Link${moved.length===1?'':'s'} zum Eintrag mit der passenden Art verschoben: ${moved.slice(0,6).map(m=>esc(m.n)+' → '+esc(m.zn)).join(', ')}${moved.length>6?' …':''}</p>`:''}
    <p class="small" style="margin:0 0 8px;${removed&&removed.n?'color:#a8322d;font-weight:600':'color:var(--muted)'}">${removed&&removed.n?removed.n+' Link'+(removed.n===1?'':'s')+' auf Dateien im Papierkorb entfernt: '+esc(removed.names.slice(0,8).join(', '))+(removed.names.length>8?' …':''):'Keine Links auf Dateien im Papierkorb gefunden.'}</p>
    <div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn pri" id="dst1">Genaue Treffer (${exact.length})</button><button class="btn" id="dst2">Ähnliche Treffer (${simHit.length})</button></div>
    <div id="dsl" style="overflow:auto;flex:1;border:1px solid #8883;border-radius:6px;padding:6px"></div><div id="dsl2" style="overflow:auto;flex:1;border:1px solid #8883;border-radius:6px;padding:6px;display:none"></div>

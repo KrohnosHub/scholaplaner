@@ -66,7 +66,7 @@ function getTermin(ev){const t=S.termine[ev.key];if(!t)return defaultTermin(ev);
 const stripCnt=x=>String(x||'').replace(/\s*\(\d+\)/g,'');
 const posClass=p=>{p=norm(p);return /introit|lntroit|int?roitus/.test(p)?'int':/gradual|allelu|tractus/.test(p)?'gra':/offert|opfer/.test(p)?'off':/commun|kommun/.test(p)?'com':p};
 const cleanName=n=>norm(String(n||'').replace(/\(.*?\)/g,' ').replace(/\b(Männerschola|Frauenschola|Schola)\b/gi,' '));
-const sameT=(t,n)=>{const a=cleanName(t),b=cleanName(n);return a.length>=5&&b.length>=5&&(a===b||a.startsWith(b)||b.startsWith(a))};
+const sameT=(t,n)=>{const ta=artTag(t),tb=artTag(n);if(ta&&tb&&ta!==tb)return false;const a=cleanName(t),b=cleanName(n);return a.length>=5&&b.length>=5&&(a===b||a.startsWith(b)||b.startsWith(a))};
 const chantPos=r=>String(r.po||'').split(/\s*[\/,]\s*/)[0]||'Communio';
 /* Reihenfolge nach Messordnung */
 const MESS=[/einzug/,/introit|int?roitus/,/kyrie/,/gloria/,/gradual|allelu|tractus|sequenz/,/credo/,/predigt/,/offert|opfer/,/sanctus/,/agnus/,/commun|kommun/,/dank/,/ite missa|schluss/,/auszug/];
@@ -77,8 +77,8 @@ const assignedTo=c=>c?REG().filter(r=>!r.hide&&r.fx&&r.fe.includes(c)).sort(byMe
 const dropped=c=>c?REG().filter(r=>!r.hide&&r.fx&&r.fe0.includes(c)&&!r.fe.includes(c)):[];
 function insertChant(rows,r){
   const cls=posClass(chantPos(r)); const title=r.name;
-  if(rows.some(x=>x.k==='G'&&(sameT(x.t,title)||sameT(x.t,r.orig)))) return 'vorhanden';
-  const i=rows.findIndex(x=>x.k==='G'&&posClass(x.p)===cls&&!REG().some(y=>y.fx&&y.key!==r.key&&sameT(x.t,y.name)));
+  if(rows.some(x=>x.k==='G'&&rowIs(x,r))) return 'vorhanden';
+  const i=rows.findIndex(x=>x.k==='G'&&posClass(x.p)===cls&&!REG().some(y=>y.fx&&y.key!==r.key&&rowIs(x,y)));
   if(i>=0){rows[i]={...rows[i],t:title,n:'',v:'',b:'',o:''};return 'ersetzt'}
   /* nach Messordnung einordnen (Offertorium nach Credo/Predigt, vor «Zur Opferung»), nicht ans Ende */
   const rk=messRank(chantPos(r));
@@ -99,7 +99,7 @@ function chantOrderFix(rows){
 function applyReg(ev,rows){
   const info={add:[],del:[]}; if(!ev||!ev.c||ev.act) return {rows,info};
   rows=rows.slice();
-  dropped(ev.c).forEach(r=>{const n0=rows.length;rows=rows.filter(x=>!(x.k==='G'&&(sameT(x.t,r.name)||sameT(x.t,r.orig))));if(rows.length<n0)info.del.push(r.name)});
+  dropped(ev.c).forEach(r=>{const n0=rows.length;rows=rows.filter(x=>!(x.k==='G'&&rowIs(x,r)));if(rows.length<n0)info.del.push(r.name)});
   assignedTo(ev.c).forEach(r=>{const a=insertChant(rows,r);if(a!=='vorhanden')info.add.push(r.name)});
   return {rows,info}}
 

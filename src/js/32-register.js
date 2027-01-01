@@ -1,4 +1,13 @@
 /* ---------- Register-Zugriff ---------- */
+/* Gleicher Titel, verschiedene Gesänge (Build 130): Art in Klammern am Ende, z. B. «Viderunt omnes (Graduale)» / «Viderunt omnes (Communio)» */
+const ART_RE=[['Introitus',/^introit/],['Graduale',/^gradual/],['Alleluia',/^allelu/],['Tractus',/^tractus/],['Sequenz',/^sequen/],['Offertorium',/^off(ert|\b)/],['Communio',/^(commun|kommun)/]];
+const artWort=x=>{const n=norm(x),a=ART_RE.find(y=>y[1].test(n));return a?a[0]:''};
+const artTag=n=>{const m=String(n||'').match(/\([^()]*\)/g);if(!m)return '';for(let i=m.length-1;i>=0;i--){const a=artWort(m[i].slice(1,-1));if(a)return a}return ''};
+/* Arten, die zu einer Position im Plan oder Register passen («Graduale/Alleluia» = beide) */
+const posArts=p=>{const n=norm(p),o=[];[['Introitus',/introit/],['Graduale',/gradual/],['Alleluia',/allelu/],['Tractus',/tractus/],['Sequenz',/sequen/],['Offertorium',/offert|opfer/],['Communio',/commun/]].forEach(x=>{if(x[1].test(n))o.push(x[0])});if(/kommun/.test(n))o.push('Communio');return o};
+const artPo=n=>{const t=artTag(n);return !t?'':/^(Graduale|Alleluia|Tractus|Sequenz)$/.test(t)?'Graduale/Alleluia':t};
+/* Planzeile x meint den Registereintrag r: Titel gleich und, falls r eine Art trägt, Art bzw. Position passend */
+const rowIs=(x,r)=>{if(!(sameT(x.t,r.name)||sameT(x.t,r.orig)))return false;const t=artTag(r.name);if(!t)return true;const xt=artTag(x.t);if(xt)return xt===t;const a=posArts(x.p);return !a.length||a.includes(t)};
 const regKey=(a,nr,name)=>a+'|'+nr+'|'+name;
 /* Dateien im Papierkorb (ID-Liste, lokal gemerkt): Links darauf werden nie angezeigt */
 let DEAD=new Set(LS.get('sp.dead',[]));
@@ -12,7 +21,7 @@ const REG0=()=>{
   const base=D.chants.map(c=>({art:c[0],nr:c[1],name:c[2],use:c[3],cnt:c[4],last:c[5],hint:c[6],yt:c[7]||'',cn:c[8]||'',on:c[9]||'',fe0:c[10]||[],po0:c[11]!=null?c[11]:(c[3]||''),key:regKey(c[0],c[1],c[2]),base:true}));
   const cu=S.custom.map(c=>({art:c.art,nr:c.nr||'',name:c.name,use:'',cnt:'',last:'',hint:'',yt:'',fe0:[],po0:'',key:regKey(c.art,c.nr||'',c.name),base:false}));
   return base.concat(cu).map(r=>{const o=S.reg[r.key]||{};const x={...r,orig:r.name,onr:r.nr,hide:!!o.hide,art0:r.art};if(o.art)x.art=o.art;
-    ['cn','yt','on'].forEach(k=>{if(o[k]==='-')x[k]='';else if(o[k])x[k]=o[k]});if(o.nt)x.nt=o.nt;x.fx=Array.isArray(o.fe);x.fe=x.fx?akFe(o.fe,x.fe0,o.upd):x.fe0;x.po=o.po!=null&&o.po!==''?o.po:x.po0;if(o.nm)x.name=o.nm;if(o.nrs)x.nr=o.nr||'';x.raw={cn:x.cn||'',on:x.on||'',nt:x.nt||''};const nl=normLinks(x);x.cn=nl.cn;x.on=nl.on;x.nt=nl.nt;return x});
+    ['cn','yt','on'].forEach(k=>{if(o[k]==='-')x[k]='';else if(o[k])x[k]=o[k]});if(o.nt)x.nt=o.nt;x.fx=Array.isArray(o.fe);x.fe=x.fx?akFe(o.fe,x.fe0,o.upd):x.fe0;x.po=o.po!=null&&o.po!==''?o.po:x.po0;if(o.nm)x.name=o.nm;if(!x.po)x.po=artPo(x.name);if(o.nrs)x.nr=o.nr||'';x.raw={cn:x.cn||'',on:x.on||'',nt:x.nt||''};const nl=normLinks(x);x.cn=nl.cn;x.on=nl.on;x.nt=nl.nt;return x});
 };
 /* Links: «Bezeichnung|URL ; Bezeichnung|URL» oder nur URLs */
 const parseLinks=s=>String(s||'').split(/\s*;\s*/).map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf('|');return i>0&&/^https?:/.test(x.slice(i+1))?{l:x.slice(0,i).replace(/^Choralnoten\b/i,'Choral').replace(/^Organistennoten\b/i,'Orgel'),u:x.slice(i+1)}:/^https?:/.test(x)?{l:'',u:x}:null}).filter(Boolean);
@@ -27,12 +36,13 @@ const isAlt=u=>{const id=ntMid(u);return !!id&&ALT_IDS.has(id)&&!/#aktuell\s*$/.
 const altOn=()=>!!S.alt;
 const altVis=x=>altOn()||!isAlt(x.u);
 let ALT_ERR='';
+let ALT_NAMES=new Map(); /* ID → Dateiname im Ordner «Liturgie», nur nach dem Einlesen (für den Abgleich) */
 async function altLoad(force){
   try{ALT_ERR='';if(!GD.cached()){ALT_ERR='nicht angemeldet';return false}
     if(!force&&Date.now()-LS.get('sp.altt',0)<6*36e5)return false;
     const ids=[];let tok='';
-    do{const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"'"+ALT_FOLDER+"' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'",fields:'nextPageToken,files(id)',pageSize:'1000',...(tok?{pageToken:tok}:{})});
-      const j=await (await GD.fetch(u,{},false)).json();(j.files||[]).forEach(f=>ids.push(f.id));tok=j.nextPageToken||''}while(tok);
+    do{const u='https://www.googleapis.com/drive/v3/files?'+new URLSearchParams({q:"'"+ALT_FOLDER+"' in parents and trashed=false and mimeType!='application/vnd.google-apps.folder'",fields:'nextPageToken,files(id,name)',pageSize:'1000',...(tok?{pageToken:tok}:{})});
+      const j=await (await GD.fetch(u,{},false)).json();(j.files||[]).forEach(f=>{ids.push(f.id);ALT_NAMES.set(f.id,f.name||'')});tok=j.nextPageToken||''}while(tok);
     const ch=ids.length!==ALT_IDS.size||ids.some(i=>!ALT_IDS.has(i));
     ALT_IDS=new Set(ids);LS.set('sp.altids',ids);LS.set('sp.altt',Date.now());return ch}catch(e){ALT_ERR=String(e&&e.message||e);console.warn('altLoad',e);return false}}
 const linksSel=(s,pos,pred)=>{const l=parseLinks(s).filter(pred),pp=partOf(pos);if(!pp)return l;if(!l.some(x=>partOf(x.l)))return l;const own=l.filter(x=>partOf(x.l)===pp);return own.length?own:l.filter(x=>!partOf(x.l))}; const linksFor=(s,pos)=>linksSel(s,pos,altVis); /* Build 105: hat ein Messteil eigene Links, gelten nur diese – unbezeichnete Links erscheinen nur bei Teilen ohne eigenen Link */
@@ -93,7 +103,10 @@ const ntUrl=(n,c,pos)=>{const t=encodeURIComponent(ntTitle(n));
        sonst öffnet Notator die Datei «Messe XVII» eines anderen Teils –, sondern «Messe XVII – Ite missa est». */
     if(pp&&l.some(y=>partOf(y.l)))return 'https://krohnoshub.github.io/notator/#song='+encodeURIComponent(ntTitle(n)+' – '+NT_PART_NAME[pp])}
   return 'https://krohnoshub.github.io/notator/#song='+t};
-const regPut=k=>{const o=S.reg[k]||{};dbPut('register',k,{cn:o.cn||'',yt:o.yt||'',on:o.on||'',nm:o.nm||'',nr:o.nr||'',nrs:!!o.nrs,hide:!!o.hide,fe:Array.isArray(o.fe)?JSON.stringify(o.fe):'',po:o.po||'',nt:o.nt||''})};
+const regPut=k=>{const o=S.reg[k]||{};
+  /* Build 130: eine beim Lesen korrigierte Fest-Zuordnung (akFe) mitspeichern – sonst ging sie verloren, sobald am Eintrag etwas anderes geändert wurde */
+  if(Array.isArray(o.fe)){const c=D.chants.find(c=>regKey(c[0],c[1],c[2])===k);if(c)o.fe=akFe(o.fe,c[10]||[],o.upd)}
+  dbPut('register',k,{cn:o.cn||'',yt:o.yt||'',on:o.on||'',nm:o.nm||'',nr:o.nr||'',nrs:!!o.nrs,hide:!!o.hide,fe:Array.isArray(o.fe)?JSON.stringify(o.fe):'',po:o.po||'',nt:o.nt||''})};
 
 /* Karte «Alte Versionen» (Verwaltung › Daten & Sicherung): zeigt, was erkannt wurde, damit man es prüfen kann */
 function altCard(){

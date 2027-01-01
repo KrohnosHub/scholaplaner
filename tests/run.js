@@ -199,6 +199,22 @@ test('Notator-Link: Messteil ohne eigene Datei öffnet nicht die Datei eines and
   assert.ok(ite.endsWith('#song='+encodeURIComponent('Messe XVII – Ite missa est')),ite);
   assert.ok(ag.includes('#drive='+'A'.repeat(28)),ag);
   assert.ok(ohne.endsWith('#song=Messe%20XVII'),ohne)});
+test('Gleicher Titel, zwei Gesänge: «(Graduale)» / «(Communio)» im Abgleich, im Plan und bei Dubletten (Build 130)',()=>{
+  const r=JSON.parse(run(ctx,`(()=>{const sc=S.custom,sr=S.reg,nv=ALT_NAMES,A='Schola-Gesang (Proprium/Choral)',id=c=>c.repeat(28),u=c=>'https://drive.google.com/file/d/'+id(c)+'/view',o={};
+    S.reg=Object.assign({},sr);S.custom=sc.concat([{art:A,nr:'',name:'Xiderunt omnes'},{art:A,nr:'',name:'Xiderunt omnes (Graduale)'}]);
+    const kc=A+'||Xiderunt omnes',kg=A+'||Xiderunt omnes (Graduale)';
+    S.reg[kc]={nm:'Xidérunt omnes (Communio)',po:'Communio',cn:u('g')+' ; '+u('c')+' ; '+u('n')};
+    const f=(b,t)=>matchDriveFiles([{id:id('z'),title:b,base:b,type:t||'nt'}])[0].c.map(x=>x.name);
+    o.g=f('Xidérunt ómnes (Graduale)');o.c=f('Xiderunt omnes (Communio)');o.ohne=f('Xiderunt omnes').length;o.tr=f('Xiderunt omnes (Tractus)').length;
+    const l=(p,t)=>(lookupChant({k:'G',b:'',n:'',p,t},REG())||{}).name;
+    o.l=[l('Graduale/Alleluia','Xidérunt omnes'),l('Communio','Xidérunt omnes'),l('Communio','Xiderunt omnes (Graduale)'),l('Graduale','Xidérunt omnes (Communio)')];
+    S.reg[kc].nm='Xiderunt omnes';o.ex=l('Graduale','Xiderunt omnes');S.reg[kc].nm='Xidérunt omnes (Communio)';
+    o.po=REG().find(r=>r.key===kg).po;o.dup=chkDups(REG().filter(r=>/^xid/i.test(r.name))).length;
+    const mv=artMoves(new Map([[id('g'),'Xiderunt omnes (Graduale) – Choral.pdf'],[id('c'),'Xiderunt omnes (Communio) – Choral.pdf'],[id('n'),'Xidérunt omnes (Communio)_Choral.pdf']]));
+    o.mv=mv.length;o.cn=REG().filter(r=>/^xid/i.test(r.name)).map(r=>parseLinks(r.cn).map(x=>ntMid(x.u)[0]).join(''));
+    const rows=[{k:'G',p:'Communio',t:'Xidérunt omnes'}];o.ins=insertChant(rows,REG().find(r=>r.key===kc))+','+insertChant(rows,REG().find(r=>r.key===kg));
+    S.custom=sc;S.reg=sr;return JSON.stringify(o)})()`));
+  assert.deepEqual(r,{g:['Xiderunt omnes (Graduale)'],c:['Xidérunt omnes (Communio)'],ohne:2,tr:0,l:['Xiderunt omnes (Graduale)','Xidérunt omnes (Communio)','Xiderunt omnes (Graduale)','Xidérunt omnes (Communio)'],ex:'Xiderunt omnes',po:'Graduale/Alleluia',dup:0,mv:1,cn:['cn','g'],ins:'vorhanden,ergänzt'})});
 test('Drive-Abgleich: «nie verknüpfen» blendet den Vorschlag aus',()=>{
   const n=run(ctx,`(()=>{const c=REG()[1];const id='N'.repeat(28);const f=()=>matchDriveFiles([{id,title:c.name+'.notator',base:c.name,type:'nt'}])[0];
     const a=f().c.some(x=>x.key===c.key);S.reg[c.key]=Object.assign({},S.reg[c.key]||{},{nv:[id]});const b=f().c.some(x=>x.key===c.key)||f().sim.some(x=>x.r.key===c.key);return a+'/'+b})()`);

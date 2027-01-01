@@ -63,5 +63,5 @@ function archivKorrektur(D){
     (D.chants||[]).forEach(c=>{if(!(c[10]||[]).includes(C_SIO)||!okt(c[2]))return;const f=c[10].filter(x=>x!==C_SIO||sio(c[2]));if(!f.includes(C_OKT))f.push(C_OKT);c[10]=f})}
   return D}
 /* im Register gespeicherte Zuordnungen von vor der Korrektur mitziehen (z. B. «Vidérunt omnes») */
-const akFe=(fe,fe0,upd)=>Array.isArray(fe)&&fe.includes(C_SIO)&&!fe.includes(C_OKT)&&fe0.includes(C_OKT)&&String(upd||'')<'2026-12-29'?[...fe.filter(x=>x!==C_SIO||fe0.includes(C_SIO)),C_OKT]:fe;
+const akFe=(fe,fe0,upd)=>Array.isArray(fe)&&fe.includes(C_SIO)&&!fe.includes(C_OKT)&&fe0.includes(C_OKT)&&String(upd||'')<'2027-01-02'?[...fe.filter(x=>x!==C_SIO||fe0.includes(C_SIO)),C_OKT]:fe;
 archivKorrektur(D);

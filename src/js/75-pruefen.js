@@ -26,14 +26,14 @@ function applyFestChanges(adds,rems){
   let n=0;
   Object.keys(by).forEach(k=>{const r=REG().find(y=>y.key===k);if(!r)return;const o=S.reg[k]=S.reg[k]||{};
     const fe=new Set(Array.isArray(o.fe)?o.fe:r.fe0);by[k].a.forEach(c=>fe.add(c));by[k].d.forEach(c=>fe.delete(c));
-    o.fe=CANONS.filter(c=>fe.has(c));save();regPut(k);n++});
+    o.fe=CANONS.filter(c=>fe.has(c));o.upd=new Date().toISOString();save();regPut(k);n++});
   for(const k in AUTO)delete AUTO[k];return n;
 }
 function chkDups(reg){
   const nk=r=>norm(r.name).replace(/ (maennerschola|schola|frauenschola)$/,'').slice(0,14);
   const g={};reg.forEach(r=>{const k=nk(r);if(k)(g['n:'+k]=g['n:'+k]||[]).push(r);if(r.nr)(g['s:'+r.nr]=g['s:'+r.nr]||[]).push(r)});
   const seen=new Set(),out=[];
-  Object.keys(g).forEach(k=>{const l=g[k];if(l.length<2)return;const id=l.map(r=>r.key).sort().join('¦');if(seen.has(id))return;seen.add(id);out.push({id,k,l})});
+  Object.keys(g).forEach(k=>{const l=g[k];if(l.length<2)return;if(l.every(r=>artTag(r.name))&&new Set(l.map(r=>artTag(r.name))).size===l.length)return;const id=l.map(r=>r.key).sort().join('¦');if(seen.has(id))return;seen.add(id);out.push({id,k,l})});
   return out.sort((a,b)=>a.l[0].name.localeCompare(b.l[0].name,'de'));
 }
 function chkShared(reg){
