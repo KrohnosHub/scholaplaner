@@ -100,6 +100,7 @@ function viewTermin(){
      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
        <button class="btn pri" id="pdf">PDF ${S.prev==='lieder'?'Liederplan':'Scholaplan'}</button>
        <button class="btn" id="copy">Text kopieren</button>
+       ${ro?'':'<button class="btn" id="gast" hidden>Link für Gäste</button>'}
      </div>
      <p class="hint" style="margin-top:8px">Der Liederplan enthält nie YouTube-Links und ist zum Weitergeben gedacht. Die Spalte «Hinweis» erscheint darin, der «Orgel-Hinweis» nicht.</p>
     </div><div id="abg"></div></div></div>`;
@@ -298,7 +299,8 @@ function bindTermin(){
       delete t.vars[cur];t.sch='Männer';t.schaSet=true;if(m&&m.rows&&m.rows.length){t.rows=JSON.parse(JSON.stringify(m.rows));t.tpl=m.tpl||''}
       setTermin(ev,t);render();toast('Version «'+cur+'» verworfen')};
     $('#st').onchange=e=>{t.status=e.target.value;commit()};
-    $('#tpl').onchange=e=>{
+    /* Build 129: bei Mitgliedern (nur lesen) fehlt das Feld – ohne die Prüfung brach hier ab, was danach verbunden wird (Auftrittsmodus, PDF, Schalter) */
+    const tplE=$('#tpl');if(tplE)tplE.onchange=e=>{
       const v=e.target.value; if(!v) return;
       if(v.startsWith('c:')){const c=v.slice(2);const l=bestPlans(c,t.sch);if(!l.length){toast('Kein Plan zu diesem Festtyp');return}
         const o=$('#tpl');o.innerHTML=`<optgroup label="${esc(c)}">${l.map(p=>`<option value="${p.id}">${esc(planLabel(p))}</option>`).join('')}</optgroup>`;toast('Jetzt Plan wählen');return}
@@ -368,6 +370,7 @@ function bindTermin(){
   $('#copy').onclick=async()=>{const tx=planText(ev,t);try{await navigator.clipboard.writeText(tx);toast('Liederplan kopiert')}catch(e){const ta=document.createElement('textarea');ta.value=tx;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Liederplan kopiert')}catch(_){toast('Kopieren nicht möglich')}ta.remove()}};
   $('#pdf').onclick=()=>makePdf(ev,t,S.prev==='schola'&&canSchola());
   const pl=$('#play');if(pl)pl.onclick=()=>playOpen(ev.key);
+  gaKnopf(ev);
 }
 
 /* --- Abgleich Vorschlag / tatsächlicher Plan --- */

@@ -369,4 +369,21 @@ testSeq('PDF-Ansicht: ersetzte Drive-Datei (gleiche ID) kommt neu, unveränderte
     const n=log.length;idbGet=o.g;idbSet=o.s;GD.fetch=o.f;GD.cached=o.c;LS.set('sp.offmod',mod);return JSON.stringify([out,log.slice(0,3)])})()`);ctx.setTimeout=st;
   assert.equal(r,'[["neu2","neu2","neu2","neu2","neu2"],["datum","datei","datum"]]');
 });
+test('Mitgliederansicht: kein Zugriff auf Felder, die nur Bearbeiter haben (Build 129)',()=>{
+  const src=fs.readFileSync(path.join(root,'src/js/40-kirchenjahr-termin.js'),'utf8');
+  assert.ok(!/^\s*\$\('#(tpl|gast|vdel|addrow|addg|tnote)'\)\./m.test(src),'Feld ohne Prüfung verbunden');
+  const t=run(ctx,`(()=>{const a=READONLY,k=EV[0];const r=[];for(const x of [false,true]){READONLY=x;S.sel=k.key;r.push(/id="gast"/.test(viewTermin()))}READONLY=a;return JSON.stringify(r)})()`);
+  assert.equal(t,'[true,false]')});
+test('Gastheft: aktuelle Fassung vor alter, unabhängig vom Haken; mehrere Messteile je Zeile; Ablauf 14 Tage (Build 129)',()=>{
+  const u=i=>'https://drive.google.com/file/d/'+i.padEnd(30,'x')+'/view',id=i=>i.padEnd(30,'x');
+  const r=JSON.parse(run(ctx,`(()=>{const a=ALT_IDS,b=S.alt;ALT_IDS=new Set(['${id('alt1')}','${id('alt2')}']);const o=[];
+    for(const h of [false,true]){S.alt=h;o.push(gaPicks('${u('alt1')} ; ${u('neu1')}','Introitus').map(f=>f.id.slice(0,4)+f.old));o.push(gaPicks('${u('alt1')} ; ${u('alt2')}','Introitus').map(f=>f.id.slice(0,4)+f.old))}
+    o.push(gaPicks('Kyrie|${u('kyri')} ; Sanctus|${u('sanc')} ; Agnus Dei|${u('agnu')}','Sanctus, Agnus Dei').map(f=>f.id.slice(0,4)));
+    o.push(gaEnde('2027-03-21'),gaFertig('2027-03-21','2027-04-04'),gaFertig('2027-03-21','2027-04-05'),gaTx('Ǽterna … ℣. «x» – \\n\\u0151'));ALT_IDS=a;S.alt=b;return JSON.stringify(o)})()`));
+  assert.deepEqual(r,[['neu1false'],['alt1true','alt2true'],['neu1false'],['alt1true','alt2true'],['sanc','agnu'],'2027-04-04',false,true,'Æterna … V.. «x» –  o'])});
+testSeq('Gastheft sperren: zuerst Freigabe entfernen, dann Papierkorb; bei Fehler nicht löschen (Build 129)',async()=>{
+  const r=await run(ctx,`(async()=>{const o=GD.fetch,log=[];let bad=false;
+    GD.fetch=async(u,op)=>{const m=(op&&op.method)||'GET';log.push(m);if(m==='DELETE'&&bad)throw new Error('x');return {json:async()=>({permissions:[{id:'o',type:'user'},{id:'anyoneWithLink',type:'anyone'}]})}};
+    await gaWeg({id:'f'});const a=log.join();log.length=0;bad=true;let e='';try{await gaWeg({id:'f'})}catch(x){e='Fehler'}GD.fetch=o;return a+'|'+log.join()+'|'+e})()`);
+  assert.equal(r,'GET,DELETE,PATCH|GET,DELETE|Fehler')});
 Promise.all(pend).then(()=>{console.log(`\n${ok} bestanden, ${fail} fehlgeschlagen`);process.exit(fail?1:0)});
