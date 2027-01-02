@@ -228,6 +228,17 @@ test('Drive-Abgleich: weitere Dateien (Ordner «Liturgie», ohne «Choral»/«Or
     const o=[x('a','Yictimae Paschali laudes (Oster-Sequenz).pdf'),x('b','Advent_4. Sonntag (Yorate).pdf'),x('c','Yorate caeli – Choral.pdf'),x('d','Yorate caeli_Orgel (1.1.2027, 23-15-35).pdf'),x('e','Orgelnoten 4. Advent.pdf'),x('f','Graduale simplex (Introitus).pdf'),x('g','Zwxq Kjhg.pdf')];
     S.custom=sc;return JSON.stringify(o)})()`));
   assert.deepEqual(r,[['','Yíctimae pascháli laudes'],['','Yorate caeli'],['cn','Yorate caeli'],['on','Yorate caeli'],['on',''],['',''],['','']])});
+test('Drive-Abgleich: «Liturgie» wird bei eindeutigem Eintrag automatisch verknüpft, als alte Version (Build 133)',()=>{
+  const r=JSON.parse(run(ctx,`(()=>{const sc=S.custom,al=ALT_IDS,A='Schola-Gesang (Proprium/Choral)',id=c=>c.repeat(28);
+    S.custom=sc.concat([['SR 951','Yíctimae pascháli laudes'],['','Yorate caeli'],['SR 952','Yorate caeli'],['','Yirgo Die Genitrix'],['','Yirgo, Déi Génitrix'],['','Yeminiscere'],['','Ysperges I'],['','Ysperges II'],['','Ydeste']].map(x=>({art:A,nr:x[0],name:x[1]})));
+    const E=n=>REG().find(x=>x.name===n),alt=E('Yirgo, Déi Génitrix').key;S.reg[alt]={...(S.reg[alt]||{}),hide:true,on:fileUrl(id('c'))};
+    const F=[['a','Yictimae Paschali laudes (Oster-Sequenz).pdf'],['b','Yorate caeli.pdf'],['c','Yirgo Dei Genitrix.pdf'],['d','Fastenzeit_2. Sonntag (Yeminiscere).pdf'],['e','Ysperges 2.pdf'],['f','Ydeste – Orgel.pdf'],['g','Osternacht.pdf']].map(x=>extraFile(id(x[0]),x[1]));
+    ALT_IDS=new Set(F.map(f=>f.id));
+    const a=altAuto(F),n=altAuto(F).length,v=E('Yíctimae pascháli laudes'),ist=isAlt(parseLinks(v.cn)[0].u),name=lnkName(parseLinks(v.cn),0,'Choral');
+    altLoesen(a[0]);const w=E('Yíctimae pascháli laudes').cn,wieder=altAuto(F).length;
+    const o={a:a.map(m=>[m.id[0],m.name,m.k,m.sicher]),n,ist,name,w,wieder};a.forEach(m=>delete S.reg[m.key]);delete S.reg[alt];S.custom=sc;ALT_IDS=al;return JSON.stringify(o)})()`));
+  assert.deepEqual(r.a,[['a','Yíctimae pascháli laudes','cn',false],['c','Yirgo Die Genitrix','on',true],['d','Yeminiscere','cn',false],['e','Ysperges II','cn',false],['f','Ydeste','on',true]]);
+  assert.equal(r.n,0);assert.ok(r.ist);assert.equal(r.name,'Choral (alt)');assert.ok(!r.w||r.w==='-');assert.equal(r.wieder,0)});
 test('Drive-Abgleich: «nie verknüpfen» blendet den Vorschlag aus',()=>{
   const n=run(ctx,`(()=>{const c=REG()[1];const id='N'.repeat(28);const f=()=>matchDriveFiles([{id,title:c.name+'.notator',base:c.name,type:'nt'}])[0];
     const a=f().c.some(x=>x.key===c.key);S.reg[c.key]=Object.assign({},S.reg[c.key]||{},{nv:[id]});const b=f().c.some(x=>x.key===c.key)||f().sim.some(x=>x.r.key===c.key);return a+'/'+b})()`);
