@@ -185,6 +185,34 @@ test('lookupChant: «Ave Maria» (Offertorium) vs. «Ave María, grátia pléna�
   assert.equal(run(ctx,"lookupChant({k:'G',b:'SR',n:'483',t:'Ave María, grátia pléna'},REG()).nr"),'SR 483');
   assert.equal(run(ctx,"lookupChant({k:'G',b:'SR',n:'483',t:'Ave Maria gratia plena'},REG()).nr"),'SR 483');
   assert.equal(run(ctx,"lookupChant({k:'G',b:'',n:'',t:'Ave Maria'},REG()).name"),'Ave Maria')});
+test('Gelöschter Eintrag mit Ersatz: Noten, Titel, gespeicherte Pläne, Kette, Kreis, Rückgängig (Build 134)',()=>{
+  const r=JSON.parse(run(ctx,`(()=>{const sc=S.custom,sr=S.reg,st=S.termine,o={},A='Schola-Gesang (Proprium/Choral)',K=n=>A+'||'+n,t0=toast;let undo=null;
+    const dg=drawGes;toast=(t,u)=>{o.toast=t;undo=u};drawGes=()=>{};const tab=S.tab;S.tab='ges';
+    try{
+    S.custom=['Xalleluia, Laudate Ps. 116','Xalleluia + Psalm 116','Xneu','Xmit Nummer'].map(name=>({art:A,nr:name==='Xmit Nummer'?'SR 470':'',name}));S.reg={};
+    const row={p:'Communio',b:'',n:'',v:'',t:'Xalleluia, Laudate Ps. 116',k:'G',o:''},l=()=>{const c=lookupChant(row,REG());return c&&c.name+(c.hide?' (gelöscht)':'')};
+    const evs=EV.filter(e=>!e.act&&e.d>=TODAY),e1=evs[0],e0=EV.find(e=>e.d<TODAY);
+    const neu=()=>({sch:'Männer',rows:[{...row},{...row,k:'L',t:'Lied'}],vars:{Frauen:{rows:[{...row}]}},status:'Entwurf'});
+    S.termine={[e1.key]:neu()};if(e0)S.termine[e0.key]=neu();
+    o.aktiv=l();S.reg[K(row.t)]={hide:true};o.ohne=l();
+    regLoeschen(K(row.t),K('Xalleluia + Psalm 116'));
+    o.mit=l();o.saved=S.termine[e1.key].rows.map(x=>x.t);o.vars=S.termine[e1.key].vars.Frauen.rows[0].t;o.alt=e0?S.termine[e0.key].rows[0].t:row.t;
+    o.vor=ersRows([{...row}])[0].t;o.lied=ersRows([{...row,k:'L'}])[0].t;
+    undo();o.undo=[l(),S.termine[e1.key].rows[0].t,S.termine[e1.key].vars.Frauen.rows[0].t];
+    S.reg[K(row.t)]={hide:true,ers:K('Xalleluia + Psalm 116')};S.reg[K('Xalleluia + Psalm 116')]={hide:true,ers:K('Xneu')};o.kette=l();
+    S.reg[K('Xneu')]={hide:true,ers:K(row.t)};o.kreis=l();
+    S.reg={[K(row.t)]:{hide:true,ers:A+'|SR 470|Xmit Nummer'}};const q=ersRows([{...row}])[0];o.nr=[q.t,q.b,q.n];
+    S.reg={[K(row.t)]:{hide:true,ers:K('Xneu'),fe:['Ostermontag']}};o.fest=assignedTo('Ostermontag').map(x=>x.name);
+    S.reg={[K(row.t)]:{hide:true,ers:K('Xneu')},[K('Xalleluia + Psalm 116')]:{nm:row.t}};o.gleich=lookupChant(row,REG()).key;
+    }finally{S.custom=sc;S.reg=sr;S.termine=st;S.tab=tab;toast=t0;drawGes=dg;for(const k in AUTO)delete AUTO[k]}
+    return JSON.stringify(o)})()`));
+  const a='Xalleluia, Laudate Ps. 116',z='Xalleluia + Psalm 116';
+  assert.equal(r.aktiv,a);assert.equal(r.ohne,a+' (gelöscht)');assert.equal(r.mit,z);
+  assert.deepEqual(r.saved,[z,'Lied']);assert.equal(r.vars,z);assert.equal(r.alt,a,'vergangener Plan bleibt');
+  assert.equal(r.vor,z);assert.equal(r.lied,a,'Volkslied-Zeile bleibt');
+  assert.deepEqual(r.undo,[a+' (gelöscht)',a,a]);assert.equal(r.kette,'Xneu');assert.equal(r.kreis,a+' (gelöscht)');
+  assert.deepEqual(r.nr,['Xmit Nummer','SR','470']);assert.deepEqual(r.fest,['Xneu']);
+  assert.ok(r.gleich.endsWith('Psalm 116'),'aktiver Eintrag mit gleichem Titel hat Vorrang: '+r.gleich)});
 console.log('Google-Drive-Kern (gd-core)');
 test('Drive-Abgleich: Teil anhängen verwirft keine bestehenden Links (Kyrie bleibt)',()=>{
   const r=run(ctx,`(()=>{const c=REG().find(x=>/^Ordinarium/.test(x.art))||REG()[0];const k=c.key;S.reg[k]=Object.assign({},S.reg[k]||{},{nt:''});

@@ -46,7 +46,7 @@ function chkBadLinks(reg){
 const chkName=(r,extra)=>`<a href="#" data-go="${esc(r.key)}">${esc(r.name)}</a>${r.nr?` <span class="muted small">${esc(r.nr)}</span>`:''}${extra||''}`;
 function viewChk(){
   const reg=REG().filter(r=>!r.hide),ign=chkIgn(),edit=canEdit();
-  const dups=chkDups(reg),shared=chkShared(reg),bad=chkBadLinks(reg),sg=festSuggest();
+  const dups=chkDups(reg),shared=chkShared(reg),bad=chkBadLinks(reg),sg=festSuggest(),weg=ersOffen();
   const mk=(f)=>reg.filter(r=>f==='nt'?!ntParse(r.nt).length:!parseLinks(r[f]).length);
   const mnt=mk('nt'),mcn=mk('cn'),mon=mk('on');
   const det=(title,n,body,open)=>`<details class="card chkd" ${open?'open':''}><summary><b>${title}</b> <span class="pill ${n?'warn':'ok'}">${n}</span></summary><div class="chkb">${body}</div></details>`;
@@ -59,6 +59,7 @@ function viewChk(){
     <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill ${mcn.length?'warn':'ok'}">ohne Choral-PDF: ${mcn.length}</span><span class="pill ${mon.length?'warn':'ok'}">ohne Orgel-PDF: ${mon.length}</span><span class="pill ${mnt.length?'warn':'ok'}">ohne Notator-Datei: ${mnt.length}</span><span class="pill ${dupL.length?'warn':'ok'}">Doppelte: ${dupL.length}</span></div>
     ${edit?'<p style="margin:10px 0 0"><button class="btn pri" id="chkdrive" title="Liest die Ordner in Google Drive und zeigt Dateien, die noch bei keinem Gesang verlinkt sind">☁ Verwaiste Drive-Dateien suchen</button></p>':''}</div>
    ${det('Doppelte / ähnliche Einträge',dupL.length,`<p class="small muted">Gleicher Anfang des Titels oder gleiche SR-Nummer. «bewusst» blendet die Gruppe aus (nur auf diesem Gerät).</p>`+(dupL.length?dupL.slice(0,60).map(d=>`<div class="chkg">${d.l.map(r=>chkName(r)).join(' · ')}${edit?` <button class="btn sm" data-ign="${esc(d.id)}">bewusst</button>`:''}</div>`).join(''):'<p class="muted small">Nichts gefunden.</p>'),dupL.length>0)}
+   ${det('Gelöscht, aber noch in kommenden Plänen',weg.length,`<p class="small muted">Diese Zeilen führen auf einen gelöschten Eintrag. Mit einem Ersatz übernehmen die Pläne dessen Titel und Noten.</p>`+lst(weg,x=>`<li>${esc(x.r.name)} <span class="muted small">· ${esc(fmtD(x.ev[0].d)+' '+x.ev[0].n)}${x.ev.length>1?' und '+(x.ev.length-1)+' weitere':''}</span>${edit?` <button class="btn sm" data-ers="${esc(x.r.key)}">＋ Ersatz</button>`:''}</li>`),weg.length>0)}
    ${det('Mehrfach verwendete Dateien',shared.length,`<p class="small muted">Dieselbe Datei steht bei mehreren Gesängen (bei Messen und Sammel-PDFs normal).</p>`+lst(shared,x=>`<li>${x.f==='nt'?'Notator':x.f==='cn'?'Choral':'Orgel'}: ${x.l.map(r=>chkName(r)).join(' · ')}</li>`))}
    ${det('Links ohne Drive-Datei',bad.length,lst(bad,x=>`<li>${chkName(x.r)} <span class="muted small">(${x.f==='cn'?'Choral':'Orgel'}: ${esc(String(x.u).slice(0,60))})</span></li>`),bad.length>0)}
    ${det('Ohne Choral-PDF',mcn.length,lst(mcn,r=>`<li>${chkName(r)}</li>`))}
@@ -80,6 +81,7 @@ function viewChk(){
 function bindChk(){
   const v=$('#view'),sg=festSuggest();
   v.onclick=e=>{
+    const er=e.target.closest('[data-ers]');if(er){ersDlg(er.dataset.ers);return}
     const a=e.target.closest('[data-go]');if(a){e.preventDefault();S.rq=REG().find(r=>r.key===a.dataset.go).name;S.rart='';S.rfile='';S.rdup=false;S.tab='ges';render();scrollTo(0,0);return}
     const ig=e.target.closest('[data-ign]');if(ig){const s=chkIgn();s.add(ig.dataset.ign);LS.set('sp.chkIgn',[...s]);render()}};
   const dr=$('#chkdrive');if(dr)dr.onclick=()=>driveSync();

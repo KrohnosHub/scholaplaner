@@ -20,7 +20,11 @@ function tblBind(root,st,fl,redraw,rehead){
   root.oninput=e=>{const i=e.target.closest('.cf');if(!i)return;fl[+i.dataset.c]=i.value;redraw()};
 }
 const isChant=r=>r.k==='G'||(r.b==='SR'&&/^\d+/.test(r.n||'')&&parseInt(r.n,10)>=410&&parseInt(r.n,10)<=500);
+/* Build 134: führt die Zeile auf einen gelöschten Eintrag mit Ersatz (33-ersatz.js), gilt der Ersatz */
 function lookupChant(row,reg){
+  const x=ersExakt(row,reg);if(x)return x.zu;
+  const c=lookupRoh(row,reg);return c&&c.hide&&c.ers?ersZiel(c,reg)||c:c}
+function lookupRoh(row,reg){
   const t=norm(row.t); if(!t&&!row.n) return null;
   const hit=(n)=>{const m=norm(n);return m&&(m===t||(t.length>=8&&m.startsWith(t.slice(0,Math.min(t.length,24))))||(m.length>=8&&t.startsWith(m.slice(0,24))))};
   const byTitle=()=>t?(reg.find(r=>!r.hide&&(hit(r.name)||hit(r.orig)))||reg.find(r=>hit(r.name)||hit(r.orig))||null):null;

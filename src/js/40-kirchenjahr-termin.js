@@ -392,7 +392,7 @@ function cmpRows(cur,prop){
 }
 function abgCard(ev,t){
   const pp=ev.pid&&planById[ev.pid]; if(!pp||t.src==='vorschlag'||!t.rows.length) return '';
-  const c=cmpRows(t.rows,pp.r.map(rowFromArr));
+  const c=cmpRows(t.rows,ersRows(pp.r.map(rowFromArr)));
   const rows=c.out.filter(x=>x.st!=='gleich');
   return `<div class="card" style="margin-top:14px"><h3>Abgleich mit Vorschlag</h3>
    <p class="small">${c.same} von ${c.total} Positionen stimmen überein (${Math.round(c.score*100)} %). Vorschlag: <a href="https://drive.google.com/file/d/${pp.id}/view" target="_blank" rel="noopener">${esc(planLabel(pp))}</a></p>
@@ -401,7 +401,7 @@ function abgCard(ev,t){
 function abgData(){
   return EV.filter(e=>e.kj==='2025/26'&&e.pid).map(e=>{
     const t=getTermin(e); if(t.src==='vorschlag'||!t.rows.length) return null;
-    const c=cmpRows(t.rows,planById[e.pid].r.map(rowFromArr)); return {e,c,t};
+    const c=cmpRows(t.rows,ersRows(planById[e.pid].r.map(rowFromArr))); return {e,c,t};
   }).filter(Boolean);
 }
 function viewAbg(){

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: Inline-Skripte nur per Hash (build.py trägt sie ein); neue externe Hosts hier bewusst ergänzen -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-img7kZK3PbENoIkUReBRKpZNwtqDfTKlYXSQyXISqJY=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src 'self' https://krohnoshub.github.io/notator/ https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdnjs.cloudflare.com https://accounts.google.com 'sha256-JTZEjRSc48Sa9jMJCdNY018AOFxH7kVAslxmai52HIs=' 'sha256-XS+DcEN24woBWQAJMUnJawSawauQa72IgGB4LrLZTW8=' 'sha256-QoMl/ODRUCIcosF0+RcqJlCA2wvXgi/HQBKCTD3HNKU='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://cdnjs.cloudflare.com https://www.googleapis.com https://accounts.google.com; frame-src 'self' https://krohnoshub.github.io/notator/ https://accounts.google.com; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- Build 133 -->
+<!-- Build 134 -->
 <title>Schola-Planer St. Pelagiberg</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -367,7 +367,7 @@ body:has(#au) #updbar{display:none!important}
 <div class="wrap">
 <header class="top">
   <div class="bar">
-    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 133</small></div>
+    <div class="brand">Schola-Planer<small><span class="bsub">St. Pelagiberg · Liederpläne &amp; Choral · </span>Build 134</small></div>
     <div style="display:flex;gap:10px;align-items:center"><button class="btn sm" id="gsb" title="Suche (Taste /)" aria-label="Suche">🔍<span class="gsl"> Suche</span></button><span class="net on" id="net" role="status" aria-live="polite"><i></i><span>Online</span></span><div class="sync" id="sync" title="Speicherort der Änderungen">…</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -945,7 +945,9 @@ const MESS=[/einzug/,/introit|int?roitus/,/kyrie/,/gloria/,/gradual|allelu|tract
 const messRank=p=>{p=String(p||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const i=MESS.findIndex(x=>x.test(p));return i<0?4.5:i};
 const messRankK=p=>{const i=messRank(p);return i===4.5?-1:i}; // -1: Position nicht in der Messordnung (z. B. Asperges)
 const byMess=(a,b)=>messRank(chantPos(a))-messRank(chantPos(b));
-const assignedTo=c=>c?REG().filter(r=>!r.hide&&r.fx&&r.fe.includes(c)).sort(byMess):[];
+/* Fest-Zuordnung eines gelöschten Eintrags geht an seinen Ersatz über – ausser dieser wurde bei dem Fest bewusst entfernt (Build 134) */
+const assignedTo=c=>{if(!c)return [];const reg=REG(),l=reg.filter(r=>!r.hide&&r.fx&&r.fe.includes(c));
+  reg.filter(r=>r.hide&&r.ers&&r.fx&&r.fe.includes(c)).forEach(r=>{const z=ersZiel(r,reg);if(z&&!l.includes(z)&&!(z.fx&&z.fe0.includes(c)&&!z.fe.includes(c)))l.push(z)});return l.sort(byMess)};
 const dropped=c=>c?REG().filter(r=>!r.hide&&r.fx&&r.fe0.includes(c)&&!r.fe.includes(c)):[];
 function insertChant(rows,r){
   const cls=posClass(chantPos(r)); const title=r.name;
@@ -969,7 +971,7 @@ function chantOrderFix(rows){
   });
   return ch?out:rows}
 function applyReg(ev,rows){
-  const info={add:[],del:[]}; if(!ev||!ev.c||ev.act) return {rows,info};
+  const info={add:[],del:[]}; if(ev&&!ev.act&&ev.d>=TODAY) rows=ersRows(rows); if(!ev||!ev.c||ev.act) return {rows,info};
   rows=rows.slice();
   dropped(ev.c).forEach(r=>{const n0=rows.length;rows=rows.filter(x=>!(x.k==='G'&&rowIs(x,r)));if(rows.length<n0)info.del.push(r.name)});
   assignedTo(ev.c).forEach(r=>{const a=insertChant(rows,r);if(a!=='vorhanden')info.add.push(r.name)});
@@ -987,7 +989,7 @@ function applyTemplate(ev,t,pid){
 const SCHOLA_BLEIBT=/^(Asperges|Kyrie|Gloria|Credo|Sanctus|Agnus|Ite)/i;
 function frauenRows(rows,ev){
   const src=ev&&ev.c?bestPlans(ev.c,'Frauen')[0]:null;
-  const pool=src?src.r.map(rowFromArr).filter(r=>r.k!=='G'&&r.k!=='O'&&(r.t||r.n)):[];
+  const pool=src?ersRows(src.r.map(rowFromArr)).filter(r=>r.k!=='G'&&r.k!=='O'&&(r.t||r.n)):[];
   const used=new Set(),out=[],info={ersetzt:[],entfallen:[]};
   const key=x=>norm(String(x||'').replace(/[0-9]/g,''));
   rows.forEach(r=>{
@@ -1019,7 +1021,7 @@ const REG=()=>regStrip(REG0());
 const REG0=()=>{
   const base=D.chants.map(c=>({art:c[0],nr:c[1],name:c[2],use:c[3],cnt:c[4],last:c[5],hint:c[6],yt:c[7]||'',cn:c[8]||'',on:c[9]||'',fe0:c[10]||[],po0:c[11]!=null?c[11]:(c[3]||''),key:regKey(c[0],c[1],c[2]),base:true}));
   const cu=S.custom.map(c=>({art:c.art,nr:c.nr||'',name:c.name,use:'',cnt:'',last:'',hint:'',yt:'',fe0:[],po0:'',key:regKey(c.art,c.nr||'',c.name),base:false}));
-  return base.concat(cu).map(r=>{const o=S.reg[r.key]||{};const x={...r,orig:r.name,onr:r.nr,hide:!!o.hide,art0:r.art};if(o.art)x.art=o.art;
+  return base.concat(cu).map(r=>{const o=S.reg[r.key]||{};const x={...r,orig:r.name,onr:r.nr,hide:!!o.hide,ers:o.ers||'',art0:r.art};if(o.art)x.art=o.art;
     ['cn','yt','on'].forEach(k=>{if(o[k]==='-')x[k]='';else if(o[k])x[k]=o[k]});if(o.nt)x.nt=o.nt;x.fx=Array.isArray(o.fe);x.fe=x.fx?akFe(o.fe,x.fe0,o.upd):x.fe0;x.po=o.po!=null&&o.po!==''?o.po:x.po0;if(o.nm)x.name=o.nm;if(!x.po)x.po=artPo(x.name);if(o.nrs)x.nr=o.nr||'';x.raw={cn:x.cn||'',on:x.on||'',nt:x.nt||''};const nl=normLinks(x);x.cn=nl.cn;x.on=nl.on;x.nt=nl.nt;return x});
 };
 /* Links: «Bezeichnung|URL ; Bezeichnung|URL» oder nur URLs */
@@ -1115,6 +1117,85 @@ function altCard(){
   <p class="small" id="altst">${n} Dateien im Ordner erkannt${t?' · Stand '+fmtDT(t):''} · ${used} Links im Register zeigen auf alte Dateien${ALT_ERR?` · <b style="color:#a8322d">Fehler: ${esc(ALT_ERR)}</b>`:''}</p>
   <button class="btn" id="altgo">Ordner «alt» jetzt neu einlesen</button></div>`}
 function bindAlt(){const b=$('#altgo');if(b)b.onclick=async()=>{b.disabled=true;await altLoad(true);b.disabled=false;render()}}
+/* ---------- Ersatz-Eintrag für gelöschte Gesänge (Build 134, Auftrag Matthias 02.01.2027) ----------
+   S.reg[key].ers = Schlüssel des Eintrags, der einen gelöschten ersetzt. lookupChant liefert dann den Ersatz (Noten, Links);
+   Vorschläge und Vorlagen für kommende Termine zeigen auch dessen Titel. Gespeicherte kommende Pläne werden beim Festlegen einmal umgeschrieben
+   (mit «Rückgängig»), vergangene Pläne behalten ihren Wortlaut. */
+function ersZiel(r,reg){ /* Kette folgen (der Ersatz kann später selbst ersetzt worden sein); Kreis oder Ende ohne aktiven Eintrag → null */
+  const seen=new Set();
+  while(r&&r.hide&&r.ers){if(seen.has(r.key))return null;seen.add(r.key);const k=r.ers;r=reg.find(x=>x.key===k)}
+  return r&&!r.hide&&seen.size?r:null}
+/* Genauer Titel eines gelöschten Eintrags mit Ersatz; ein aktiver Eintrag mit demselben Titel hat Vorrang */
+function ersExakt(row,reg){
+  const t=norm(row.t);if(!t)return null;const gl=r=>norm(r.name)===t||norm(r.orig)===t;
+  const l=reg.filter(r=>r.hide&&r.ers&&gl(r));if(!l.length||reg.some(r=>!r.hide&&gl(r)))return null;
+  for(const r of l){const z=ersZiel(r,reg);if(z)return {von:r,zu:z}}
+  return null}
+const ersDa=()=>Object.keys(S.reg).some(k=>S.reg[k]&&S.reg[k].hide&&S.reg[k].ers);
+/* Planzeilen mit dem Titel des Ersatz-Eintrags (neue Zeilen-Objekte); unverändert → dasselbe Array */
+function ersRows(rows,reg){
+  if(!Array.isArray(rows)||!ersDa())return rows;reg=reg||REG();let ch=false;
+  const out=rows.map(r=>{if(!r||!(isChant(r)||r.k==='C'))return r;const x=ersExakt(r,reg);if(!x)return r;
+    const m=/^SR\s*(\d+)/.exec(x.zu.nr||'');ch=true;return {...r,t:x.zu.name,...(m?{b:'SR',n:m[1]}:{})}});
+  return ch?out:rows}
+/* gespeicherte Pläne ab heute umschreiben; Rückgabe: [{k, vor, nach}] für «Rückgängig» */
+function ersTermine(){
+  const reg=REG(),out=[];
+  Object.keys(S.termine).forEach(k=>{const e=evByKey[k],t=S.termine[k];if(!e||e.act||!e.d||e.d<TODAY||!t)return;
+    const a=ersRows(t.rows,reg),vs=t.vars||{},nv={};let cv=false;
+    Object.keys(vs).forEach(s=>{const v=vs[s],b=v&&ersRows(v.rows,reg);if(v&&b!==v.rows){nv[s]={...v,rows:b};cv=true}else nv[s]=v});
+    if(a===t.rows&&!cv)return;
+    const vor=JSON.stringify([t.rows,t.vars]);t.rows=a;if(cv)t.vars=nv;
+    out.push({k,vor,nach:JSON.stringify([t.rows,t.vars])});dbPut('termine',k)});
+  return out}
+function ersZurueck(l){l.forEach(x=>{const t=S.termine[x.k];if(!t||JSON.stringify([t.rows,t.vars])!==x.nach)return; /* inzwischen geändert: stehen lassen */
+  const [r,v]=JSON.parse(x.vor);t.rows=r;if(v)t.vars=v;else delete t.vars;dbPut('termine',x.k)})}
+/* Eintrag löschen (ers = Schlüssel des Ersatzes oder ''), auch zum späteren Festlegen bei schon gelöschten */
+function regLoeschen(key,ers){
+  const vor=S.reg[key]?JSON.stringify(S.reg[key]):'',o=S.reg[key]=S.reg[key]||{},war=!!o.hide;
+  o.hide=true;if(ers&&ers!==key)o.ers=ers;else delete o.ers;
+  const T=o.ers?ersTermine():[];save();regPut(key);for(const k in AUTO)delete AUTO[k];ersNeu();
+  const z=o.ers&&ersZiel({...REG().find(r=>r.key===key)},REG());
+  toast((war?'Ersatz '+(z?'festgelegt: ':'entfernt'):'Eintrag gelöscht')+(z?(war?'':' – Ersatz: ')+'«'+z.name+'»':'')+(T.length?' · '+T.length+(T.length===1?' gespeicherter Plan':' gespeicherte Pläne')+' angepasst':''),
+    ()=>{S.reg[key]=vor?JSON.parse(vor):{hide:false};ersZurueck(T);save();regPut(key);for(const k in AUTO)delete AUTO[k];ersNeu()})}
+const ersNeu=()=>{if(S.tab==="ges")drawGes();else render()};
+/* Kommende Termine, deren Zeilen auf diesen Eintrag führen */
+function ersNutzung(key){
+  const reg=REG(),out=[];
+  EV.forEach(e=>{if(e.act||!e.d||e.d<TODAY)return;if(getTermin(e).rows.some(r=>{if(!(r.t||r.n)||!(isChant(r)||r.k==='C'))return false;const c=lookupRoh(r,reg);return !!c&&c.key===key}))out.push(e)});
+  return out}
+/* Mögliche Ersatz-Einträge, ähnlichste zuerst; sicher = Vorauswahl erlaubt (sehr ähnlich, nicht andere Art in Klammern) */
+function ersKand(r,q){
+  const qn=norm(q||''),w=wordsOf(r.name),wo=wordsOf(r.orig),a=artTag(r.name);
+  let l=REG().filter(x=>!x.hide&&x.key!==r.key).map(x=>{const b=wordsOf(x.name),t=artTag(x.name);
+    return {r:x,s:Math.max(simScore(w,b),simScore(wo,b)),fremd:!!(a&&t&&a!==t)}});
+  if(qn)l=l.filter(x=>norm(x.r.name+' '+x.r.orig+' '+x.r.nr).includes(qn));
+  return l.sort((x,y)=>y.s-x.s||x.r.name.localeCompare(y.r.name,'de')).slice(0,qn?40:8).filter(x=>qn||x.s>=0.45)}
+function ersDlg(key){
+  const r=REG().find(x=>x.key===key);if(!r)return;
+  const nut=ersNutzung(key),k0=ersKand(r,''),hat=x=>[x.cn&&'Choral',x.on&&canOrgan()&&'Orgel',x.nt&&showNtl()&&'Notator'].filter(Boolean).join(', ')||'ohne Noten';
+  let sel=r.hide?(r.ers||''):(k0[0]&&k0[0].s>=0.9&&!k0[0].fremd&&!(k0[1]&&k0[1].s===k0[0].s)?k0[0].r.key:'');
+  const o=document.createElement('div');o.id='ersdlg';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  const b=document.createElement('div');b.style.cssText='background:var(--surface);color:var(--ink);max-width:560px;width:100%;max-height:90vh;display:flex;flex-direction:column;border-radius:10px;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.3);border:1px solid #8884';
+  b.innerHTML=`<h3 style="margin:0 0 4px">${r.hide?'Ersatz für «'+esc(r.name)+'»':'«'+esc(r.name)+'» löschen'}</h3>
+   <p class="small" style="margin:0 0 8px">${nut.length?`Steht in <b>${nut.length}</b> kommenden Termin${nut.length===1?'':'en'}: ${nut.slice(0,3).map(e=>esc(fmtD(e.d)+' '+e.n)).join(' · ')}${nut.length>3?' …':''}.`:'Steht in keinem kommenden Termin.'} Welcher Eintrag soll stattdessen gelten? Die Pläne übernehmen dessen Titel und Noten.</p>
+   <input type="search" id="erq" placeholder="Eintrag suchen …" autocomplete="off" style="margin:0 0 6px">
+   <div id="erl" style="overflow:auto;flex:1;min-height:120px;border:1px solid #8883;border-radius:6px;padding:6px"></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="ers"></button><button class="btn" id="erc">Abbrechen</button></div>`;
+  o.appendChild(b);document.body.appendChild(o);
+  const Q=x=>b.querySelector(x),zeile=(k,h)=>`<label class="chk" style="display:flex;gap:8px;align-items:flex-start;padding:5px 0"><input type="radio" name="erz" value="${esc(k)}" ${k===sel?'checked':''}><span>${h}</span></label>`;
+  const btn=()=>{Q('#ers').textContent=r.hide?'Speichern':sel?'Löschen und ersetzen':'Ohne Ersatz löschen'};
+  const draw=()=>{let l=ersKand(r,Q('#erq').value).map(x=>x.r);if(sel&&!l.some(x=>x.key===sel)){const g=REG().find(x=>x.key===sel);if(g)l=[g,...l]}
+    Q('#erl').innerHTML=zeile('','<i>kein Ersatz</i>')+l.map(x=>zeile(x.key,`${esc(x.name)}${x.nr?` <span class="muted small">${esc(x.nr)}</span>`:''}<br><span class="muted small">${esc(String(x.art).replace(/ \(.*\)$/,''))} · ${esc(hat(x))}</span>`)).join('');btn()};
+  draw();Q('#erq').oninput=draw;Q('#erl').onchange=e=>{if(e.target.name==='erz'){sel=e.target.value;btn()}};
+  const zu=()=>o.remove();Q('#erc').onclick=zu;o.onclick=e=>{if(e.target===o)zu()};
+  Q('#ers').onclick=()=>{zu();regLoeschen(key,sel)}}
+/* Prüfbericht: gelöschte Einträge ohne Ersatz, auf die kommende Pläne noch führen */
+function ersOffen(){
+  const reg=REG(),m=new Map();
+  EV.forEach(e=>{if(e.act||!e.d||e.d<TODAY)return;getTermin(e).rows.forEach(r=>{if(!(r.t||r.n)||!(isChant(r)||r.k==='C'))return;const c=lookupChant(r,reg);if(!c||!c.hide)return;
+    const x=m.get(c.key)||{r:c,ev:[]};if(!x.ev.includes(e))x.ev.push(e);m.set(c.key,x)})});
+  return [...m.values()].sort((a,b)=>a.ev[0].d.localeCompare(b.ev[0].d))}
 /* ---------- Tabellen: Sortieren + Filtern je Spalte ---------- */
 const numKey=v=>{const m=String(v??'').match(/\d+/);return m?parseInt(m[0],10):1e9};
 function tblApply(rows,get,cols,st,fl){
@@ -1137,7 +1218,11 @@ function tblBind(root,st,fl,redraw,rehead){
   root.oninput=e=>{const i=e.target.closest('.cf');if(!i)return;fl[+i.dataset.c]=i.value;redraw()};
 }
 const isChant=r=>r.k==='G'||(r.b==='SR'&&/^\d+/.test(r.n||'')&&parseInt(r.n,10)>=410&&parseInt(r.n,10)<=500);
+/* Build 134: führt die Zeile auf einen gelöschten Eintrag mit Ersatz (33-ersatz.js), gilt der Ersatz */
 function lookupChant(row,reg){
+  const x=ersExakt(row,reg);if(x)return x.zu;
+  const c=lookupRoh(row,reg);return c&&c.hide&&c.ers?ersZiel(c,reg)||c:c}
+function lookupRoh(row,reg){
   const t=norm(row.t); if(!t&&!row.n) return null;
   const hit=(n)=>{const m=norm(n);return m&&(m===t||(t.length>=8&&m.startsWith(t.slice(0,Math.min(t.length,24))))||(m.length>=8&&t.startsWith(m.slice(0,24))))};
   const byTitle=()=>t?(reg.find(r=>!r.hide&&(hit(r.name)||hit(r.orig)))||reg.find(r=>hit(r.name)||hit(r.orig))||null):null;
@@ -1647,7 +1732,7 @@ function cmpRows(cur,prop){
 }
 function abgCard(ev,t){
   const pp=ev.pid&&planById[ev.pid]; if(!pp||t.src==='vorschlag'||!t.rows.length) return '';
-  const c=cmpRows(t.rows,pp.r.map(rowFromArr));
+  const c=cmpRows(t.rows,ersRows(pp.r.map(rowFromArr)));
   const rows=c.out.filter(x=>x.st!=='gleich');
   return `<div class="card" style="margin-top:14px"><h3>Abgleich mit Vorschlag</h3>
    <p class="small">${c.same} von ${c.total} Positionen stimmen überein (${Math.round(c.score*100)} %). Vorschlag: <a href="https://drive.google.com/file/d/${pp.id}/view" target="_blank" rel="noopener">${esc(planLabel(pp))}</a></p>
@@ -1656,7 +1741,7 @@ function abgCard(ev,t){
 function abgData(){
   return EV.filter(e=>e.kj==='2025/26'&&e.pid).map(e=>{
     const t=getTermin(e); if(t.src==='vorschlag'||!t.rows.length) return null;
-    const c=cmpRows(t.rows,planById[e.pid].r.map(rowFromArr)); return {e,c,t};
+    const c=cmpRows(t.rows,ersRows(planById[e.pid].r.map(rowFromArr))); return {e,c,t};
   }).filter(Boolean);
 }
 function viewAbg(){
@@ -1771,7 +1856,7 @@ function viewGes(){
     <label class="chk"><input type="checkbox" id="rdup" ${S.rdup?'checked':''}> nur ähnliche / doppelte</label>
     <label class="chk"><input type="checkbox" id="rhid" ${S.rhid?'checked':''}> gelöschte zeigen</label></div></details><button class="btn" id="rvv" title="Ansicht wechseln">Karten</button><span class="count" id="rc"></span></div>
    <div class="gcw" id="rcards"></div><div class="tw stk"><table><thead id="rh"></thead><tbody id="rl"></tbody></table></div>
-   <details class="hintd"><summary>Hinweise</summary><p class="hint">Bezeichnung und Nr. sind direkt änderbar (Schreibweise korrigieren); der ursprüngliche Eintrag wird darunter angezeigt und weiter für die Zuordnung zu den Plänen verwendet. Doppelte oder falsche Einträge mit «löschen» entfernen (direkt «Rückgängig» möglich; über «gelöschte zeigen» jederzeit wiederherstellbar). Spaltenköpfe: Klick = sortieren; Felder darunter = filtern. YouTube-Links erscheinen nur im Scholaplan. Änderungen werden im gemeinsamen Speicher abgelegt.</p></details>`;
+   <details class="hintd"><summary>Hinweise</summary><p class="hint">Bezeichnung und Nr. sind direkt änderbar (Schreibweise korrigieren); der ursprüngliche Eintrag wird darunter angezeigt und weiter für die Zuordnung zu den Plänen verwendet. Doppelte oder falsche Einträge mit «löschen» entfernen: Der Planer fragt nach einem Ersatz-Eintrag, dessen Titel und Noten die Pläne danach verwenden (direkt «Rückgängig» möglich). Über «gelöschte zeigen» lassen sich Einträge wiederherstellen und der Ersatz nachträglich festlegen. Spaltenköpfe: Klick = sortieren; Felder darunter = filtern. YouTube-Links erscheinen nur im Scholaplan. Änderungen werden im gemeinsamen Speicher abgelegt.</p></details>`;
 }
 function gget(r){const a=[r.art,r.nr,r.name+' '+r.po+' '+r.fe.join(' '),r.cn||'',r.yt||'',r.on||'','',r.cnt,r.last];return a.filter((_,i)=>!gHid(GCOLS[i].l))}
 /* Tabellenkopf + Filterzeile fixieren: Kopfbereich bleibt stehen, nur die Liste scrollt */
@@ -1816,6 +1901,7 @@ function drawGes(){
   const cols=gcols(); let l=tblApply(base,gget,cols,S.gst,S.gfl);
   if(S.rdup&&S.gst.c<0) l=l.slice().sort((a,b)=>(a.nr&&cr[a.nr]>1?a.nr:nk(a)).localeCompare(b.nr&&cr[b.nr]>1?b.nr:nk(b),'de',{numeric:true}));
   const ro=!canEdit(); const show=l.slice(0,400);
+  const ersInfo=(r,reg)=>{const z=ersZiel(r,reg);return `<div class="small" style="margin-top:4px">${z?'Ersatz: <b>'+esc(z.name)+'</b> ':''}<button class="btn sm" data-ers="${esc(r.key)}">${z?'ändern':'＋ Ersatz'}</button></div>`};
   const cellsOf=r=>{
     const LAB={cn:'Choral',yt:'YouTube',on:'Orgel'};
     const f=(k)=>ro?(r[k]?lnkHtml(r[k],'Link'):'<span class="muted">–</span>'):`<div class="lkv small">${lnkHtml(r[k],LAB[k])}</div><button class="btn sm" data-lk="${esc(r.key)}" data-f="${k}" title="Links bearbeiten">${r[k]?'✎ bearbeiten':'＋ Link'}</button>`;
@@ -1824,7 +1910,7 @@ function drawGes(){
     const ed=(k,v,w)=>ro?esc(v):`<input class="cell-in" style="min-width:${w}px" type="text" data-k="${esc(r.key)}" data-f="${k}" value="${esc(v)}">`;
     const noNt=!showNtl()||(r.art===ART_CHOR&&!ntParse(r.nt).length); /* Chor-Stücke: kein Notator-Link, solange keine Notator-Datei verknüpft ist */
     const ueb=uebFiles(r,'').length?uebHtml(r,'',r.name)+' · ':'';
-    const info=`${ueb}${noNt?'':ntBlock(r)+(ro?'':` <button class="btn sm" data-nt="${esc(r.key)}" title="Notator-Datei aus Google Drive manuell verknüpfen">🔗 Datei</button>`)+' · '}${chg?'urspr.: '+esc(stripCnt(r.orig))+(r.nr!==r.onr?' ('+esc(r.onr||'ohne Nr.')+')':'')+' · ':''}${esc(r.po)}${r.fe.length||r.fx?' · <span title="Feste, an denen der Gesang vorgesehen ist">Feste:</span> '+(r.fe.length?r.fe.map(x=>'<span class="pill">'+esc(x)+'</span>').join(' '):'<span class="muted">keine</span>')+(r.fx?' <span class="pill ok" title="manuell festgelegt – fliesst in neue Pläne ein">angepasst</span>':''):''}${ro?'':` <button class="btn sm" data-fe="${esc(r.key)}" title="Position und Feste bearbeiten">✎ Feste</button>`}`, dele=`${isDup(r)?'<span class="pill warn">ähnlich</span> ':''}<label class="chk"><input type="checkbox" data-k="${esc(r.key)}" data-f="hide" ${r.hide?'checked':''}> ${r.hide?'gelöscht – wiederherstellen':'löschen'}</label>`;
+    const info=`${ueb}${noNt?'':ntBlock(r)+(ro?'':` <button class="btn sm" data-nt="${esc(r.key)}" title="Notator-Datei aus Google Drive manuell verknüpfen">🔗 Datei</button>`)+' · '}${chg?'urspr.: '+esc(stripCnt(r.orig))+(r.nr!==r.onr?' ('+esc(r.onr||'ohne Nr.')+')':'')+' · ':''}${esc(r.po)}${r.fe.length||r.fx?' · <span title="Feste, an denen der Gesang vorgesehen ist">Feste:</span> '+(r.fe.length?r.fe.map(x=>'<span class="pill">'+esc(x)+'</span>').join(' '):'<span class="muted">keine</span>')+(r.fx?' <span class="pill ok" title="manuell festgelegt – fliesst in neue Pläne ein">angepasst</span>':''):''}${ro?'':` <button class="btn sm" data-fe="${esc(r.key)}" title="Position und Feste bearbeiten">✎ Feste</button>`}`, dele=`${isDup(r)?'<span class="pill warn">ähnlich</span> ':''}<label class="chk"><input type="checkbox" data-k="${esc(r.key)}" data-f="hide" ${r.hide?'checked':''}> ${r.hide?'gelöscht – wiederherstellen':'löschen'}</label>${r.hide?ersInfo(r,all):''}`;
     const cls=(r.hide?'hid':'')+(isDup(r)?' dup':'');
     const tr=`<tr class="${cls}"><td class="small muted">${artCell()}</td><td class="num">${ed('nr',r.nr,70)}</td><td>${ed('nm',r.name,220)}<div class="small muted">${info}</div></td><td>${f('cn')}</td><td>${f('yt')}</td>${canOrgan()?`<td>${f('on')}</td>`:''}${ro?'':`<td class="small">${dele}</td><td class="num muted">${esc(r.cnt)}</td><td class="num muted">${esc(r.last)}</td>`}</tr>`;
     const card=`<article class="gc ${cls}"><div class="gct"><span class="gcn">${ed('nr',r.nr,0)}</span><span class="gcm">${ed('nm',r.name,0)}</span></div><div class="small muted gci">${artCell()} · ${info}</div><div class="gcl"><div><span class="gcll">Choral</span>${f('cn')}</div><div><span class="gcll">YouTube</span>${f('yt')}</div>${canOrgan()?`<div><span class="gcll">Orgel</span>${f('on')}</div>`:''}</div>${ro?'':`<div class="gcf small">${dele}<span class="muted">${esc(r.cnt)}× · zuletzt ${esc(r.last||'–')}</span></div>`}</article>`;
@@ -2133,8 +2219,8 @@ function bindGes(){
   $('#rhid').onchange=e=>{S.rhid=e.target.checked;drawGes()};
   tblBind($('#rh'),S.gst,S.gfl,drawGes,drawGesHead);
   const hI=$('#rl').oninput=e=>{const k=e.target.dataset.k;if(!k||e.target.dataset.f==='hide'||e.target.dataset.f==='art')return;S.reg[k]=S.reg[k]||{};const f=e.target.dataset.f;S.reg[k][f]=e.target.value.trim();if(f==='nr')S.reg[k].nrs=true;const lv=e.target.parentNode.querySelector('.lkv');if(lv)lv.innerHTML=lnkHtml(e.target.value,lv.dataset.lab);save();regPut(k)};
-  const hK=$('#rl').onclick=e=>{const b=e.target.closest('[data-fe]');if(b)editFeste(b.dataset.fe);const n=e.target.closest('[data-nt]');if(n)linkNt(n.dataset.nt);const lk=e.target.closest('[data-lk]');if(lk&&!e.target.closest('a'))editLinks(lk.dataset.lk,lk.dataset.f)};
-  const hC=$('#rl').onchange=e=>{const k=e.target.dataset.k;if(!k)return;if(e.target.dataset.f==='hide'){S.reg[k]=S.reg[k]||{};const on=e.target.checked;S.reg[k].hide=on;save();regPut(k);drawGes();if(on)toast('Eintrag gelöscht',()=>{S.reg[k].hide=false;save();regPut(k);drawGes()})}else if(e.target.dataset.f==='art')changeArt(k,e.target.value);else if(e.target.dataset.f==='nm'||e.target.dataset.f==='nr')drawGes()};
+  const hK=$('#rl').onclick=e=>{const er=e.target.closest('[data-ers]');if(er)ersDlg(er.dataset.ers);const b=e.target.closest('[data-fe]');if(b)editFeste(b.dataset.fe);const n=e.target.closest('[data-nt]');if(n)linkNt(n.dataset.nt);const lk=e.target.closest('[data-lk]');if(lk&&!e.target.closest('a'))editLinks(lk.dataset.lk,lk.dataset.f)};
+  const hC=$('#rl').onchange=e=>{const k=e.target.dataset.k;if(!k)return;if(e.target.dataset.f==='hide'){if(e.target.checked){e.target.checked=false;ersDlg(k);return}S.reg[k]=S.reg[k]||{};S.reg[k].hide=false;delete S.reg[k].ers;save();regPut(k);for(const a in AUTO)delete AUTO[a];drawGes()}else if(e.target.dataset.f==='art')changeArt(k,e.target.value);else if(e.target.dataset.f==='nm'||e.target.dataset.f==='nr')drawGes()};
   const gvNow=()=>LS.get('sp.gv',innerWidth<=700?'cards':'table');
   const gvApply=()=>{document.body.dataset.gv=gvNow();const b=$('#rvv');if(b)b.textContent=gvNow()==='cards'?'Tabelle':'Karten';fitStk()};
   {const c=$('#rcards');c.oninput=hI;c.onclick=hK;c.onchange=hC}
@@ -2599,7 +2685,7 @@ function chkBadLinks(reg){
 const chkName=(r,extra)=>`<a href="#" data-go="${esc(r.key)}">${esc(r.name)}</a>${r.nr?` <span class="muted small">${esc(r.nr)}</span>`:''}${extra||''}`;
 function viewChk(){
   const reg=REG().filter(r=>!r.hide),ign=chkIgn(),edit=canEdit();
-  const dups=chkDups(reg),shared=chkShared(reg),bad=chkBadLinks(reg),sg=festSuggest();
+  const dups=chkDups(reg),shared=chkShared(reg),bad=chkBadLinks(reg),sg=festSuggest(),weg=ersOffen();
   const mk=(f)=>reg.filter(r=>f==='nt'?!ntParse(r.nt).length:!parseLinks(r[f]).length);
   const mnt=mk('nt'),mcn=mk('cn'),mon=mk('on');
   const det=(title,n,body,open)=>`<details class="card chkd" ${open?'open':''}><summary><b>${title}</b> <span class="pill ${n?'warn':'ok'}">${n}</span></summary><div class="chkb">${body}</div></details>`;
@@ -2612,6 +2698,7 @@ function viewChk(){
     <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill ${mcn.length?'warn':'ok'}">ohne Choral-PDF: ${mcn.length}</span><span class="pill ${mon.length?'warn':'ok'}">ohne Orgel-PDF: ${mon.length}</span><span class="pill ${mnt.length?'warn':'ok'}">ohne Notator-Datei: ${mnt.length}</span><span class="pill ${dupL.length?'warn':'ok'}">Doppelte: ${dupL.length}</span></div>
     ${edit?'<p style="margin:10px 0 0"><button class="btn pri" id="chkdrive" title="Liest die Ordner in Google Drive und zeigt Dateien, die noch bei keinem Gesang verlinkt sind">☁ Verwaiste Drive-Dateien suchen</button></p>':''}</div>
    ${det('Doppelte / ähnliche Einträge',dupL.length,`<p class="small muted">Gleicher Anfang des Titels oder gleiche SR-Nummer. «bewusst» blendet die Gruppe aus (nur auf diesem Gerät).</p>`+(dupL.length?dupL.slice(0,60).map(d=>`<div class="chkg">${d.l.map(r=>chkName(r)).join(' · ')}${edit?` <button class="btn sm" data-ign="${esc(d.id)}">bewusst</button>`:''}</div>`).join(''):'<p class="muted small">Nichts gefunden.</p>'),dupL.length>0)}
+   ${det('Gelöscht, aber noch in kommenden Plänen',weg.length,`<p class="small muted">Diese Zeilen führen auf einen gelöschten Eintrag. Mit einem Ersatz übernehmen die Pläne dessen Titel und Noten.</p>`+lst(weg,x=>`<li>${esc(x.r.name)} <span class="muted small">· ${esc(fmtD(x.ev[0].d)+' '+x.ev[0].n)}${x.ev.length>1?' und '+(x.ev.length-1)+' weitere':''}</span>${edit?` <button class="btn sm" data-ers="${esc(x.r.key)}">＋ Ersatz</button>`:''}</li>`),weg.length>0)}
    ${det('Mehrfach verwendete Dateien',shared.length,`<p class="small muted">Dieselbe Datei steht bei mehreren Gesängen (bei Messen und Sammel-PDFs normal).</p>`+lst(shared,x=>`<li>${x.f==='nt'?'Notator':x.f==='cn'?'Choral':'Orgel'}: ${x.l.map(r=>chkName(r)).join(' · ')}</li>`))}
    ${det('Links ohne Drive-Datei',bad.length,lst(bad,x=>`<li>${chkName(x.r)} <span class="muted small">(${x.f==='cn'?'Choral':'Orgel'}: ${esc(String(x.u).slice(0,60))})</span></li>`),bad.length>0)}
    ${det('Ohne Choral-PDF',mcn.length,lst(mcn,r=>`<li>${chkName(r)}</li>`))}
@@ -2633,6 +2720,7 @@ function viewChk(){
 function bindChk(){
   const v=$('#view'),sg=festSuggest();
   v.onclick=e=>{
+    const er=e.target.closest('[data-ers]');if(er){ersDlg(er.dataset.ers);return}
     const a=e.target.closest('[data-go]');if(a){e.preventDefault();S.rq=REG().find(r=>r.key===a.dataset.go).name;S.rart='';S.rfile='';S.rdup=false;S.tab='ges';render();scrollTo(0,0);return}
     const ig=e.target.closest('[data-ign]');if(ig){const s=chkIgn();s.add(ig.dataset.ign);LS.set('sp.chkIgn',[...s]);render()}};
   const dr=$('#chkdrive');if(dr)dr.onclick=()=>driveSync();
@@ -3540,7 +3628,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElement
 window.addEventListener('message',e=>{const f=$('#ueb iframe');if(f&&e.source===f.contentWindow&&e.origin===location.origin&&e.data==='notator-ueben-zu')uebClose()});
 window.addEventListener('popstate',()=>{if(document.getElementById('ueb'))uebHide()});
 /* Build 120: Hinweis «Neue Version verfügbar» für alle (auch Mitglieder). Vergleicht die laufende Build-Nummer mit version.txt auf dem Server (beim Start, beim Zurückkehren in die App, alle 10 Minuten) und reagiert, wenn der Service-Worker wechselt. Kein automatisches Neuladen (z. B. mitten im Auftritt). */
-let APP_BUILD=parseInt('133',10)||0;
+let APP_BUILD=parseInt('134',10)||0;
 let _updShown=false,_updLast=0;
 function updBanner(){
   if(_updShown||document.getElementById('updbar'))return;_updShown=true;

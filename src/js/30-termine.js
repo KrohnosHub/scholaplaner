@@ -73,7 +73,9 @@ const MESS=[/einzug/,/introit|int?roitus/,/kyrie/,/gloria/,/gradual|allelu|tract
 const messRank=p=>{p=String(p||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const i=MESS.findIndex(x=>x.test(p));return i<0?4.5:i};
 const messRankK=p=>{const i=messRank(p);return i===4.5?-1:i}; // -1: Position nicht in der Messordnung (z. B. Asperges)
 const byMess=(a,b)=>messRank(chantPos(a))-messRank(chantPos(b));
-const assignedTo=c=>c?REG().filter(r=>!r.hide&&r.fx&&r.fe.includes(c)).sort(byMess):[];
+/* Fest-Zuordnung eines gelöschten Eintrags geht an seinen Ersatz über – ausser dieser wurde bei dem Fest bewusst entfernt (Build 134) */
+const assignedTo=c=>{if(!c)return [];const reg=REG(),l=reg.filter(r=>!r.hide&&r.fx&&r.fe.includes(c));
+  reg.filter(r=>r.hide&&r.ers&&r.fx&&r.fe.includes(c)).forEach(r=>{const z=ersZiel(r,reg);if(z&&!l.includes(z)&&!(z.fx&&z.fe0.includes(c)&&!z.fe.includes(c)))l.push(z)});return l.sort(byMess)};
 const dropped=c=>c?REG().filter(r=>!r.hide&&r.fx&&r.fe0.includes(c)&&!r.fe.includes(c)):[];
 function insertChant(rows,r){
   const cls=posClass(chantPos(r)); const title=r.name;
@@ -97,7 +99,7 @@ function chantOrderFix(rows){
   });
   return ch?out:rows}
 function applyReg(ev,rows){
-  const info={add:[],del:[]}; if(!ev||!ev.c||ev.act) return {rows,info};
+  const info={add:[],del:[]}; if(ev&&!ev.act&&ev.d>=TODAY) rows=ersRows(rows); if(!ev||!ev.c||ev.act) return {rows,info};
   rows=rows.slice();
   dropped(ev.c).forEach(r=>{const n0=rows.length;rows=rows.filter(x=>!(x.k==='G'&&rowIs(x,r)));if(rows.length<n0)info.del.push(r.name)});
   assignedTo(ev.c).forEach(r=>{const a=insertChant(rows,r);if(a!=='vorhanden')info.add.push(r.name)});
@@ -115,7 +117,7 @@ function applyTemplate(ev,t,pid){
 const SCHOLA_BLEIBT=/^(Asperges|Kyrie|Gloria|Credo|Sanctus|Agnus|Ite)/i;
 function frauenRows(rows,ev){
   const src=ev&&ev.c?bestPlans(ev.c,'Frauen')[0]:null;
-  const pool=src?src.r.map(rowFromArr).filter(r=>r.k!=='G'&&r.k!=='O'&&(r.t||r.n)):[];
+  const pool=src?ersRows(src.r.map(rowFromArr)).filter(r=>r.k!=='G'&&r.k!=='O'&&(r.t||r.n)):[];
   const used=new Set(),out=[],info={ersetzt:[],entfallen:[]};
   const key=x=>norm(String(x||'').replace(/[0-9]/g,''));
   rows.forEach(r=>{
