@@ -218,6 +218,17 @@ function matchDriveFiles(files){
     const linked=reg.find(r=>[r.nt,r.cn,r.on].some(v=>v&&String(v).includes(f.id)));
     return {f,c,kind,sim,linked}});
 }
+/* Build 132: «Weitere Dateien» – PDFs, die der Abgleich bisher wortlos überging: alle im Ordner «Liturgie» und solche in der Notator-Ablage
+   ohne «Choral»/«Orgel» am Namensende. Nur Vorschläge, nie automatisch verknüpft. type '' = Art unbekannt, wird beim Verknüpfen gewählt. */
+const extraFile=(id,t)=>{const s=String(t||'').replace(/\s*\(\d{1,2}\.\d{1,2}\.\d{4}, [\d-]+\)(?=\.pdf$)/i,''),p=pdfType(s),b=s.replace(/\.pdf$/i,'');
+  return {id,title:t,base:p?p.base.replace(/\s*[–-]\s*$/,''):b,type:p?p.type:/orgel|organist/i.test(b)?'on':''}};
+function extraRows(files){
+  return matchDriveFiles(files).map(r0=>{const r={...r0,sim:r0.sim.filter(x=>x.s>=0.6)};
+    if(r.linked||r.c.length||r.sim.length)return r;
+    /* «Advent_4. Sonntag (Rorate)»: Anfang des Gesangs steht in der Klammer */
+    const k=/\(([^()]+)\)[^()]*$/.exec(r.f.base);if(!k||artWort(k[1]))return r;
+    const q=matchDriveFiles([{...r.f,base:k[1]}])[0],sim=[...q.c.map(x=>({r:x,s:0.9})),...q.sim.filter(x=>x.s>=0.8)];
+    return {...r,sim}})}
 /* Build 130: Links, deren Datei eine andere Art trägt als der Eintrag («… (Graduale)» bei «… (Communio)»), zum passenden Eintrag verschieben */
 function artMoves(names){
   const reg=REG().filter(r=>!r.hide),w=x=>wordsOf(x).join(' '),out=[];
@@ -246,7 +257,7 @@ async function driveSync(){
   try{await altLoad(true)}catch(e){}
   if(!GD.cached()){toast('Bitte zuerst oben mit Google anmelden');return}
   const nfix=persistNorm(); toast((nfix?nfix+' Einträge bereinigt – ':'')+'Lese Notator- und PDF-Ablage in Google Drive …');
-  let files=[];
+  let files=[];const weitere=[];
   try{
     for(const [folder,q,type] of [[NT_FOLDER,"name contains '.notator'",'nt'],[PDF_FOLDER,"mimeType = 'application/pdf'",'pdf'],[CHOR_FOLDER,"mimeType = 'application/pdf'",'chor']]){
       let tok;
@@ -256,7 +267,7 @@ async function driveSync(){
         (p.files||[]).forEach(f=>{const T=f.name||'';
           if(type==='nt'){if(/\.notator$/i.test(T))files.push({id:f.id,title:T,base:T.replace(/\.notator$/i,''),type:'nt'})}
           else if(type==='chor'){const b=T.replace(/\.pdf$/i,'').replace(/[\s_(]*(choral)\)?$/i,'').replace(/[\s_]+$/,'');if(b)files.push({id:f.id,title:T,base:b,type:'on'})}
-          else{const pt=pdfType(T);if(pt)files.push({id:f.id,title:T,base:pt.base,type:pt.type})}});
+          else{const pt=pdfType(T);if(pt)files.push({id:f.id,title:T,base:pt.base,type:pt.type});else if(!/^Test\b/i.test(T))weitere.push(extraFile(f.id,T))}});
         tok=p.nextPageToken; if(!tok) break}}
   }catch(e){
     toast('Drive-Abgleich fehlgeschlagen: '+(e&&e.message||e));return}
@@ -274,6 +285,15 @@ async function driveSync(){
   /* eindeutige exakte Treffer (genau 1 Kandidat) werden automatisch verknüpft */
   let auto=0; rows.forEach(r=>{if(!r.linked&&r.c.length===1){applyDriveLink(r,r.c[0]);auto++}});
   if(auto){drawGes();rows=matchDriveFiles(files)}
+  ALT_NAMES.forEach((n,id)=>{if(ALT_IDS.has(id)&&/\.pdf$/i.test(n))weitere.push(extraFile(id,n))});
+  const wItems=r=>r.c.length?r.c:r.sim.map(x=>Object.assign({},x.r,{pct:Math.round(x.s*100)}));
+  /* Fehlt im ersten Vorschlag noch jede Note, steht die Datei oben */
+  /* Links gelöschter Einträge (z. B. entfernte Dubletten) verraten die Art: war die Datei dort Choral oder Orgel? */
+  const frueher=new Map();REG().filter(r=>r.hide).forEach(r=>['cn','on'].forEach(k=>parseLinks(r[k]).forEach(x=>{const id=ntMid(x.u);if(id&&!frueher.has(id))frueher.set(id,k)})));
+  weitere.forEach(f=>{if(!f.type)f.type=frueher.get(f.id)||''});
+  const schon=new Set(rows.filter(r=>r.linked).map(r=>r.f.title)); /* gleiche Datei schon aus dem Ordner «Chor» verknüpft */
+  const wRows=extraRows(weitere.filter(f=>!schon.has(f.title))).filter(r=>!r.linked),leer=r=>{const c=wItems(r)[0];return !c.cn&&!c.on?0:1};
+  const wHit=wRows.filter(r=>wItems(r).length).sort((a,b)=>leer(a)-leer(b)||(b.c.length>0)-(a.c.length>0)||a.f.title.localeCompare(b.f.title)),wNone=wRows.filter(r=>!wItems(r).length);
   const o=document.createElement('div');
   o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
   const b=document.createElement('div');b.style.cssText='background:var(--surface);color:var(--ink);max-width:800px;width:100%;max-height:90vh;display:flex;flex-direction:column;border-radius:10px;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.3);border:1px solid #8884';
@@ -284,20 +304,23 @@ async function driveSync(){
   b.innerHTML=`<h3 style="margin:0 0 4px">Dateien in Google Drive (Notator, Choral-PDF, Orgel-PDF)</h3><p class="small muted" style="margin:0 0 8px">${rows.length} Dateien gefunden${auto?', '+auto+' automatisch verknüpft':''}${done-auto>0?', '+(done-auto)+' bereits verknüpft':''}. Restliche Vorschläge prüfen und übernehmen.</p>
    ${moved.length?`<p class="small" style="margin:0 0 8px;color:#1f6b3a;font-weight:600">${moved.length} Link${moved.length===1?'':'s'} zum Eintrag mit der passenden Art verschoben: ${moved.slice(0,6).map(m=>esc(m.n)+' → '+esc(m.zn)).join(', ')}${moved.length>6?' …':''}</p>`:''}
    <p class="small" style="margin:0 0 8px;${removed&&removed.n?'color:#a8322d;font-weight:600':'color:var(--muted)'}">${removed&&removed.n?removed.n+' Link'+(removed.n===1?'':'s')+' auf Dateien im Papierkorb entfernt: '+esc(removed.names.slice(0,8).join(', '))+(removed.names.length>8?' …':''):'Keine Links auf Dateien im Papierkorb gefunden.'}</p>
-   <div style="display:flex;gap:6px;margin-bottom:8px"><button class="btn pri" id="dst1">Genaue Treffer (${exact.length})</button><button class="btn" id="dst2">Ähnliche Treffer (${simHit.length})</button></div>
-   <div id="dsl" style="overflow:auto;flex:1;border:1px solid #8883;border-radius:6px;padding:6px"></div><div id="dsl2" style="overflow:auto;flex:1;border:1px solid #8883;border-radius:6px;padding:6px;display:none"></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><button class="btn pri" id="dst1">Genaue Treffer (${exact.length})</button><button class="btn" id="dst2">Ähnliche Treffer (${simHit.length})</button><button class="btn" id="dst3">Weitere Dateien (${wHit.length})</button></div>
+   <div id="dsl" style="overflow:auto;flex:1;border:1px solid #8883;border-radius:6px;padding:6px"></div><div id="dsl2" style="overflow:auto;flex:1;border:1px solid #8883;border-radius:6px;padding:6px;display:none"></div><div id="dsl3" style="overflow:auto;flex:1;border:1px solid #8883;border-radius:6px;padding:6px;display:none"></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" id="dsok">Ausgewählte verknüpfen</button><button class="btn" id="dsx">Schliessen</button></div>`;
   o.appendChild(b);document.body.appendChild(o);
-  const rowH=(r,i,g,opts)=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #8882;flex-wrap:wrap"><input type="checkbox" data-g="${g}" data-i="${i}" ${opts.pre?'checked':''}><span style="flex:1;min-width:180px">${esc(r.f.title)}</span><select data-g="${g}" data-s="${i}" style="max-width:320px"><option value="">– nicht zuordnen –</option>${opts.items.map((c,j)=>`<option value="${j}" ${j===0?'selected':''}>${esc(c.name)}${c.nr?' ('+esc(c.nr)+')':''}${c.art?' · '+esc(String(c.art).replace(/ \(.*\)$/,'')):''}${c.pct?' · '+c.pct+' %':''}${c.nt?' · hat schon Link':''}</option>`).join('')}</select><span class="small muted">${esc(TYPE_LAB[r.f.type])} · ${esc(opts.tag)}</span><button class="btn sm" data-nv-g="${g}" data-nv-i="${i}" title="Diese Datei nie mit dem gewählten Eintrag verknüpfen – kommt nicht mehr als Vorschlag">✕ nie</button></div>`;
+  const rowH=(r,i,g,opts)=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #8882;flex-wrap:wrap"><input type="checkbox" data-g="${g}" data-i="${i}" ${opts.pre?'checked':''}><span style="flex:1;min-width:180px">${esc(r.f.title)}</span><select data-g="${g}" data-s="${i}" style="max-width:${g==='w'?255:320}px"><option value="">– nicht zuordnen –</option>${opts.items.map((c,j)=>`<option value="${j}" ${j===0?'selected':''}>${esc(c.name)}${c.nr?' ('+esc(c.nr)+')':''}${g==='w'?(c.cn||c.on?' · hat '+[c.cn&&'Choral',c.on&&'Orgel'].filter(Boolean).join(' + '):' · ohne Noten'):''}${c.art?' · '+esc(String(c.art).replace(/ \(.*\)$/,'')):''}${c.pct?' · '+c.pct+' %':''}${g!=='w'&&c.nt?' · hat schon Link':''}</option>`).join('')}</select>${g==='w'?`<select data-art="${i}" aria-label="Art der Noten">${[['','Art wählen …'],['cn','Choral'],['on','Orgel'],['cn+on','Choral + Orgel']].map(a=>`<option value="${a[0]}" ${a[0]===r.f.type?'selected':''}>${a[1]}</option>`).join('')}</select><a class="small" href="${esc(fileUrl(r.f.id))}" target="_blank" rel="noopener">ansehen</a>`:`<span class="small muted">${esc(TYPE_LAB[r.f.type])} · ${esc(opts.tag)}</span>`}<button class="btn sm" data-nv-g="${g}" data-nv-i="${i}" title="Diese Datei nie mit dem gewählten Eintrag verknüpfen – kommt nicht mehr als Vorschlag">✕ nie</button></div>`;
   $('#dsl').innerHTML=exact.map((r,i)=>rowH(r,i,'e',{pre:r.c.length===1,items:r.c,tag:r.kind})).join('')||'<p class="muted">Keine genauen Treffer (mehr).</p>';
   $('#dsl2').innerHTML='<p class="small muted" style="margin:0 0 6px">Dateinamen mit leichten Abweichungen – nichts vorangekreuzt, bitte einzeln prüfen.</p>'+(simHit.map((r,i)=>rowH(r,i,'s',{pre:false,items:r.sim.map(x=>Object.assign({},x.r,{pct:Math.round(x.s*100)})),tag:'ähnlich'})).join('')||'<p class="muted">Keine ähnlichen Treffer.</p>')+(simNone.length?`<p class="small muted" style="margin-top:10px">Ohne Vorschlag (manuell verknüpfen: Notator über «🔗 Datei», PDF über «✎ bearbeiten» bei den Links): ${simNone.map(r=>esc(r.f.title)).join(', ')}</p>`:'');
-  const tab=n=>{$('#dsl').style.display=n===1?'':'none';$('#dsl2').style.display=n===2?'':'none';$('#dst1').className='btn'+(n===1?' pri':'');$('#dst2').className='btn'+(n===2?' pri':'')};
-  $('#dst1').onclick=()=>tab(1);$('#dst2').onclick=()=>tab(2);
+  $('#dsl3').innerHTML='<p class="small muted" style="margin:0 0 6px">PDFs im Ordner «Liturgie» und solche ohne «Choral» oder «Orgel» im Namen, die noch nirgends verknüpft sind. Nichts vorangekreuzt: Art prüfen oder wählen, ankreuzen, verknüpfen.</p>'+(ALT_ERR?`<p class="small" style="color:#a8322d">Ordner «Liturgie» konnte nicht gelesen werden: ${esc(ALT_ERR)}</p>`:'')+(wHit.map((r,i)=>rowH(r,i,'w',{pre:false,items:wItems(r)})).join('')||'<p class="muted">Keine weiteren Vorschläge.</p>')+(wNone.length?`<details class="small muted" style="margin-top:10px"><summary>${wNone.length} ohne Vorschlag (Sammelbände, ganze Messen …)</summary>${wNone.map(r=>esc(r.f.title)).join(', ')}</details>`:'');
+  const tab=n=>['#dsl','#dsl2','#dsl3'].forEach((q,i)=>{$(q).style.display=n===i+1?'':'none';$('#dst'+(i+1)).className='btn'+(n===i+1?' pri':'')});
+  $('#dst1').onclick=()=>tab(1);$('#dst2').onclick=()=>tab(2);$('#dst3').onclick=()=>tab(3);
+  if(!exact.length)tab(simHit.length?2:wHit.length?3:1);
+  const GRP={e:[exact,r=>r.c],s:[simHit,r=>r.sim.map(x=>x.r)],w:[wHit,r=>wItems(r)]};
   $('#dsx').onclick=()=>o.remove();o.onclick=e=>{if(e.target===o)o.remove()};
   b.addEventListener('click',e=>{const nb=e.target.closest('[data-nv-g]');if(!nb)return;const g=nb.dataset.nvG,i=+nb.dataset.nvI;
-    const r=(g==='e'?exact:simHit)[i],sel=b.querySelector('select[data-g="'+g+'"][data-s="'+i+'"]');if(!r||!sel)return;
+    const r=GRP[g][0][i],sel=b.querySelector('select[data-g="'+g+'"][data-s="'+i+'"]');if(!r||!sel)return;
     if(!sel.value){toast('Zuerst im Feld den Eintrag wählen, mit dem die Datei nie verknüpft werden soll');return}
-    const c=(g==='e'?r.c:r.sim.map(x=>x.r))[+sel.value];const ob=S.reg[c.key]=S.reg[c.key]||{};
+    const c=GRP[g][1](r)[+sel.value];const ob=S.reg[c.key]=S.reg[c.key]||{};
     ob.nv=[...new Set([...(Array.isArray(ob.nv)?ob.nv:[]),r.f.id])];save();regPut(c.key);
     const opt=sel.querySelector('option[value="'+sel.value+'"]');if(opt)opt.remove();sel.value='';
     const cb=b.querySelector('input[data-g="'+g+'"][data-i="'+i+'"]');if(cb)cb.checked=false;
@@ -307,10 +330,14 @@ async function driveSync(){
    if(nNv){const p=document.createElement('p');p.className='small muted';p.style.margin='8px 0 0';p.textContent=nNv+' Vorschl'+(nNv===1?'ag':'äge')+' als «nie verknüpfen» markiert. ';
      const rb=document.createElement('button');rb.className='btn sm';rb.textContent='alle zurücksetzen';p.appendChild(rb);b.insertBefore(p,b.lastElementChild);
      rb.onclick=()=>{REG().forEach(r=>{const o=S.reg[r.key];if(o&&o.nv&&o.nv.length){delete o.nv;regPut(r.key)}});save();o.remove();toast('«Nie verknüpfen» zurückgesetzt – Abgleich neu starten')}}}
-  b.onchange=e=>{const s=e.target.dataset.s;if(s!=null){const cb=b.querySelector('input[data-g="'+e.target.dataset.g+'"][data-i="'+s+'"]');if(cb)cb.checked=!!e.target.value}};
+  b.onchange=e=>{const s=e.target.dataset.s;if(s!=null){const cb=b.querySelector('input[data-g="'+e.target.dataset.g+'"][data-i="'+s+'"]');if(cb)cb.checked=!!e.target.value}
+    const w=e.target.dataset.art;if(w!=null){const cb=b.querySelector('input[data-g="w"][data-i="'+w+'"]');if(cb)cb.checked=!!e.target.value}};
   $('#dsok').onclick=()=>{let n=0;
-    [['e',exact,r=>r.c],['s',simHit,r=>r.sim.map(x=>x.r)]].forEach(([g,list,get])=>list.forEach((r,i)=>{const cb=b.querySelector('input[data-g="'+g+'"][data-i="'+i+'"]'),sel=b.querySelector('select[data-g="'+g+'"][data-s="'+i+'"]');if(!cb||!cb.checked||!sel.value)return;
-      const c=get(r)[+sel.value];applyDriveLink(r,c);n++}));
+    const ohne=[...b.querySelectorAll('input[data-g="w"]:checked')].find(x=>{const a=b.querySelector('select[data-art="'+x.dataset.i+'"]');return !a||!a.value});
+    if(ohne){tab(3);ohne.scrollIntoView({block:'center'});toast('Bitte zuerst die Art wählen (Choral oder Orgel): '+wHit[+ohne.dataset.i].f.title);return}
+    Object.entries(GRP).forEach(([g,[list,get]])=>list.forEach((r,i)=>{const cb=b.querySelector('input[data-g="'+g+'"][data-i="'+i+'"]'),sel=b.querySelector('select[data-g="'+g+'"][data-s="'+i+'"]');if(!cb||!cb.checked||!sel.value)return;
+      const c=get(r)[+sel.value];
+      if(g==='w')b.querySelector('select[data-art="'+i+'"]').value.split('+').forEach(t=>applyDriveLink({...r,f:{...r.f,type:t}},c));else applyDriveLink(r,c);n++}));
     o.remove();drawGes();toast(n+' Datei'+(n===1?'':'en')+' verknüpft')};
 }
 function bindGes(){

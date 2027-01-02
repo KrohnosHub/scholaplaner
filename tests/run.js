@@ -222,6 +222,12 @@ test('«Üben»: Dateien je Position, Messteile einzeln, kein Knopf ohne Notator
   assert.deepEqual(r.slice(0,7),['K','SA','','KSA','X','','']);
   assert.ok(r[7].includes('data-ut="Kyrie – Messe &lt;b&gt;"'),r[7]);assert.equal(r[8],'');
   const csp=fs.readFileSync(path.join(root,'src/shell.html'),'utf8');assert.ok(/frame-src [^;]*https:\/\/krohnoshub\.github\.io\/notator\//.test(csp))});
+test('Drive-Abgleich: weitere Dateien (Ordner «Liturgie», ohne «Choral»/«Orgel» im Namen) als Vorschlag (Build 132)',()=>{
+  const r=JSON.parse(run(ctx,`(()=>{const sc=S.custom,A='Schola-Gesang (Proprium/Choral)',id=c=>c.repeat(28);S.custom=sc.concat([{art:A,nr:'SR 951',name:'Yíctimae pascháli laudes'},{art:A,nr:'',name:'Yorate caeli'}]);
+    const x=(c,t)=>{const f=extraFile(id(c),t),r=extraRows([f])[0];return [f.type,r.c.map(y=>y.name).concat(r.sim.map(y=>y.r.name)).filter(n=>/^Y/.test(n)).join()]};
+    const o=[x('a','Yictimae Paschali laudes (Oster-Sequenz).pdf'),x('b','Advent_4. Sonntag (Yorate).pdf'),x('c','Yorate caeli – Choral.pdf'),x('d','Yorate caeli_Orgel (1.1.2027, 23-15-35).pdf'),x('e','Orgelnoten 4. Advent.pdf'),x('f','Graduale simplex (Introitus).pdf'),x('g','Zwxq Kjhg.pdf')];
+    S.custom=sc;return JSON.stringify(o)})()`));
+  assert.deepEqual(r,[['','Yíctimae pascháli laudes'],['','Yorate caeli'],['cn','Yorate caeli'],['on','Yorate caeli'],['on',''],['',''],['','']])});
 test('Drive-Abgleich: «nie verknüpfen» blendet den Vorschlag aus',()=>{
   const n=run(ctx,`(()=>{const c=REG()[1];const id='N'.repeat(28);const f=()=>matchDriveFiles([{id,title:c.name+'.notator',base:c.name,type:'nt'}])[0];
     const a=f().c.some(x=>x.key===c.key);S.reg[c.key]=Object.assign({},S.reg[c.key]||{},{nv:[id]});const b=f().c.some(x=>x.key===c.key)||f().sim.some(x=>x.r.key===c.key);return a+'/'+b})()`);
